@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Plantaludum</string>
+    <string name="onboarding_welcome_title">Welcome on</string>
+    <string name="onboarding_welcome_subtitle">L’application pour en apprendre plus sur les plantes</string>
+</resources>

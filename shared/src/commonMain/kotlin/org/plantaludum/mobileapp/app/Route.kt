@@ -5,5 +5,8 @@ import kotlinx.serialization.Serializable
 sealed interface Route {
 
     @Serializable
-    data object Welcome
+    data object OnboardingGraph: Route
+
+    @Serializable
+    data object Welcome: Route
 }

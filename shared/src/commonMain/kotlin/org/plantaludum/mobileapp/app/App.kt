@@ -14,8 +14,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.navigation
+import androidx.navigation.compose.rememberNavController
 import org.jetbrains.compose.resources.painterResource
+import org.koin.compose.viewmodel.koinViewModel
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
+import org.plantaludum.mobileapp.onboarding.presentation.welcome.WelcomeScreenRoot
+import org.plantaludum.mobileapp.onboarding.presentation.welcome.WelcomeViewModel
 
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.compose_multiplatform
@@ -24,23 +31,21 @@ import plantaludum.shared.generated.resources.compose_multiplatform
 @Preview
 fun App() {
     PlantaludumTheme {
-        var showContent by remember { mutableStateOf(false) }
-        Column(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .safeContentPadding()
-                .fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
+        val navController = rememberNavController()
+
+        NavHost(
+            navController = navController,
+            startDestination = Route.OnboardingGraph
         ) {
-            Button(onClick = { showContent = !showContent }) {
-                Text("Click me!")
-            }
-            AnimatedVisibility(showContent) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Image(painterResource(Res.drawable.compose_multiplatform), null)
+            navigation<Route.OnboardingGraph>(
+                startDestination = Route.Welcome
+            ) {
+                composable<Route.Welcome> {
+                    val viewModel = koinViewModel<WelcomeViewModel>()
+
+                    WelcomeScreenRoot(
+                        viewModel = viewModel
+                    )
                 }
             }
         }

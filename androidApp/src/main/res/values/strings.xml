@@ -1,3 +1,8 @@
 <resources>
     <string name="app_name">Plantaludum</string>
+    <string name="onboarding_welcome_title">Welcome on</string>
+    <string name="onboarding_welcome_subtitle">L’application pour en apprendre plus sur les plantes</string>
+    <string name="onboarding_welcome_button_signup">Inscription</string>
+    <string name="onboarding_welcome_button_login">Se connecter</string>
+    <string name="onboarding_welcome_button_without_account">Continuer sans compte</string>
 </resources>
