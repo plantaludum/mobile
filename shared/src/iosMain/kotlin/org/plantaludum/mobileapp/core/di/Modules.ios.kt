@@ -1,4 +1,4 @@
-package org.plantaludum.mobileapp.di
+package org.plantaludum.mobileapp.core.di
 
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.darwin.Darwin

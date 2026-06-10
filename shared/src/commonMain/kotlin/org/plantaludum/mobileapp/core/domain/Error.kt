@@ -1,3 +1,3 @@
-package com.plcoding.bookpedia.core.domain
+package org.plantaludum.mobileapp.core.domain
 
 interface Error
