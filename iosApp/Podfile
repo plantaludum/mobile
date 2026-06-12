@@ -1,0 +1,7 @@
+target 'iosApp' do
+  use_frameworks!
+  platform :ios, '13.0'
+
+  # Kotlin shared module (pulls in AppAuth transitively via its podspec).
+  pod 'shared', :path => '../shared'
+end

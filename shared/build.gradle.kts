@@ -16,15 +16,11 @@ plugins {
 }
 
 kotlin {
-    listOf(
-        iosArm64(),
-        iosSimulatorArm64()
-    ).forEach { iosTarget ->
-        iosTarget.binaries.framework {
-            baseName = "Shared"
-            isStatic = true
-        }
-    }
+    // The iOS framework is produced and integrated through the CocoaPods plugin
+    // (see the `cocoapods {}` block) — not via embedAndSign — because the shared
+    // module has a CocoaPods dependency (AppAuth).
+    iosArm64()
+    iosSimulatorArm64()
     
     androidLibrary {
        namespace = "org.plantaludum.mobileapp.shared"
@@ -52,6 +48,8 @@ kotlin {
             implementation(libs.koin.androidx.compose)
 
             implementation(libs.ktor.client.okhttp)
+
+            implementation(libs.openid.appauth)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -75,9 +73,14 @@ kotlin {
             implementation(libs.bundles.ktor)
             implementation(libs.bundles.coil)
 
+            implementation(libs.kotlinx.serialization.json)
+
             implementation(libs.gbif.sdk)
 
             implementation(libs.kermit)
+
+            implementation(project.dependencies.platform("org.kotlincrypto.hash:bom:0.8.0"))
+            implementation(libs.kotlincrypto.sha2)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -92,21 +95,29 @@ kotlin {
         // Specify the required Pod version here
         // Otherwise, the Gradle project version is used
         version = "1.0"
-        summary = ""
-        homepage = ""
+        summary = "Plantaludum shared KMP module"
+        homepage = "https://plantaludum.org"
+
+        ios.deploymentTarget = "13.0"
+
+        // Lets Gradle sync run `pod install` for the iOS app automatically.
+        podfile = project.file("../iosApp/Podfile")
+
+        pod("AppAuth") {
+            version = "~> 1.7"
+        }
 
         // Optional properties
         // Configure the Pod name here instead of changing the Gradle project name
         // name = "MyCocoaPod"
 
         framework {
-            // Required properties
-            // Framework name configuration. Use this property instead of deprecated 'frameworkName'
-//            baseName = "MyFramework"
+            // Module name imported from Swift (`import Shared`).
+            baseName = "Shared"
 
-            // Optional properties
-            // Specify the framework linking type. It's dynamic by default.
-            isStatic = false
+            // Static: the app links AppAuth (provided by CocoaPods) at its final
+            // link step, instead of the Kotlin framework having to link it itself.
+            isStatic = true
             // Dependency export
             // Uncomment and specify another project module if you have one:
             // export(project(":<your other KMP module>"))

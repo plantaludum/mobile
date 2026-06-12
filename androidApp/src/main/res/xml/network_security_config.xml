@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Dev-only: the Keycloak instance runs over plain HTTP on the host machine.
+         Reached via `adb reverse tcp:8095 tcp:8095` (localhost) or directly at
+         10.0.2.2 from the Android emulator. -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>

@@ -19,13 +19,9 @@ class SharedCommonTest {
             shuffle = Random.nextInt().toString(),
             limit = 20,
             mediaType = listOf(
-                MediaType(
-                    type = MediaObject.Type.STILL_IMAGE.value
-                )
+                "StillImage"
             )
         ).body().results
-
-        println(occurrences)
 
         gbifClient.close()
     }

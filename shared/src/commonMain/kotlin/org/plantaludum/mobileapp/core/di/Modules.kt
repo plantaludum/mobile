@@ -2,8 +2,11 @@ package org.plantaludum.mobileapp.core.di
 
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModelOf
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import org.plantaludum.gbif.sdk.GbifClient
+import org.plantaludum.mobileapp.core.auth.service.SessionRepository
+import org.plantaludum.mobileapp.core.data.AUTHENTICATED_CLIENT
 import org.plantaludum.mobileapp.core.data.HttpClientFactory
 import org.plantaludum.mobileapp.features.onboarding.presentation.welcome.WelcomeViewModel
 
@@ -11,6 +14,13 @@ expect val platformModule: Module;
 
 val sharedModule = module {
     single { HttpClientFactory.create(get()) }
+
+    // Bearer-authenticated client for future authenticated API calls; refreshes
+    // the access token transparently via the session repository.
+    single(named(AUTHENTICATED_CLIENT)) {
+        val session = get<SessionRepository>()
+        HttpClientFactory.createAuthenticated(get()) { session.validAccessToken() }
+    }
     single { GbifClient(
         baseUrl = "https://api.gbif-uat.org"
     ) }

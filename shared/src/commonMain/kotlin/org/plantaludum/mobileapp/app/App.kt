@@ -2,13 +2,18 @@ package org.plantaludum.mobileapp.app
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import co.touchlab.kermit.Logger
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import org.plantaludum.mobileapp.core.auth.service.SessionRepository
+import org.plantaludum.mobileapp.core.auth.model.SessionState
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
+import org.plantaludum.mobileapp.features.`debug-profile`.presentation.DebugProfileScreenRoot
 import org.plantaludum.mobileapp.features.onboarding.presentation.welcome.WelcomeScreenRoot
 import org.plantaludum.mobileapp.features.onboarding.presentation.welcome.WelcomeViewModel
 
@@ -20,6 +25,34 @@ fun App() {
     PlantaludumTheme {
         val navController = rememberNavController()
 
+        val sessionRepository = koinInject<SessionRepository>()
+        val sessionState by sessionRepository.state.collectAsStateWithLifecycle()
+
+        // Drive navigation from the session
+        var previousState by remember { mutableStateOf<SessionState?>(null) }
+        LaunchedEffect(sessionState) {
+            val current = sessionState
+            when (current) {
+                is SessionState.Authenticated ->
+                    navController.navigate(Route.DebugProfile) {
+                        popUpTo<Route.OnboardingGraph> { inclusive = true }
+                        launchSingleTop = true
+                    }
+
+                SessionState.Unauthenticated ->
+                    // Only redirect on an actual logout (was authenticated before).
+                    if (previousState is SessionState.Authenticated) {
+                        navController.navigate(Route.OnboardingGraph) {
+                            popUpTo<Route.DebugProfile> { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+
+                SessionState.Loading -> Unit
+            }
+            previousState = current
+        }
+
         NavHost(
             navController = navController,
             startDestination = Route.OnboardingGraph
@@ -28,12 +61,14 @@ fun App() {
                 startDestination = Route.Welcome
             ) {
                 composable<Route.Welcome> {
-                    val viewModel = koinViewModel<WelcomeViewModel>()
-
                     WelcomeScreenRoot(
-                        viewModel = viewModel
+                        viewModel = koinViewModel<WelcomeViewModel>()
                     )
                 }
+            }
+
+            composable<Route.DebugProfile> {
+                DebugProfileScreenRoot()
             }
         }
     }

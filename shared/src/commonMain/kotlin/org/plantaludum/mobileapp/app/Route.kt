@@ -9,4 +9,8 @@ sealed interface Route {
 
     @Serializable
     data object Welcome: Route
+
+    /** Temporary authenticated landing screen. */
+    @Serializable
+    data object DebugProfile: Route
 }

@@ -3,10 +3,22 @@ package org.plantaludum.mobileapp.core.di
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
 import org.koin.android.ext.koin.androidApplication
+import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.dsl.module
+import org.plantaludum.mobileapp.core.auth.browser.BrowserAuthenticator
+import org.plantaludum.mobileapp.core.auth.browser.CurrentActivityProvider
+import org.plantaludum.mobileapp.core.security.SecureStorage
 
 actual val platformModule: Module
     get() = module {
         single<HttpClientEngine> { OkHttp.create() }
+
+        // Eager: must register its lifecycle callbacks before MainActivity resumes.
+        single(createdAtStart = true) {
+            CurrentActivityProvider().apply { register(androidApplication()) }
+        }
+        single { BrowserAuthenticator(activityProvider = get()) }
+
+        single { SecureStorage(androidContext()) }
     }
