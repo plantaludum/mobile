@@ -39,6 +39,7 @@ object HttpClientFactory {
      */
     fun createAuthenticated(
         engine: HttpClientEngine,
+        trustedHosts: Set<String>,
         accessTokenProvider: suspend () -> String?,
     ): HttpClient =
         HttpClient(engine) {
@@ -47,6 +48,9 @@ object HttpClientFactory {
                 bearer {
                     loadTokens { accessTokenProvider()?.let { BearerTokens(it, "") } }
                     refreshTokens { accessTokenProvider()?.let { BearerTokens(it, "") } }
+                    // Attach the token proactively (no 401 round-trip), but ONLY to our
+                    // own backend — never leak it to third parties (e.g. GBIF).
+                    sendWithoutRequest { request -> request.url.host in trustedHosts }
                 }
             }
             defaultRequest {

@@ -1,3 +1,4 @@
+import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
 
@@ -13,6 +14,8 @@ plugins {
     alias(libs.plugins.androidx.room)
 
     alias(libs.plugins.kotlinCocoapods)
+
+    alias(libs.plugins.buildkonfig)
 }
 
 kotlin {
@@ -141,4 +144,36 @@ dependencies {
 
 room {
     schemaDirectory("$projectDir/schemas")
+}
+
+// Build-time configuration injected into a generated `BuildKonfig` object.
+// Flavor is selected with `-Pbuildkonfig.flavor=prod` (default: dev, see gradle.properties).
+buildkonfig {
+    packageName = "org.plantaludum.mobileapp.config"
+
+    // Base values (fallback when no flavor is set). Must declare every field.
+    defaultConfigs {
+        buildConfigField(STRING, "KEYCLOAK_BASE_URL", "http://localhost:8095")
+        buildConfigField(STRING, "KEYCLOAK_REALM", "plantaludum")
+        buildConfigField(STRING, "KEYCLOAK_CLIENT_ID", "plantaludum-mobile")
+        buildConfigField(STRING, "API_BASE_URL", "http://localhost:8080")
+    }
+
+    defaultConfigs("dev") {
+        buildConfigField(STRING, "KEYCLOAK_BASE_URL", "http://localhost:8095")
+        buildConfigField(STRING, "API_BASE_URL", "http://localhost:8080")
+    }
+
+    defaultConfigs("prod") {
+        buildConfigField(STRING, "KEYCLOAK_BASE_URL", "https://auth.plantaludum.org")
+        buildConfigField(STRING, "API_BASE_URL", "https://api.plantaludum.org")
+    }
+
+    // Android emulator reaches the host machine at 10.0.2.2 (Keycloak stays on
+    // localhost via `adb reverse`; only the direct API call needs the override).
+    targetConfigs("dev") {
+        create("android") {
+            buildConfigField(STRING, "API_BASE_URL", "http://10.0.2.2:8080")
+        }
+    }
 }

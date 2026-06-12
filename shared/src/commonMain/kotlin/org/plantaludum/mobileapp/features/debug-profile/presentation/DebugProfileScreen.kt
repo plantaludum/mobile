@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,14 +33,16 @@ fun DebugProfileScreenRoot(
     val state by viewModel.state.collectAsStateWithLifecycle()
     DebugProfileScreen(
         state = state,
-        onLogout = viewModel::onLogout,
+        onAction = { action ->
+            viewModel.onAction(action)
+        }
     )
 }
 
 @Composable
 fun DebugProfileScreen(
     state: DebugProfileState,
-    onLogout: () -> Unit,
+    onAction: (DebugProfileAction) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -65,7 +68,7 @@ fun DebugProfileScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    ProfileRow("Identifiant (sub)", profile.subject)
+                    ProfileRow("Identifiant", profile.subject)
                     ProfileRow("Nom d'utilisateur", profile.preferredUsername)
                     ProfileRow("Nom complet", profile.name)
                     ProfileRow("Prénom", profile.givenName)
@@ -90,10 +93,47 @@ fun DebugProfileScreen(
             )
         }
 
+        if (state.apiResult != null || state.apiError != null) {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = "GET /api/user/info",
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    state.apiResult?.let { result ->
+                        Text(text = result, style = MaterialTheme.typography.bodySmall)
+                    }
+                    state.apiError?.let { error ->
+                        Text(
+                            text = error,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            }
+        }
+
         Spacer(Modifier.weight(1f))
 
+        FilledTonalButton(
+            onClick = {
+                onAction(DebugProfileAction.TestApiCall)
+            },
+            enabled = !state.isCallingApi,
+            modifier = Modifier
+                .fillMaxWidth()
+        ) {
+            Text(if (state.isCallingApi) "Appel en cours…" else "Test API")
+        }
+
         Button(
-            onClick = onLogout,
+            onClick = {
+                onAction(DebugProfileAction.LogoutAction)
+            },
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text("Se déconnecter")

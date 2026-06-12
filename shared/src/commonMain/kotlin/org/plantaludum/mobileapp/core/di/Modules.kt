@@ -3,8 +3,10 @@ package org.plantaludum.mobileapp.core.di
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.qualifier.named
+import io.ktor.http.Url
 import org.koin.dsl.module
 import org.plantaludum.gbif.sdk.GbifClient
+import org.plantaludum.mobileapp.config.BuildKonfig
 import org.plantaludum.mobileapp.core.auth.service.SessionRepository
 import org.plantaludum.mobileapp.core.data.AUTHENTICATED_CLIENT
 import org.plantaludum.mobileapp.core.data.HttpClientFactory
@@ -19,7 +21,11 @@ val sharedModule = module {
     // the access token transparently via the session repository.
     single(named(AUTHENTICATED_CLIENT)) {
         val session = get<SessionRepository>()
-        HttpClientFactory.createAuthenticated(get()) { session.validAccessToken() }
+        HttpClientFactory.createAuthenticated(
+            engine = get(),
+            // Token is sent only to our backend (derived from the active flavor).
+            trustedHosts = setOf(Url(BuildKonfig.API_BASE_URL).host),
+        ) { session.validAccessToken() }
     }
     single { GbifClient(
         baseUrl = "https://api.gbif-uat.org"

@@ -25,6 +25,7 @@ ktor = "3.5.0"
 coil3 = "3.4.0"
 gbif-sdk = "0.1.2"
 kotlincrypto = "0.8.0"
+buildkonfig = "0.21.2"
 
 [libraries]
 gbif-sdk = { module = "org.plantaludum.gbif:gbif-api-kotlin-sdk", version.ref = "gbif-sdk" }
@@ -94,6 +95,8 @@ kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref =
 jetbrains-kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 
 kotlinCocoapods = { id = "org.jetbrains.kotlin.native.cocoapods", version.ref = "kotlin" }
+
+buildkonfig = { id = "com.codingfeline.buildkonfig", version.ref = "buildkonfig" }
 
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 androidx-room = { id = "androidx.room", version.ref = "room" }
