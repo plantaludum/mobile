@@ -22,7 +22,7 @@ Explorer doit lister les quiz accessibles (visiteur = GLOBAL ; connecté = GLOBA
 **Constraints**: pas de full offline (cache best-effort) ; aucune dépendance hors `gradle/libs.versions.toml` ; SDK via `includeBuild("../api/sdk")` en dev, **version publiée** en validation finale ; chaînes i18n `values/values-en/values-fr` ; Figma `0:1` node `469:4488` ; contrat API → OpenAPI/SDK régénérés.
 **Scale/Scope**: liste Explore ; pages de 20 (max 100) ; cache taxon à TTL long.
 
-**Décisions produit en attente (NEEDS CLARIFICATION)**: **NQ1** repli vernaculaire, **NQ2** TTL/invalidation, **NQ3** périmètre du cache. Le plan est structuré pour ne pas dépendre de ces valeurs (elles sont pointées comme paramètres), mais elles doivent être tranchées avant `tasks`/`implement`.
+**Décisions produit résolues**: **NQ1=A** repli = nom scientifique ; **NQ2=A** TTL 30 j, serve stale, refresh à l'usage, purge au logout ; **NQ3=C** cache de **toutes** les métadonnées taxon + **borne LRU configurable**.
 
 ## Constitution Check
 
@@ -98,7 +98,7 @@ shared/src/commonTest/.../features/explore/    # FeedViewModel pagination, cache
 - `TaxonPersistenceAdapter.kt`, `RegisterTaxonUseCase.kt`, `GetTaxonUseCase.kt` : mapping/validation.
 - `quiz-api/.../QuizDtos.kt` : `QuizTaxonDtoOut.vernacularName: String?` ; `quiz/.../application/mappers/QuizMappers.kt` : passer la valeur.
 - **Ingestion GBIF** (recommandé) : `taxon/pom.xml` + `GbifTaxonPort` + `GbifTaxonClientAdapter` appelant `species.species.getNameUsageVernacularNames(usageKey)`, filtre `language == FRA`, préférer `preferred`, jamais bloquant ; règle ArchUnit `out.gbif`.
-- Repli quand FR absent : **NQ1** (défaut proposé : nom scientifique).
+- Repli quand FR absent : **nom scientifique** (NQ1=A).
 - Régénérer le SDK (même pipeline qu'en A).
 
 ### C. Seeder des quiz GLOBAL éditoriaux (anonyme non vide)
@@ -115,7 +115,7 @@ shared/src/commonTest/.../features/explore/    # FeedViewModel pagination, cache
 ## Mobile — conception
 
 - **Pagination** : `FeedState` gagne `page`, `totalPages`, `isLoadingMore`, `endReached`, `isEmpty`, `isFromCache` ; `FeedViewModel` charge la page 0 puis `OnLoadMore` tant que `page < totalPages` ; arrêt propre en fin de liste ; erreur de page non bloquante.
-- **Cache robuste** : `TaxonEntity` gagne `vernacularName` (et éventuellement `classification`, `previewUrl` selon NQ3) ; `cachedAt` + TTL long appliqué (enfin lu) pour décider d'un rafraîchissement ; on sert toujours le cache avant réseau quand non périmé ; purge au logout. Le cache quiz (feed) garde son comportement de remplacement ; le cache taxon est le cache « long » des noms.
+- **Cache robuste (NQ2=A, NQ3=C)** : `TaxonEntity` stocke **toutes** les métadonnées taxon utiles (nom scientifique, vernaculaire, classification, URL de prévisualisation, autres) ; `cachedAt` + **TTL 30 jours** enfin lu pour décider d'un rafraîchissement ; on sert toujours le cache avant réseau (serve stale) et on rafraîchit à l'usage si périmé ; **borne LRU configurable** ; purge au logout. Le cache quiz (feed) garde son comportement de remplacement ; le cache taxon est le cache « long » des métadonnées.
 - **Carte** : nom + nombre de plantes + image (attribution) + nom scientifique + **vernaculaire** (repli NQ1) ; suppression de l'action favori (Q4).
 - **États** : loading, vide, erreur+retry ; i18n en/fr/base ; titre « Explorer » localisé.
 - **SDK** : après régénération, `searchQuizzes`/`getFeed` exposent l'enveloppe ; suppression du `QuizSearchResponseDto` local.
@@ -128,7 +128,7 @@ shared/src/commonTest/.../features/explore/    # FeedViewModel pagination, cache
 | Wrapper DTO (`QuizSearchPageDtoOut`/`FeedPageDtoOut`) | Springdoc ne peut pas inférer `PagedResult<T>` via `ResponseEntity<*>` | `@Schema(implementation = PagedResult::class)` → type générique non résolu |
 | Seeder PROD (premier du dépôt) | Anonyme doit voir des quiz GLOBAL | Laisser Explore vide pour un visiteur : non démontrable |
 
-## Décisions produit en attente (bloquantes pour tasks/implement)
-- **NQ1** repli vernaculaire (défaut proposé : nom scientifique).
-- **NQ2** TTL long + invalidation du cache taxon (défaut proposé : 30 j, serve stale, refresh à l'usage, purge au logout).
-- **NQ3** périmètre du cache (noms seuls vs métadonnées plante complètes) + borne/purge.
+## Décisions produit résolues
+- **NQ1=A** repli vernaculaire = **nom scientifique**.
+- **NQ2=A** TTL **30 jours**, serve stale, rafraîchissement à l'usage, purge au logout.
+- **NQ3=C** cache de **toutes les métadonnées taxon** + **borne LRU configurable**.

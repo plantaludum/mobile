@@ -6,7 +6,7 @@
 
 **Created**: 2026-11-29
 
-**Status**: Draft — clarify répondu (Q1–Q5) ; 3 décisions résiduelles ouvertes (NQ1–NQ3)
+**Status**: Draft — clarify résolu (Q1–Q5 + NQ1–NQ3)
 
 **Input**: User description: "EXP-01 — Parcourir les quiz disponibles : un visiteur ou utilisateur connecté consulte une liste de quiz accessibles selon ses permissions et comprend leur contenu essentiel sur les cartes ; définir ordre par défaut, stratégie de chargement/pagination, loading, vide, erreur, retry, cache éventuel et permissions. Référence Figma 0:1, Explore 469:4488. Exclure le détail complet EXP-04, la recherche, les filtres, les favoris, le jeu et le full offline. Exigence ajoutée : cache local robuste des données plante (nom scientifique + vernaculaire), TTL long, pour limiter les appels GBIF et Plantaludum. Nom vernaculaire requis dès EXP-01 (source GBIF, fallback à prévoir)."
 
@@ -26,7 +26,7 @@ Un visiteur (non connecté) ou un utilisateur connecté ouvre l'onglet Explorer 
 2. **Given** un visiteur non connecté, **When** il ouvre l'onglet Explorer, **Then** il voit uniquement les quiz publics (visibilité GLOBAL), jamais les quiz privés, « amis » ou par lien direct d'un autre utilisateur.
 3. **Given** un utilisateur connecté, **When** il ouvre Explorer, **Then** il voit les quiz publics, ses propres quiz (toute visibilité) et les quiz « amis » de ses amis acceptés.
 4. **Given** une espèce disposant d'un nom vernaculaire français, **When** sa carte est affichée, **Then** le nom vernaculaire français est visible en plus du nom scientifique.
-5. **Given** une espèce sans nom vernaculaire français, **When** sa carte est affichée, **Then** un repli explicite est appliqué (cf. NQ1) et la carte reste lisible.
+5. **Given** une espèce sans nom vernaculaire français, **When** sa carte est affichée, **Then** le nom scientifique est utilisé en repli et la carte reste lisible.
 
 ---
 
@@ -113,13 +113,13 @@ Si l'utilisateur a déjà consulté la liste et se retrouve sans réseau, les qu
 - **Catalogue vide** : aucun quiz accessible → état vide explicite, jamais une page blanche.
 - **Visiteur vs connecté** : les permissions diffèrent ; un visiteur ne voit que les quiz publics, un connecté voit en plus ses quiz et ceux de ses amis.
 - **Image absente** : une carte dont l'espèce n'a pas d'image de prévisualisation (cache froid ou donnée manquante) affiche un espace réservé sans casser la liste.
-- **Vernaculaire absent** : une espèce sans nom vernaculaire français applique un repli défini (cf. NQ1) sans casser la carte.
+- **Vernaculaire absent** : une espèce sans nom vernaculaire français utilise le nom scientifique en repli, sans casser la carte.
 - **Attribution** : toute image de couverture affiche l'attribution/la licence requise (conformité GBIF).
 - **Page au-delà de la dernière** : le défilement infini s'arrête proprement en fin de liste, sans erreur.
 - **Quiz ajouté pendant la consultation** : la liste ne se met pas à jour en temps réel ; elle reflète l'état au moment du chargement (ou du prochain rafraîchissement).
 - **Quiz système (générés automatiquement)** : ils ne sont pas listables dans le contrat actuel ; ne pas les considérer comme un bug d'affichage.
 - **Échec réseau avec cache non vide** : le cache est servi (best-effort), sans bannière d'erreur bloquante.
-- **Cache taxon volumineux / purge** : le cache peut grandir ; une politique de purge/borne est requise (cf. NQ3).
+- **Cache taxon volumineux / purge** : le cache est borné par une politique **LRU configurable** ; la purge au logout reste appliquée.
 
 ## Requirements *(mandatory)*
 
@@ -127,7 +127,7 @@ Si l'utilisateur a déjà consulté la liste et se retrouve sans réseau, les qu
 
 - **FR-001**: Le système DOIT lister les quiz accessibles à l'utilisateur selon ses permissions : pour un visiteur, les quiz publics (GLOBAL) uniquement ; pour un utilisateur connecté, les quiz publics, ses propres quiz (toute visibilité) et les quiz « amis » de ses amis acceptés.
 - **FR-002**: Le système DOIT ordonner la liste par défaut du plus récent au plus ancien (date de création décroissante), avec un critère secondaire stable.
-- **FR-003**: Chaque carte DOIT présenter le nom du quiz, le nombre de plantes qu'il contient, une image de couverture, le nom scientifique **et le nom vernaculaire** de l'espèce représentée (avec repli si le vernaculaire FR manque — cf. NQ1).
+- **FR-003**: Chaque carte DOIT présenter le nom du quiz, le nombre de plantes qu'il contient, une image de couverture, le nom scientifique **et le nom vernaculaire** de l'espèce représentée (repli sur le nom scientifique si le vernaculaire FR manque).
 - **FR-004**: Le système DOIT afficher un état de chargement pendant la récupération de la liste.
 - **FR-005**: Le système DOIT afficher un état vide explicite lorsqu'aucun quiz n'est accessible.
 - **FR-006**: Le système DOIT afficher un état d'erreur avec une action « Réessayer » en cas d'échec de chargement sans cache exploitable.
@@ -135,8 +135,8 @@ Si l'utilisateur a déjà consulté la liste et se retrouve sans réseau, les qu
 - **FR-008**: Le système DOIT servir le cache local en repli (best-effort) lorsque le réseau échoue, sans promettre un fonctionnement hors ligne complet.
 - **FR-009**: Le système DOIT afficher l'attribution/licence des images de couverture conformément aux exigences GBIF.
 - **FR-010**: Le système NE DOIT PAS inclure d'action de favori sur la carte dans EXP-01 (l'action « ajouter aux favoris » est différée à EXP-05).
-- **FR-011**: Le système DOIT mettre en cache localement les données taxon/plante (nom scientifique, nom vernaculaire, métadonnées associées) avec une durée de vie longue, afin de ne pas re-solliciter inutilement l'API Plantaludum ni GBIF ; le cache sert les données existantes et ne les rafraîchit qu'en cas d'absence/péremption [NEEDS CLARIFICATION: durée exacte du TTL « long » et politique d'invalidation ?].
-- **FR-012**: Le nom vernaculaire DOIT être exposé par le contrat quiz/feed (via l'API Plantaludum, pas par un appel GBIF direct du mobile) et provenir de GBIF ; quand le vernaculaire FR manque, un repli défini s'applique [NEEDS CLARIFICATION: repli = nom scientifique, vernaculaire EN, ou autre ?].
+- **FR-011**: Le système DOIT mettre en cache localement **toutes les métadonnées taxon/plante utiles** (nom scientifique, nom vernaculaire, classification, URL de prévisualisation et autres métadonnées plante exposées) avec un **TTL long de 30 jours** ; le cache sert les données existantes (serve stale, jamais bloquant) et ne les rafraîchit qu'en cas d'absence/péremption, avec rafraîchissement à l'usage et purge à la déconnexion ; le cache est **borné par une politique LRU configurable**, afin de ne pas re-solliciter inutilement l'API Plantaludum ni GBIF.
+- **FR-012**: Le nom vernaculaire DOIT être exposé par le contrat quiz/feed (via l'API Plantaludum, pas par un appel GBIF direct du mobile) et provenir de GBIF (filtre FR) ; **quand le vernaculaire FR manque, le repli est le nom scientifique**.
 - **FR-013**: Le tap sur une carte NE DOIT PAS encore ouvrir l'écran de détail (EXP-04) ; comportement sans effet ou placeholder.
 
 ### Key Entities *(include if feature involves data)*
@@ -166,8 +166,8 @@ Si l'utilisateur a déjà consulté la liste et se retrouve sans réseau, les qu
 - **Favoris hors périmètre** (Q4=A) : l'action « ajouter aux favoris » (cœur) est retirée/désactivée et différée à EXP-05.
 - **Tap carte sans navigation** (Q5=A) : no-op/placeholder jusqu'à EXP-04.
 - **Auteur/type/visibilité/niveau non affichés sur la carte** : ces informations relèvent du détail (EXP-04), pas de la liste.
-- **Cache robuste des métadonnées taxon** : TTL long (valeur exacte à confirmer, cf. NQ2), réseau d'abord, serve stale en repli, purge à la déconnexion ; ce n'est pas un mode hors ligne complet.
-- **Vernaculaire via l'API Plantaludum** : le mobile ne tape pas GBIF en direct pour le vernaculaire ; l'API ingère/met à disposition la donnée (cohérent avec la constitution).
+- **Cache robuste des métadonnées taxon (NQ2=A, NQ3=C)** : **TTL 30 jours**, réseau d'abord, serve stale en repli, rafraîchissement à l'usage et purge à la déconnexion ; **toutes** les métadonnées taxon utiles mises en cache, **borne LRU configurable**. Ce n'est pas un mode hors ligne complet.
+- **Vernaculaire via l'API Plantaludum** : le mobile ne tape pas GBIF en direct pour le vernaculaire ; l'API ingère/met à disposition la donnée (cohérent avec la constitution). **Repli = nom scientifique (NQ1=A)**.
 - **Pas de changement du runtime de pagination** : l'endpoint renvoie déjà une enveloppe ; en revanche le **SDK/OpenAPI doit être corrigé et régénéré** pour exposer l'enveloppe paginée.
 - **Quiz système non listés** : les quiz générés automatiquement ne sont pas listables dans le contrat actuel ; ne pas les attendre dans EXP-01.
 - **Pas de mise à jour en temps réel** : la liste reflète l'état au chargement ; un rafraîchissement manuel ou une réouverture est nécessaire pour voir les nouveautés.
@@ -184,8 +184,8 @@ Si l'utilisateur a déjà consulté la liste et se retrouve sans réseau, les qu
 - Q: Favoris (cœur) sur la carte ? → A: **Pas de favori dans EXP-01** (cœur retiré/désactivé, différé EXP-05).
 - Q: Comportement au tap d'une carte ? → A: **No-op/placeholder** jusqu'à EXP-04.
 
-**Décisions résiduelles ouvertes (soulevées par Q2=B + exigence de cache robuste) :**
+**Décisions résiduelles — répondues (NQ1–NQ3) :**
 
-- **NQ1 — Repli vernaculaire manquant** : quand aucun nom vernaculaire FR n'existe, afficher le nom scientifique (recommandé, déjà proposé par le plan d'adoption), le vernaculaire EN, ou un autre repli ?
-- **NQ2 — TTL et invalidation du cache taxon** : quelle durée « longue » (ex. 30 jours) et quelle politique d'invalidation (péremption silencieuse + refresh à l'usage, rafraîchissement manuel, purge au logout) ?
-- **NQ3 — Périmètre du cache robuste** : uniquement les noms (scientifique + vernaculaire) ou aussi la classification, l'URL de prévisualisation et d'autres métadonnées plante ? Et borne/purge du cache ?
+- Q: Repli quand le vernaculaire FR manque ? → A: **nom scientifique** (NQ1=A).
+- Q: Durée « longue » du TTL et invalidation du cache taxon ? → A: **30 jours**, serve stale (jamais bloquant), rafraîchissement à l'usage, purge à la déconnexion (NQ2=A).
+- Q: Périmètre et borne du cache robuste ? → A: **toutes les métadonnées taxon** (noms, classification, prévisualisation, autres métadonnées plante) + **borne LRU configurable** (NQ3=C).

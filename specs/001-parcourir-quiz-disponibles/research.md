@@ -15,13 +15,13 @@
 - **Alternatives** : saisie manuelle seule (ne couvre pas le catalogue) ; GBIF direct depuis le mobile (interdit + surcharge).
 
 ### R3 — Repli quand le vernaculaire FR manque
-- **Décision provisoire** : repli = nom scientifique (déjà proposé par le plan d'adoption).
-- **Statut** : **NQ1** ouvert (produit). Le plan prévoit un repli configurable pour ne pas dépendre de la réponse.
+- **Décision** : repli = nom scientifique.
+- **Statut** : résolu (NQ1=A).
 
 ### R4 — Cache local robuste des métadonnées taxon
-- **Décision** : cache Room des métadonnées taxon (nom scientifique, vernaculaire, + métadonnées utiles selon NQ3) avec **TTL long**, réseau d'abord, **serve stale** en repli, rafraîchissement à l'usage en cas d'absence/péremption, purge au logout. Le cache quiz (feed) reste un cache de remplacement court ; le cache taxon est le cache « long ».
+- **Décision** : cache Room des **toutes** les métadonnées taxon utiles (nom scientifique, vernaculaire, classification, URL de prévisualisation, autres) avec **TTL 30 jours**, réseau d'abord, **serve stale** en repli, rafraîchissement à l'usage en cas d'absence/péremption, **borne LRU configurable**, purge au logout. Le cache quiz (feed) reste un cache de remplacement court ; le cache taxon est le cache « long ».
 - **Rationale** : données stables ; minimiser les appels GBIF/Plantaludum (exigence utilisateur) ; Room déjà en place.
-- **Statut** : **NQ2** (durée/invalidation) et **NQ3** (périmètre/borne) ouverts (produit).
+- **Statut** : résolu (NQ2=A 30 j / invalidation ; NQ3=C toutes métadonnées + LRU).
 - **Alternatives** : refetch systématique (contredit l'exigence) ; offline-first complet (hors MVP).
 
 ### R5 — Pagination UI

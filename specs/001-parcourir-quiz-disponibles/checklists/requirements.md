@@ -14,7 +14,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -33,9 +33,6 @@
 ## Notes
 
 - Q1–Q5 (clarify) sont intégrées : défilement infini, vernaculaire requis, seed GLOBAL, pas de favori, tap no-op.
-- Trois marqueurs `[NEEDS CLARIFICATION]` restent ouverts, soulevés par Q2=B (vernaculaire) et l'exigence de cache robuste :
-  - **NQ1** repli quand le vernaculaire FR manque ;
-  - **NQ2** durée « longue » du TTL + invalidation du cache taxon ;
-  - **NQ3** périmètre du cache (noms seuls ou métadonnées plante complètes) + borne/purge.
+- NQ1–NQ3 sont intégrées : repli = nom scientifique (NQ1=A), TTL 30 j / serve stale / refresh à l'usage / purge logout (NQ2=A), cache de toutes les métadonnées taxon + borne LRU configurable (NQ3=C). Plus aucun `[NEEDS CLARIFICATION]`.
 - Le contrat de pagination (enveloppe `PagedResult`) est vérifié dans le code : le runtime renvoie une enveloppe, mais le SDK généré expose un type erroné (cf. Assumptions). Correctif SDK requis côté `api`.
 - L'exigence de vernaculaire élargit EXP-01 en tranche transverse (API + SDK + mobile) : voir le plan pour les prérequis `api`.

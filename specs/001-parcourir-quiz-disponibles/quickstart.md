@@ -49,7 +49,7 @@ cd plantaludum/mobile
 | V2 | Ouvrir Explorer connecté | GLOBAL + ses quiz + FRIEND d'amis |
 | V3 | Faire défiler au-delà de la 1ʳᵉ page | Page suivante chargée automatiquement ; arrêt propre en fin de liste |
 | V4 | Carte avec espèce ayant un vernaculaire FR | Nom scientifique **et** vernaculaire visibles ; attribution affichée |
-| V5 | Carte avec espèce sans vernaculaire FR | Repli appliqué (NQ1), carte lisible, pas de crash |
+| V5 | Carte avec espèce sans vernaculaire FR | Repli sur le nom scientifique, carte lisible, pas de crash |
 | V6 | Espèce sans image | Placeholder, pas de crash |
 | V7 | Erreur réseau + cache vide | Message d'erreur + « Réessayer » fonctionnel |
 | V8 | Recharger des données taxon déjà en cache | Aucune requête taxon redondante (SC-006) |
@@ -59,4 +59,4 @@ cd plantaludum/mobile
 ## Points d'attention
 - `MIN_SPECIES = 4` : ne pas seeder de quiz < 4 espèces (casse la page search/feed).
 - Le libellé `scientificName` est le nom **complet** (`Bellis perennis L.`).
-- Ne pas lancer `tasks`/`implement` avant résolution **NQ1–NQ3**.
+- Ne pas lancer `implement` avant `/speckit.analyze` sans divergence critique/élevée + validation lead.

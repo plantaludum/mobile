@@ -48,17 +48,20 @@
 ### `QuizEntity` (existant, inchangé)
 `id` (PK), `name`, `isFavorite`, `cachedAt`.
 
-### `TaxonEntity` (**+ vernacularName**)
+### `TaxonEntity` (**+ vernaculaire + métadonnées complètes + LRU**)
 | Champ | Type | Notes |
 |---|---|---|
 | taxonId | Long (PK) | |
 | scientificName | String | |
-| **vernacularName** | **String?** | **ajout EXP-01** |
+| **vernacularName** | **String?** | **ajout EXP-01** (FR ; repli scientifique à l'affichage) |
 | commonName | String? | conservé (compat) — à fusionner avec vernacularName |
-| imageUrl | String? | |
-| cachedAt | Long | epoch ms — **TTL long enfin lu** |
+| imageUrl | String? | URL de prévisualisation |
+| **classification** | **String? (JSON) / colonnes** | **ajout EXP-01** (NQ3=C : toutes les métadonnées taxon) |
+| **metadataJson** | **String?** | **ajout EXP-01** — autres métadonnées plante exposées par le contrat |
+| cachedAt | Long | epoch ms — **TTL 30 jours enfin lu** |
+| **lastAccessedAt** | **Long** | **ajout EXP-01** — pour la **borne LRU configurable** |
 
-> Selon **NQ3**, ajouter éventuellement `classification`/`previewUrl` et une borne de taille/purge.
+> **NQ3=C** : le cache stocke **toutes** les métadonnées taxon utiles (noms, classification, prévisualisation, autres) ; une **borne LRU configurable** limite la taille (éviction des entrées les moins récemment accédées).
 
 ### `QuizTaxonCrossRef` (existant)
 `quizId`, `taxonId`, PK composite, FK CASCADE. (Pas de `position` aujourd'hui — l'ordre des espèces n'est pas garanti en cache ; hors périmètre EXP-01 mais à noter.)
@@ -66,5 +69,5 @@
 ## Règles de validation / comportement
 - Autorisation : `GLOBAL OR author=caller OR (FRIEND AND author IN amisAcceptés)` ; anonyme = GLOBAL.
 - `MIN_SPECIES = 4` : un quiz < 4 espèces ne doit pas être seedé (casse la page).
-- Cache taxon : si `now - cachedAt < TTL` → servir sans réseau ; sinon rafraîchir (best-effort, jamais bloquant) ; purge au logout.
-- Repli vernaculaire : NQ1 (défaut : nom scientifique).
+- Cache taxon : si `now - cachedAt < 30 j` → servir sans réseau (serve stale) ; sinon rafraîchir (best-effort, jamais bloquant) ; mise à jour de `lastAccessedAt` à chaque lecture ; **éviction LRU configurable** au-delà de la borne ; purge au logout.
+- Repli vernaculaire : **nom scientifique** (NQ1=A).
