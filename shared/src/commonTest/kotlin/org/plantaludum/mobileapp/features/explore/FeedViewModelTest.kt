@@ -1,0 +1,185 @@
+package org.plantaludum.mobileapp.features.explore
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.plantaludum.mobileapp.core.auth.model.UserProfile
+import org.plantaludum.mobileapp.core.auth.service.ProfileSource
+import org.plantaludum.mobileapp.core.domain.DataError
+import org.plantaludum.mobileapp.core.domain.Result
+import org.plantaludum.mobileapp.features.explore.domain.Quiz
+import org.plantaludum.mobileapp.features.explore.domain.QuizPage
+import org.plantaludum.mobileapp.features.explore.domain.QuizRepository
+import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
+import org.plantaludum.mobileapp.features.explore.presentation.feed.FeedAction
+import org.plantaludum.mobileapp.features.explore.presentation.feed.FeedError
+import org.plantaludum.mobileapp.features.explore.presentation.feed.FeedViewModel
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class FeedViewModelTest {
+
+    private val dispatcher = StandardTestDispatcher()
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private class FakeProfileSource : ProfileSource {
+        override val profile = MutableStateFlow<UserProfile?>(null)
+    }
+
+    private class FakeQuizRepository(
+        val pages: MutableMap<Int, Result<QuizPage, DataError.Remote>> = mutableMapOf(),
+    ) : QuizRepository {
+        val requestedPages = mutableListOf<Int>()
+        var gate: CompletableDeferred<Unit>? = null
+
+        override suspend fun getQuizzes(page: Int, size: Int): Result<QuizPage, DataError.Remote> {
+            requestedPages += page
+            gate?.await()
+            return pages[page] ?: Result.Error(DataError.Remote.NO_INTERNET)
+        }
+    }
+
+    private fun quiz(id: String) = Quiz(
+        id = id,
+        name = "Quiz $id",
+        species = listOf(QuizSpecies(1, "Sci 1", "Vern 1")),
+        createdAt = "2026-01-01T10:00:00",
+    )
+
+    private fun page(vararg ids: String, page: Int = 0, totalPages: Int = 1, fromCache: Boolean = false) =
+        Result.Success(QuizPage(ids.map { quiz(it) }, page, totalPages, fromCache))
+
+    @Test
+    fun startsInLoadingThenShowsTheList() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        val repo = FakeQuizRepository(mutableMapOf(0 to page("a"))).apply { this.gate = gate }
+        val viewModel = FeedViewModel(repo, FakeProfileSource())
+
+        runCurrent()
+        assertTrue(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.hasLoaded)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf("a"), viewModel.state.value.quizzes.map { it.id })
+        assertFalse(viewModel.state.value.isLoading)
+        assertTrue(viewModel.state.value.hasLoaded)
+        assertTrue(viewModel.state.value.endReached)
+        assertNull(viewModel.state.value.error)
+    }
+
+    @Test
+    fun emptyCatalogueShowsTheEmptyState() = runTest(dispatcher) {
+        val repo = FakeQuizRepository(mutableMapOf(0 to Result.Success(QuizPage(emptyList(), 0, 0))))
+        val viewModel = FeedViewModel(repo, FakeProfileSource())
+
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.isEmpty)
+        assertFalse(viewModel.state.value.isLoading)
+        assertNull(viewModel.state.value.error)
+    }
+
+    @Test
+    fun errorThenRetryRecovers() = runTest(dispatcher) {
+        val repo = FakeQuizRepository(mutableMapOf(0 to Result.Error(DataError.Remote.NO_INTERNET)))
+        val viewModel = FeedViewModel(repo, FakeProfileSource())
+
+        advanceUntilIdle()
+        assertEquals(FeedError.NO_INTERNET, viewModel.state.value.error)
+        assertFalse(viewModel.state.value.isEmpty)
+
+        repo.pages[0] = page("a")
+        viewModel.onAction(FeedAction.OnRetry)
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.error)
+        assertEquals(listOf("a"), viewModel.state.value.quizzes.map { it.id })
+    }
+
+    @Test
+    fun loadMoreAppendsTheNextPageAndStopsAtTheEnd() = runTest(dispatcher) {
+        val repo = FakeQuizRepository(
+            mutableMapOf(
+                0 to page("a", page = 0, totalPages = 2),
+                1 to page("b", page = 1, totalPages = 2),
+            )
+        )
+        val viewModel = FeedViewModel(repo, FakeProfileSource())
+        advanceUntilIdle()
+        assertFalse(viewModel.state.value.endReached)
+
+        viewModel.onAction(FeedAction.OnLoadMore)
+        advanceUntilIdle()
+
+        assertEquals(listOf("a", "b"), viewModel.state.value.quizzes.map { it.id })
+        assertTrue(viewModel.state.value.endReached)
+
+        viewModel.onAction(FeedAction.OnLoadMore)
+        advanceUntilIdle()
+        assertEquals(listOf(0, 1), repo.requestedPages, "no request past the last page")
+    }
+
+    @Test
+    fun loadMoreErrorKeepsTheListAndRetries() = runTest(dispatcher) {
+        val repo = FakeQuizRepository(
+            mutableMapOf(
+                0 to page("a", page = 0, totalPages = 2),
+                1 to Result.Error(DataError.Remote.SERVER),
+            )
+        )
+        val viewModel = FeedViewModel(repo, FakeProfileSource())
+        advanceUntilIdle()
+
+        viewModel.onAction(FeedAction.OnLoadMore)
+        advanceUntilIdle()
+
+        assertEquals(listOf("a"), viewModel.state.value.quizzes.map { it.id })
+        assertTrue(viewModel.state.value.loadMoreError)
+        assertFalse(viewModel.state.value.isLoadingMore)
+        assertNull(viewModel.state.value.error)
+
+        repo.pages[1] = page("b", page = 1, totalPages = 2)
+        viewModel.onAction(FeedAction.OnRetry)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.loadMoreError)
+        assertEquals(listOf("a", "b"), viewModel.state.value.quizzes.map { it.id })
+    }
+
+    @Test
+    fun cacheServedListIsFlaggedForTheOfflineBanner() = runTest(dispatcher) {
+        val repo = FakeQuizRepository(
+            mutableMapOf(0 to page("a", fromCache = true))
+        )
+        val viewModel = FeedViewModel(repo, FakeProfileSource())
+
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.isFromCache)
+        assertEquals(listOf("a"), viewModel.state.value.quizzes.map { it.id })
+    }
+}
