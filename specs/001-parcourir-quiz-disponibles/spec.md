@@ -6,25 +6,27 @@
 
 **Created**: 2026-11-29
 
-**Status**: Draft
+**Status**: Draft — clarify répondu (Q1–Q5) ; 3 décisions résiduelles ouvertes (NQ1–NQ3)
 
-**Input**: User description: "EXP-01 — Parcourir les quiz disponibles : un visiteur ou utilisateur connecté consulte une liste de quiz accessibles selon ses permissions et comprend leur contenu essentiel sur les cartes ; définir ordre par défaut, stratégie de chargement/pagination, loading, vide, erreur, retry, cache éventuel et permissions, sans décrire la technologie. Référence Figma 0:1, Explore 469:4488. Exclure le détail complet EXP-04, la recherche, les filtres, les favoris, le jeu et le full offline."
+**Input**: User description: "EXP-01 — Parcourir les quiz disponibles : un visiteur ou utilisateur connecté consulte une liste de quiz accessibles selon ses permissions et comprend leur contenu essentiel sur les cartes ; définir ordre par défaut, stratégie de chargement/pagination, loading, vide, erreur, retry, cache éventuel et permissions. Référence Figma 0:1, Explore 469:4488. Exclure le détail complet EXP-04, la recherche, les filtres, les favoris, le jeu et le full offline. Exigence ajoutée : cache local robuste des données plante (nom scientifique + vernaculaire), TTL long, pour limiter les appels GBIF et Plantaludum. Nom vernaculaire requis dès EXP-01 (source GBIF, fallback à prévoir)."
 
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Consulter la liste des quiz accessibles (Priority: P1)
 
-Un visiteur (non connecté) ou un utilisateur connecté ouvre l'onglet Explorer et voit la liste des quiz auxquels il a accès selon ses permissions. Chaque carte présente le contenu essentiel d'un quiz (nom, nombre de plantes, image de couverture, nom scientifique de l'espèce représentée), ce qui lui permet de comprendre ce que le quiz propose avant d'aller plus loin.
+Un visiteur (non connecté) ou un utilisateur connecté ouvre l'onglet Explorer et voit la liste des quiz auxquels il a accès selon ses permissions. Chaque carte présente le contenu essentiel d'un quiz (nom, nombre de plantes, image de couverture, nom scientifique **et nom vernaculaire** de l'espèce représentée), ce qui lui permet de comprendre ce que le quiz propose avant d'aller plus loin.
 
 **Why this priority**: C'est la première brique de la boucle « explorer → détailler → jouer ». Sans elle, aucune autre fonctionnalité d'exploration n'a de point d'entrée.
 
-**Independent Test**: Ouvrir Explorer (connecté ou non) et vérifier qu'une liste de quiz accessibles s'affiche, avec pour chaque carte le nom, le nombre de plantes, une image de couverture et un nom scientifique.
+**Independent Test**: Ouvrir Explorer (connecté ou non) et vérifier qu'une liste de quiz accessibles s'affiche, avec pour chaque carte le nom, le nombre de plantes, une image de couverture, un nom scientifique et un nom vernaculaire (ou son repli).
 
 **Acceptance Scenarios**:
 
 1. **Given** un utilisateur connecté avec au moins un quiz accessible, **When** il ouvre l'onglet Explorer, **Then** la liste des quiz accessibles s'affiche, triée selon l'ordre par défaut.
 2. **Given** un visiteur non connecté, **When** il ouvre l'onglet Explorer, **Then** il voit uniquement les quiz publics (visibilité GLOBAL), jamais les quiz privés, « amis » ou par lien direct d'un autre utilisateur.
 3. **Given** un utilisateur connecté, **When** il ouvre Explorer, **Then** il voit les quiz publics, ses propres quiz (toute visibilité) et les quiz « amis » de ses amis acceptés.
+4. **Given** une espèce disposant d'un nom vernaculaire français, **When** sa carte est affichée, **Then** le nom vernaculaire français est visible en plus du nom scientifique.
+5. **Given** une espèce sans nom vernaculaire français, **When** sa carte est affichée, **Then** un repli explicite est appliqué (cf. NQ1) et la carte reste lisible.
 
 ---
 
@@ -59,22 +61,39 @@ Quel que soit l'état du réseau ou des données, l'utilisateur voit un état ex
 
 ---
 
-### User Story 4 - Charger plus de quiz (pagination) (Priority: P2)
+### User Story 4 - Charger plus de quiz (défilement infini) (Priority: P2)
 
-La liste peut dépasser la première page ; l'utilisateur peut accéder aux quiz suivants sans perdre le contexte de ce qu'il a déjà vu.
+La liste peut dépasser la première page ; l'utilisateur fait défiler et les quiz suivants se chargent automatiquement, sans perdre le contexte de ce qu'il a déjà vu.
 
 **Why this priority**: Le catalogue peut dépasser la taille d'une page ; sans pagination, les quiz au-delà de la première page restent inaccessibles.
 
-**Independent Test**: À partir d'un catalogue de plus d'une page de quiz, atteindre un quiz situé au-delà de la première page et vérifier qu'il est accessible et que l'ordre reste cohérent.
+**Independent Test**: À partir d'un catalogue de plus d'une page de quiz, faire défiler jusqu'à atteindre un quiz situé au-delà de la première page et vérifier qu'il s'affiche et que l'ordre reste cohérent.
 
 **Acceptance Scenarios**:
 
-1. **Given** plus d'une page de quiz accessibles, **When** l'utilisateur atteint la fin de la liste chargée, **Then** les quiz de la page suivante sont chargés [NEEDS CLARIFICATION: stratégie de pagination — défilement infini, bouton « Charger plus », ou page fixe unique ?].
+1. **Given** plus d'une page de quiz accessibles, **When** l'utilisateur atteint le bas de la liste chargée, **Then** la page suivante se charge automatiquement (défilement infini).
 2. **Given** un chargement de page suivante, **When** celle-ci échoue, **Then** l'utilisateur peut relancer le chargement sans perdre les quiz déjà affichés.
+3. **Given** la dernière page atteinte, **When** l'utilisateur continue à faire défiler, **Then** aucun chargement supplémentaire n'est déclenché (fin de liste).
 
 ---
 
-### User Story 5 - Consulter les quiz déjà vus sans réseau (cache best-effort) (Priority: P2)
+### User Story 5 - Ne pas re-télécharger les noms de plantes (cache robuste) (Priority: P1)
+
+Les informations relatives aux plantes (nom scientifique, nom vernaculaire, et métadonnées associées) sont mises en cache localement avec une durée de vie longue, car elles changent rarement. Lorsqu'une donnée a déjà été récupérée, l'application ne rappelle pas inutilement l'API Plantaludum ni GBIF.
+
+**Why this priority**: Le fondateur a explicitement demandé un cache robuste pour ne pas surcharger l'API GBIF et l'API Plantaludum ; ces données sont stables et leur re-téléchargement répété est du gaspillage.
+
+**Independent Test**: Charger la liste (données taxon récupérées et mises en cache), puis recharger/rouvrir l'écran et vérifier qu'aucune requête taxon redondante n'est émise tant que la donnée n'est pas périmée.
+
+**Acceptance Scenarios**:
+
+1. **Given** une donnée taxon déjà en cache et non périmée, **When** l'écran affiche un quiz la référençant, **Then** l'application sert la donnée en cache sans appel réseau pour ce taxon.
+2. **Given** une donnée taxon absente du cache ou périmée, **When** l'écran en a besoin, **Then** l'application la récupère (best-effort) puis la met en cache pour les prochaines consultations.
+3. **Given** le cache taxon rempli, **When** l'utilisateur se déconnecte, **Then** le cache est purgé conformément à la politique de session.
+
+---
+
+### User Story 6 - Consulter les quiz déjà vus sans réseau (cache best-effort) (Priority: P2)
 
 Si l'utilisateur a déjà consulté la liste et se retrouve sans réseau, les quiz déjà chargés restent consultables ; cela ne constitue pas un mode hors ligne complet.
 
@@ -94,11 +113,13 @@ Si l'utilisateur a déjà consulté la liste et se retrouve sans réseau, les qu
 - **Catalogue vide** : aucun quiz accessible → état vide explicite, jamais une page blanche.
 - **Visiteur vs connecté** : les permissions diffèrent ; un visiteur ne voit que les quiz publics, un connecté voit en plus ses quiz et ceux de ses amis.
 - **Image absente** : une carte dont l'espèce n'a pas d'image de prévisualisation (cache froid ou donnée manquante) affiche un espace réservé sans casser la liste.
+- **Vernaculaire absent** : une espèce sans nom vernaculaire français applique un repli défini (cf. NQ1) sans casser la carte.
 - **Attribution** : toute image de couverture affiche l'attribution/la licence requise (conformité GBIF).
-- **Page au-delà de la dernière** : la pagination respecte le nombre total de pages et ne provoque pas d'erreur.
+- **Page au-delà de la dernière** : le défilement infini s'arrête proprement en fin de liste, sans erreur.
 - **Quiz ajouté pendant la consultation** : la liste ne se met pas à jour en temps réel ; elle reflète l'état au moment du chargement (ou du prochain rafraîchissement).
 - **Quiz système (générés automatiquement)** : ils ne sont pas listables dans le contrat actuel ; ne pas les considérer comme un bug d'affichage.
 - **Échec réseau avec cache non vide** : le cache est servi (best-effort), sans bannière d'erreur bloquante.
+- **Cache taxon volumineux / purge** : le cache peut grandir ; une politique de purge/borne est requise (cf. NQ3).
 
 ## Requirements *(mandatory)*
 
@@ -106,19 +127,23 @@ Si l'utilisateur a déjà consulté la liste et se retrouve sans réseau, les qu
 
 - **FR-001**: Le système DOIT lister les quiz accessibles à l'utilisateur selon ses permissions : pour un visiteur, les quiz publics (GLOBAL) uniquement ; pour un utilisateur connecté, les quiz publics, ses propres quiz (toute visibilité) et les quiz « amis » de ses amis acceptés.
 - **FR-002**: Le système DOIT ordonner la liste par défaut du plus récent au plus ancien (date de création décroissante), avec un critère secondaire stable.
-- **FR-003**: Chaque carte DOIT présenter le nom du quiz, le nombre de plantes qu'il contient, une image de couverture et le nom scientifique de l'espèce représentée [NEEDS CLARIFICATION: le nom vernaculaire est-il accepté comme absent (différé EXP-02B/ESP-03), ou requis dès EXP-01 ?].
+- **FR-003**: Chaque carte DOIT présenter le nom du quiz, le nombre de plantes qu'il contient, une image de couverture, le nom scientifique **et le nom vernaculaire** de l'espèce représentée (avec repli si le vernaculaire FR manque — cf. NQ1).
 - **FR-004**: Le système DOIT afficher un état de chargement pendant la récupération de la liste.
 - **FR-005**: Le système DOIT afficher un état vide explicite lorsqu'aucun quiz n'est accessible.
 - **FR-006**: Le système DOIT afficher un état d'erreur avec une action « Réessayer » en cas d'échec de chargement sans cache exploitable.
-- **FR-007**: Le système DOIT permettre d'accéder aux quiz au-delà de la première page [NEEDS CLARIFICATION: stratégie de pagination — défilement infini, bouton « Charger plus », ou page fixe ?].
+- **FR-007**: Le système DOIT charger automatiquement la page suivante lorsque l'utilisateur atteint le bas de la liste (défilement infini), et s'arrêter proprement en fin de liste.
 - **FR-008**: Le système DOIT servir le cache local en repli (best-effort) lorsque le réseau échoue, sans promettre un fonctionnement hors ligne complet.
 - **FR-009**: Le système DOIT afficher l'attribution/licence des images de couverture conformément aux exigences GBIF.
 - **FR-010**: Le système NE DOIT PAS inclure d'action de favori sur la carte dans EXP-01 (l'action « ajouter aux favoris » est différée à EXP-05).
+- **FR-011**: Le système DOIT mettre en cache localement les données taxon/plante (nom scientifique, nom vernaculaire, métadonnées associées) avec une durée de vie longue, afin de ne pas re-solliciter inutilement l'API Plantaludum ni GBIF ; le cache sert les données existantes et ne les rafraîchit qu'en cas d'absence/péremption [NEEDS CLARIFICATION: durée exacte du TTL « long » et politique d'invalidation ?].
+- **FR-012**: Le nom vernaculaire DOIT être exposé par le contrat quiz/feed (via l'API Plantaludum, pas par un appel GBIF direct du mobile) et provenir de GBIF ; quand le vernaculaire FR manque, un repli défini s'applique [NEEDS CLARIFICATION: repli = nom scientifique, vernaculaire EN, ou autre ?].
+- **FR-013**: Le tap sur une carte NE DOIT PAS encore ouvrir l'écran de détail (EXP-04) ; comportement sans effet ou placeholder.
 
 ### Key Entities *(include if feature involves data)*
 
 - **Quiz** : ensemble jouable nommé, composé d'espèces ; possède une visibilité (public / lien direct / amis / privé) qui détermine à qui il est accessible.
-- **Carte de quiz (QuizCard)** : présentation condensée d'un quiz dans la liste — nom, nombre de plantes, image de couverture, nom scientifique. Réutilisée à terme par d'autres écrans (détail, profil, favoris).
+- **Taxon / Plante (métadonnées)** : espèce référencée par un quiz ; porte au minimum un nom scientifique et un nom vernaculaire, plus les métadonnées utiles (classification, URL de prévisualisation). C'est cette entité qui est mise en cache localement avec un TTL long.
+- **Carte de quiz (QuizCard)** : présentation condensée d'un quiz dans la liste — nom, nombre de plantes, image de couverture, nom scientifique + vernaculaire. Réutilisée à terme par d'autres écrans (détail, profil, favoris).
 
 ## Success Criteria *(mandatory)*
 
@@ -129,16 +154,21 @@ Si l'utilisateur a déjà consulté la liste et se retrouve sans réseau, les qu
 - **SC-003**: Un utilisateur ayant déjà consulté la liste voit les quiz en cache lorsqu'il n'a pas de réseau, dans tous les cas couverts par les tests.
 - **SC-004**: Aucune carte ne provoque de plantage en l'absence d'image ou de nom vernaculaire.
 - **SC-005**: 100 % des images de couverture affichées portent leur attribution/licence.
+- **SC-006**: Lors d'une seconde consultation de données taxon déjà en cache et non périmées, l'application n'émet aucune requête réseau redondante pour ces taxons (vérifié par test).
+- **SC-007**: Un catalogue de plus d'une page est entièrement accessible par défilement, sans action supplémentaire de l'utilisateur.
 
 ## Assumptions
 
-- **Navigation anonyme dans le périmètre** : la consultation de la liste par un visiteur non connecté est retenue (le contrat le permet déjà, via des endpoints publics).
-- **Ordre par défaut** : du plus récent au plus ancien (cohérent avec le flux et le comportement actuel de l'application).
-- **Contenu de la carte** : nom, nombre de plantes, image de couverture, nom scientifique. Le nom vernaculaire n'est pas disponible côté contrat aujourd'hui et est différé (EXP-02B / ESP-03).
-- **Favoris hors périmètre** : l'action « ajouter aux favoris » (cœur) est différée à EXP-05 ; elle n'apparaît pas dans EXP-01 (cf. FR-010).
-- **Détail hors périmètre** : le tap sur une carte ne mène pas encore au détail (EXP-04) ; en EXP-01, cette navigation est sans effet ou vers un écran à définir.
+- **Navigation anonyme dans le périmètre** (Q3=A) : la consultation par un visiteur non connecté est retenue et **un petit jeu de quiz GLOBAL éditoriaux sera seedé** pour que la liste anonyme ne soit pas vide.
+- **Pagination = défilement infini** (Q1=A) : chargement automatique en bas de liste, arrêt propre en fin de liste.
+- **Nom vernaculaire requis dès EXP-01** (Q2=B) : le contrat quiz/feed doit exposer le vernaculaire (travail API) ; source GBIF, avec repli quand le FR manque.
+- **Ordre par défaut** : du plus récent au plus ancien (cohérent avec le flux et le comportement actuel).
+- **Favoris hors périmètre** (Q4=A) : l'action « ajouter aux favoris » (cœur) est retirée/désactivée et différée à EXP-05.
+- **Tap carte sans navigation** (Q5=A) : no-op/placeholder jusqu'à EXP-04.
 - **Auteur/type/visibilité/niveau non affichés sur la carte** : ces informations relèvent du détail (EXP-04), pas de la liste.
-- **Pas de changement au runtime API** : l'endpoint renvoie déjà une enveloppe paginée. En revanche, le SDK généré expose un type erroné (objet unique au lieu de l'enveloppe) ; une régénération du contrat/SDK est requise (tâche du dépôt `api`), le mobile pouvant utiliser un DTO local en attendant.
+- **Cache robuste des métadonnées taxon** : TTL long (valeur exacte à confirmer, cf. NQ2), réseau d'abord, serve stale en repli, purge à la déconnexion ; ce n'est pas un mode hors ligne complet.
+- **Vernaculaire via l'API Plantaludum** : le mobile ne tape pas GBIF en direct pour le vernaculaire ; l'API ingère/met à disposition la donnée (cohérent avec la constitution).
+- **Pas de changement du runtime de pagination** : l'endpoint renvoie déjà une enveloppe ; en revanche le **SDK/OpenAPI doit être corrigé et régénéré** pour exposer l'enveloppe paginée.
 - **Quiz système non listés** : les quiz générés automatiquement ne sont pas listables dans le contrat actuel ; ne pas les attendre dans EXP-01.
 - **Pas de mise à jour en temps réel** : la liste reflète l'état au chargement ; un rafraîchissement manuel ou une réouverture est nécessaire pour voir les nouveautés.
 
@@ -146,8 +176,16 @@ Si l'utilisateur a déjà consulté la liste et se retrouve sans réseau, les qu
 
 ### Session 2026-11-29
 
-Questions produit en attente de réponse utilisateur (à trancher avant `/speckit.plan`) :
+**Réponses utilisateur (référence : clarify EXP-01) :**
 
-- **Q1 — Stratégie de pagination** : défilement infini, bouton « Charger plus », ou page fixe unique ?
-- **Q2 — Nom vernaculaire sur la carte** : accepté comme absent (différé EXP-02B/ESP-03) ou requis dès EXP-01 (implique un travail API) ?
-- **Q3 — Contenu jour 1 pour un visiteur anonyme** : faut-il des quiz publics (GLOBAL) de référence pour que la liste anonyme ne soit pas vide ?
+- Q: Stratégie de pagination ? → A: **Défilement infini** (chargement auto en bas de liste).
+- Q: Nom vernaculaire sur la carte ? → A: **Requis dès EXP-01** (travail API pour exposer les noms vernaculaires ; source GBIF `vernacularNames`, couverture FR inégale → prévoir fallback).
+- Q: Contenu jour 1 pour un visiteur anonyme ? → A: **Seeder un petit jeu de quiz GLOBAL éditoriaux** et confirmer la navigation anonyme.
+- Q: Favoris (cœur) sur la carte ? → A: **Pas de favori dans EXP-01** (cœur retiré/désactivé, différé EXP-05).
+- Q: Comportement au tap d'une carte ? → A: **No-op/placeholder** jusqu'à EXP-04.
+
+**Décisions résiduelles ouvertes (soulevées par Q2=B + exigence de cache robuste) :**
+
+- **NQ1 — Repli vernaculaire manquant** : quand aucun nom vernaculaire FR n'existe, afficher le nom scientifique (recommandé, déjà proposé par le plan d'adoption), le vernaculaire EN, ou un autre repli ?
+- **NQ2 — TTL et invalidation du cache taxon** : quelle durée « longue » (ex. 30 jours) et quelle politique d'invalidation (péremption silencieuse + refresh à l'usage, rafraîchissement manuel, purge au logout) ?
+- **NQ3 — Périmètre du cache robuste** : uniquement les noms (scientifique + vernaculaire) ou aussi la classification, l'URL de prévisualisation et d'autres métadonnées plante ? Et borne/purge du cache ?

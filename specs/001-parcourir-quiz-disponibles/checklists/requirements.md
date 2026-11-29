@@ -2,6 +2,7 @@
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-11-29
+**Updated**: 2026-11-29 (clarify Q1–Q5 intégrées ; exigence de cache taxon ajoutée)
 **Feature**: [spec.md](../spec.md)
 
 ## Content Quality
@@ -31,5 +32,10 @@
 
 ## Notes
 
-- Trois marqueurs `[NEEDS CLARIFICATION]` restent volontairement ouverts (pagination, nom vernaculaire, contenu jour 1 anonyme). Ils seront résolus par `/speckit.clarify` avec l'utilisateur avant `/speckit.plan`.
-- Le contrat de pagination (enveloppe `PagedResult`) est vérifié dans le code : l'endpoint renvoie une enveloppe, mais le SDK généré expose un type erroné (cf. Assumptions).
+- Q1–Q5 (clarify) sont intégrées : défilement infini, vernaculaire requis, seed GLOBAL, pas de favori, tap no-op.
+- Trois marqueurs `[NEEDS CLARIFICATION]` restent ouverts, soulevés par Q2=B (vernaculaire) et l'exigence de cache robuste :
+  - **NQ1** repli quand le vernaculaire FR manque ;
+  - **NQ2** durée « longue » du TTL + invalidation du cache taxon ;
+  - **NQ3** périmètre du cache (noms seuls ou métadonnées plante complètes) + borne/purge.
+- Le contrat de pagination (enveloppe `PagedResult`) est vérifié dans le code : le runtime renvoie une enveloppe, mais le SDK généré expose un type erroné (cf. Assumptions). Correctif SDK requis côté `api`.
+- L'exigence de vernaculaire élargit EXP-01 en tranche transverse (API + SDK + mobile) : voir le plan pour les prérequis `api`.
