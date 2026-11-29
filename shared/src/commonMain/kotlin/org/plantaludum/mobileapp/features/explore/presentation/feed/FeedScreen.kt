@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ButtonGroup
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -22,48 +24,51 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.Crop
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Menu
-import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.Workflow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.plantaludum.mobileapp.core.auth.components.AvatarButton
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
 import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
-import org.plantaludum.mobileapp.features.explore.presentation.feed.components.FeedFab
 import org.plantaludum.mobileapp.features.explore.presentation.feed.components.QuizCard
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.feed_cd_menu
+import plantaludum.shared.generated.resources.feed_empty
+import plantaludum.shared.generated.resources.feed_error
+import plantaludum.shared.generated.resources.feed_error_network
+import plantaludum.shared.generated.resources.feed_error_timeout
 import plantaludum.shared.generated.resources.feed_filters_identification
 import plantaludum.shared.generated.resources.feed_filters_quiz
 import plantaludum.shared.generated.resources.feed_filters_species
-import plantaludum.shared.generated.resources.feed_section_quiz
+import plantaludum.shared.generated.resources.feed_loading
+import plantaludum.shared.generated.resources.feed_offline
+import plantaludum.shared.generated.resources.feed_retry
+import plantaludum.shared.generated.resources.feed_tab_explore
+
+/** Number of trailing items within which reaching the end triggers the next page. */
+private const val LOAD_MORE_THRESHOLD = 3
 
 @Composable
 fun FeedScreenRoot(
@@ -93,6 +98,20 @@ fun FeedScreen(
     // Collapses to the small height while scrolled, expands again only at the top.
     val scrollBehavior =
         TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val listState = rememberLazyListState()
+
+    // Infinite scroll: ask for the next page shortly before the end of the loaded list.
+    val shouldLoadMore by remember(state.quizzes.size, state.page, state.endReached) {
+        derivedStateOf {
+            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+            lastVisible >= listState.layoutInfo.totalItemsCount - 1 - LOAD_MORE_THRESHOLD
+        }
+    }
+    LaunchedEffect(shouldLoadMore, state.quizzes.size, state.endReached) {
+        snapshotFlow { shouldLoadMore }
+            .distinctUntilChanged()
+            .collect { if (it) onAction(FeedAction.OnLoadMore) }
+    }
 
     Scaffold(
         modifier = Modifier
@@ -103,23 +122,14 @@ fun FeedScreen(
         // The shell reserves the bottom bar via contentPadding; the top inset is
         // handled by LargeTopAppBar's own windowInsets.
         contentWindowInsets = WindowInsets(0),
-        floatingActionButton = {
-            FeedFab(
-                onCreate = { onAction(FeedAction.OnCreateQuiz) },
-                onPlay = {
-                    state.quizzes.firstOrNull()?.let { onAction(FeedAction.OnQuizPlay(it.id)) }
-                },
-            )
-        },
         topBar = {
             LargeTopAppBar(
                 title = {
-                    Text("Explorer")
+                    // EXP-01 only ships the Quiz segment; the title is externalized.
+                    Text(stringResource(Res.string.feed_tab_explore))
                 },
                 navigationIcon = {
-                    IconButton(
-                        onClick = {}
-                    ) {
+                    IconButton(onClick = { onAction(FeedAction.OnMenuClick) }) {
                         Icon(
                             imageVector = Lucide.Menu,
                             contentDescription = stringResource(Res.string.feed_cd_menu)
@@ -145,38 +155,151 @@ fun FeedScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-
             when {
                 state.isLoading && state.quizzes.isEmpty() ->
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingState()
 
-                state.errorMessage != null && state.quizzes.isEmpty() ->
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(
-                            text = state.errorMessage,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
+                state.error != null && state.quizzes.isEmpty() ->
+                    ErrorState(
+                        message = feedErrorMessage(state.error),
+                        onRetry = { onAction(FeedAction.OnRetry) },
+                    )
 
-                else -> LazyColumn(modifier = Modifier.fillMaxSize()) {
+                state.isEmpty ->
+                    MessageState(stringResource(Res.string.feed_empty))
+
+                else -> LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
                     item { FeedFilters() }
 
+                    if (state.isFromCache) {
+                        item { OfflineBanner(stringResource(Res.string.feed_offline)) }
+                    }
+
                     items(state.quizzes, key = { it.id }) { quiz ->
-                        QuizCard(
-                            quiz = quiz,
-                            onPlay = { onAction(FeedAction.OnQuizPlay(quiz.id)) },
-                            onFavoriteToggle = { onAction(FeedAction.OnQuizFavoriteToggle(quiz.id)) },
-                            onShare = { onAction(FeedAction.OnQuizShare(quiz.id)) },
-                            onMenu = { onAction(FeedAction.OnQuizMenu(quiz.id)) },
-                        )
+                        QuizCard(quiz = quiz)
+                    }
+
+                    if (state.isLoadingMore) {
+                        item { PageLoadingFooter() }
+                    }
+
+                    if (state.loadMoreError) {
+                        item {
+                            PageErrorFooter(
+                                message = stringResource(Res.string.feed_error),
+                                retryLabel = stringResource(Res.string.feed_retry),
+                                onRetry = { onAction(FeedAction.OnRetry) },
+                            )
+                        }
+                    }
+
+                    if (state.endReached && state.quizzes.isNotEmpty()) {
+                        item { Spacer(Modifier.height(16.dp)) }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun LoadingState() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            CircularProgressIndicator()
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = stringResource(Res.string.feed_loading),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MessageState(message: String) {
+    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun ErrorState(message: String, onRetry: () -> Unit) {
+    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = onRetry) {
+                Text(stringResource(Res.string.feed_retry))
+            }
+        }
+    }
+}
+
+@Composable
+private fun OfflineBanner(message: String) {
+    Text(
+        text = message,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    )
+}
+
+@Composable
+private fun PageLoadingFooter() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        CircularProgressIndicator(modifier = Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun PageErrorFooter(message: String, retryLabel: String, onRetry: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+        Spacer(Modifier.width(12.dp))
+        Button(onClick = onRetry) {
+            Text(retryLabel)
+        }
+    }
+}
+
+@Composable
+private fun feedErrorMessage(error: FeedError): String = when (error) {
+    FeedError.NO_INTERNET -> stringResource(Res.string.feed_error_network)
+    FeedError.TIMEOUT -> stringResource(Res.string.feed_error_timeout)
+    FeedError.SERVER, FeedError.UNKNOWN -> stringResource(Res.string.feed_error)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -187,10 +310,9 @@ fun FeedFilters() {
         stringResource(Res.string.feed_filters_species),
         stringResource(Res.string.feed_filters_identification)
     )
-    var selectedIndex by remember { mutableIntStateOf(0) }
 
     Row(
-        Modifier.padding(horizontal = 8.dp),
+        Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(
             ButtonGroupDefaults.ConnectedSpaceBetween
         )
@@ -201,9 +323,11 @@ fun FeedFilters() {
             Modifier.weight(1f)
         )
         options.forEachIndexed { index, label ->
+            // EXP-01 ships only the Quiz segment: the others are visible but inert.
             ToggleButton(
-                checked = selectedIndex == index,
-                onCheckedChange = { selectedIndex = index },
+                checked = index == 0,
+                onCheckedChange = { },
+                enabled = index == 0,
                 modifier = modifiers[index].semantics { role = Role.RadioButton },
                 shapes = when (index) {
                     0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
@@ -217,17 +341,18 @@ fun FeedFilters() {
     }
 }
 
-
 @Preview
 @Composable
 fun FeedScreenPreview() {
     val species = listOf(
-        QuizSpecies(1, "Papaver dubium. L", "Petit coquelicot", null),
-        QuizSpecies(2, "Bellis perennis", "Pâquerette", null),
+        QuizSpecies(1, "Papaver dubium L.", "Petit coquelicot", null, "GBIF", "CC BY 4.0"),
+        QuizSpecies(2, "Bellis perennis L.", "Pâquerette", null, null, null),
     )
     FeedScreen(
         state = FeedState(
             quizzes = List(3) { Quiz(id = it.toString(), name = "Nom du quiz", species = species) },
+            endReached = true,
+            hasLoaded = true,
         ),
         onAction = {},
     )

@@ -20,12 +20,18 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.rememberAsyncImagePainter
 import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
 
-/** A single plant preview inside a [QuizCard]'s horizontal carousel. */
+/**
+ * A single plant preview inside a [QuizCard]'s horizontal carousel: scientific name (italic),
+ * vernacular name when known (NQ1=A fallback is to show the scientific name only), the cover
+ * image and its mandatory attribution (FR-009).
+ */
 @Composable
 fun QuizSpeciesCard(
     species: QuizSpecies,
     modifier: Modifier = Modifier,
 ) {
+    val vernacular = species.vernacularName?.takeIf { it.isNotBlank() }
+
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -36,15 +42,15 @@ fun QuizSpeciesCard(
         ) {
             Text(
                 text = species.scientificName,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 fontStyle = FontStyle.Italic,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            if (species.commonName.isNotBlank()) {
+            if (vernacular != null) {
                 Text(
-                    text = species.commonName,
+                    text = vernacular,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -57,12 +63,16 @@ fun QuizSpeciesCard(
             if (species.imageUrl != null) {
                 Image(
                     painter = rememberAsyncImagePainter(model = species.imageUrl),
-                    contentDescription = species.scientificName,
+                    contentDescription = species.displayName,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
         }
+        ImageAttribution(
+            attributionText = species.attributionText,
+            licenseType = species.licenseType,
+        )
     }
 }
 
@@ -72,9 +82,11 @@ fun QuizSpeciesCardPreview() {
     QuizSpeciesCard(
         species = QuizSpecies(
             taxonId = 1,
-            scientificName = "Papaver dubium. L",
-            commonName = "Petit coquelicot",
+            scientificName = "Papaver dubium L.",
+            vernacularName = "Petit coquelicot",
             imageUrl = null,
+            attributionText = "GBIF",
+            licenseType = "CC BY 4.0",
         ),
     )
 }

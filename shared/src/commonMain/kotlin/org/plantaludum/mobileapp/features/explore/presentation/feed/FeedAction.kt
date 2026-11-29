@@ -5,8 +5,10 @@ sealed interface FeedAction {
     data object OnMenuClick : FeedAction
     data object OnProfileClick : FeedAction
     data object OnCreateQuiz : FeedAction
-    data class OnQuizPlay(val quizId: String) : FeedAction
-    data class OnQuizFavoriteToggle(val quizId: String) : FeedAction
-    data class OnQuizShare(val quizId: String) : FeedAction
-    data class OnQuizMenu(val quizId: String) : FeedAction
+
+    /** Reloads the first page (empty state, error, or user pull-to-retry). */
+    data object OnRetry : FeedAction
+
+    /** Infinite scroll: asks for the next page when the end of the list is reached. */
+    data object OnLoadMore : FeedAction
 }

@@ -1,26 +1,31 @@
 package org.plantaludum.mobileapp.features.explore.data.network
 
 import com.plcoding.bookpedia.core.data.safeCall
-import org.plantaludum.api.sdk.model.QuizDtoOut
+import org.plantaludum.api.sdk.model.QuizSearchPageDtoOut
 import org.plantaludum.mobileapp.core.data.ApiClient
 import org.plantaludum.mobileapp.core.domain.DataError
 import org.plantaludum.mobileapp.core.domain.Result
 import org.plantaludum.mobileapp.core.domain.map
-import org.plantaludum.mobileapp.features.explore.data.dto.QuizSearchResponseDto
 
 class PlantaludumQuizRemoteDataSource(
     private val apiClient: ApiClient,
 ) : QuizRemoteDataSource {
 
-    override suspend fun searchQuizzes(count: Int): Result<List<QuizDtoOut>, DataError.Remote> {
-        // The endpoint returns a paginated envelope; the SDK's typed body (QuizDtoOut) doesn't match
-        // it, so we take the raw response and deserialize the real shape ourselves.
-        return safeCall<QuizSearchResponseDto> {
+    override suspend fun searchQuizzes(page: Int, size: Int): Result<QuizPageDto, DataError.Remote> =
+        safeCall<QuizSearchPageDtoOut> {
             apiClient.quizzes.searchQuizzes(
-                size = count,
+                page = page,
+                size = size,
                 includeTaxon = true,
                 includeTaxonPreview = true,
             ).response
-        }.map { it.items }
-    }
+        }.map { envelope ->
+            QuizPageDto(
+                items = envelope.items,
+                page = envelope.page,
+                size = envelope.propertySize,
+                totalElements = envelope.totalElements,
+                totalPages = envelope.totalPages,
+            )
+        }
 }

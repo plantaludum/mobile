@@ -25,4 +25,12 @@
     <string name="feed_filters_quiz">Quiz</string>
     <string name="feed_filters_species">Species</string>
     <string name="feed_filters_identification">Identification</string>
+    <string name="feed_loading">Loading quizzes…</string>
+    <string name="feed_empty">No quiz is available to you yet.</string>
+    <string name="feed_error">The quizzes could not be loaded.</string>
+    <string name="feed_error_network">No internet connection. Check your connection and try again.</string>
+    <string name="feed_error_timeout">The server took too long to answer. Please try again.</string>
+    <string name="feed_retry">Retry</string>
+    <string name="feed_offline">Offline — showing saved quizzes.</string>
+    <string name="feed_image_attribution">Photo: %1$s</string>
 </resources>

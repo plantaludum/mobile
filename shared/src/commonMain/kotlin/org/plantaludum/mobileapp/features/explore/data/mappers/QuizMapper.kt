@@ -1,22 +1,67 @@
 package org.plantaludum.mobileapp.features.explore.data.mappers
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import org.plantaludum.api.sdk.model.ClassificationDtoOut
 import org.plantaludum.api.sdk.model.QuizDtoOut
 import org.plantaludum.api.sdk.model.QuizSpeciesDtoOut
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
 import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
+import org.plantaludum.mobileapp.features.explore.domain.TaxonMetadata
 
-fun QuizDtoOut.toQuiz() = Quiz(
+private val cacheJson = Json {
+    ignoreUnknownKeys = true
+    encodeDefaults = true
+}
+
+fun QuizDtoOut.toQuiz(taxons: Map<Long, TaxonMetadata> = emptyMap()) = Quiz(
     id = id,
     name = name,
-    species = species.map { it.toQuizSpecies() },
+    createdAt = createdAt,
+    species = species.map { it.toQuizSpecies(taxons[it.taxonId]) },
 )
 
-// taxon/preview are populated by searchQuizzes(includeTaxon = true, includeTaxonPreview = true).
-// Both stay null when the taxon isn't registered / has no cached media.
-// ponytail: the API exposes no vernacular name, so commonName is left empty until an endpoint provides it.
-fun QuizSpeciesDtoOut.toQuizSpecies() = QuizSpecies(
+/**
+ * Maps one quiz species. [cached] wins when present because the repository only puts fresh
+ * (or network-missing, stale) cache entries there; otherwise the payload values are used.
+ * NQ1=A: a missing vernacular name is not invented here — the UI falls back to the
+ * scientific name via [QuizSpecies.displayName].
+ */
+fun QuizSpeciesDtoOut.toQuizSpecies(cached: TaxonMetadata? = null) = QuizSpecies(
     taxonId = taxonId,
-    scientificName = taxon?.scientificName.orEmpty(),
-    commonName = "",
-    imageUrl = preview?.url,
+    scientificName = cached?.scientificName ?: taxon?.scientificName.orEmpty(),
+    vernacularName = cached?.vernacularName ?: taxon?.vernacularName,
+    imageUrl = cached?.imageUrl ?: preview?.url,
+    attributionText = cached?.attributionText ?: preview?.attributionText,
+    licenseType = cached?.licenseType ?: preview?.licenseType,
 )
+
+/**
+ * Everything worth caching about this species' taxon (NQ3=C). Null when the API did not
+ * attach taxon details (`includeTaxon=true` still leaves unregistered taxons null).
+ */
+fun QuizSpeciesDtoOut.toTaxonMetadata(now: Long): TaxonMetadata? {
+    val taxon = taxon ?: return null
+    return TaxonMetadata(
+        taxonId = taxon.id,
+        scientificName = taxon.scientificName,
+        vernacularName = taxon.vernacularName,
+        imageUrl = preview?.url,
+        attributionText = preview?.attributionText,
+        licenseType = preview?.licenseType,
+        // A1: keep the classification as a JSON blob so new fields don't need a migration.
+        classificationJson = cacheJson.encodeToString(ClassificationDtoOut.serializer(), taxon.classification),
+        metadataJson = buildJsonObject {
+            preview?.let {
+                put("previewType", it.type)
+                put("previewTitle", it.title)
+                put("previewAllowsReuse", it.allowsReuse)
+            }
+            put("observationIds", JsonArray(observationIds.map { id -> JsonPrimitive(id) }))
+        }.toString(),
+        cachedAt = now,
+    )
+}

@@ -33,12 +33,12 @@ class SessionRepository(
     private val authService: AuthService,
     private val cacheMaintenanceDao: CacheMaintenanceDao,
     scope: CoroutineScope,
-) {
+) : ProfileSource {
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state.asStateFlow()
 
     /** Profile of the signed-in user, null while loading or unauthenticated. */
-    val profile: StateFlow<UserProfile?> = state
+    override val profile: StateFlow<UserProfile?> = state
         .map { session ->
             (session as? SessionState.Authenticated)?.let { UserProfile.fromIdToken(it.tokens.idToken) }
         }

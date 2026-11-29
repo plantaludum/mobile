@@ -25,4 +25,12 @@
     <string name="feed_filters_quiz">Quiz</string>
     <string name="feed_filters_species">Espèce</string>
     <string name="feed_filters_identification">Identification</string>
+    <string name="feed_loading">Chargement des quiz…</string>
+    <string name="feed_empty">Aucun quiz ne vous est accessible pour le moment.</string>
+    <string name="feed_error">Impossible de charger les quiz.</string>
+    <string name="feed_error_network">Pas de connexion internet. Vérifiez votre connexion et réessayez.</string>
+    <string name="feed_error_timeout">Le serveur met trop de temps à répondre. Réessayez.</string>
+    <string name="feed_retry">Réessayer</string>
+    <string name="feed_offline">Hors ligne — quiz enregistrés affichés.</string>
+    <string name="feed_image_attribution">Photo : %1$s</string>
 </resources>
