@@ -10,4 +10,6 @@ data class QuizEntity(
     val name: String,
     val isFavorite: Boolean,
     val cachedAt: Long,
+    /** Server creation time (ISO-8601); orders the cache like the default API sort. */
+    val createdAt: String = "",
 )

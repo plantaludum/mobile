@@ -10,8 +10,9 @@ import androidx.room.Upsert
 @Dao
 interface QuizDao {
 
+    /** Same order as the default API sort (`createdAt DESC`), with a stable id tie-break. */
     @Transaction
-    @Query("SELECT * FROM quiz")
+    @Query("SELECT * FROM quiz ORDER BY createdAt DESC, id ASC")
     suspend fun getQuizzesWithTaxons(): List<QuizWithTaxons>
 
     @Upsert
@@ -19,10 +20,11 @@ interface QuizDao {
 
     // Insert-or-update that never clobbers the locally-set isFavorite flag.
     @Query(
-        "INSERT INTO quiz(id, name, isFavorite, cachedAt) VALUES(:id, :name, 0, :cachedAt) " +
-            "ON CONFLICT(id) DO UPDATE SET name = :name, cachedAt = :cachedAt"
+        "INSERT INTO quiz(id, name, isFavorite, cachedAt, createdAt) " +
+            "VALUES(:id, :name, 0, :cachedAt, :createdAt) " +
+            "ON CONFLICT(id) DO UPDATE SET name = :name, cachedAt = :cachedAt, createdAt = :createdAt"
     )
-    suspend fun upsertQuizKeepingFavorite(id: String, name: String, cachedAt: Long)
+    suspend fun upsertQuizKeepingFavorite(id: String, name: String, cachedAt: Long, createdAt: String)
 
     // Drop quizzes that left the feed, but keep favorited ones for offline. Cascades their cross-refs.
     @Query("DELETE FROM quiz WHERE id NOT IN (:keepIds) AND isFavorite = 0")
@@ -34,6 +36,23 @@ interface QuizDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertCrossRefs(refs: List<QuizTaxonCrossRef>)
 
+    @Query("SELECT * FROM taxon WHERE taxonId IN (:taxonIds)")
+    suspend fun getTaxons(taxonIds: List<Long>): List<TaxonEntity>
+
+    @Query("SELECT COUNT(*) FROM taxon")
+    suspend fun countTaxons(): Int
+
+    /** Marks [taxonIds] as recently read, for LRU eviction. */
+    @Query("UPDATE taxon SET lastAccessedAt = :now WHERE taxonId IN (:taxonIds)")
+    suspend fun touchTaxons(taxonIds: List<Long>, now: Long)
+
+    /** Evicts the [count] least recently accessed taxons (LRU bound, NQ3=C). */
+    @Query(
+        "DELETE FROM taxon WHERE taxonId IN " +
+            "(SELECT taxonId FROM taxon ORDER BY lastAccessedAt ASC, taxonId ASC LIMIT :count)"
+    )
+    suspend fun deleteLeastRecentlyUsedTaxons(count: Int)
+
     /** Replaces the current feed: refreshes taxons, purges non-favorite stale quizzes, relinks. */
     @Transaction
     suspend fun replaceFeed(
@@ -44,7 +63,7 @@ interface QuizDao {
         val keep = quizzes.map { it.id }
         upsertTaxons(taxons)
         deleteStaleQuizzes(keep)
-        quizzes.forEach { upsertQuizKeepingFavorite(it.id, it.name, it.cachedAt) }
+        quizzes.forEach { upsertQuizKeepingFavorite(it.id, it.name, it.cachedAt, it.createdAt) }
         deleteCrossRefsFor(keep)
         insertCrossRefs(crossRefs)
     }

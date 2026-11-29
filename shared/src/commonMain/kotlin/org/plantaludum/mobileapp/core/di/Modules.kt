@@ -15,6 +15,9 @@ import org.plantaludum.mobileapp.core.auth.service.SessionRepository
 import org.plantaludum.mobileapp.core.data.AUTHENTICATED_CLIENT
 import org.plantaludum.mobileapp.core.data.ApiClient
 import org.plantaludum.mobileapp.core.data.HttpClientFactory
+import org.plantaludum.mobileapp.core.domain.SystemTimeProvider
+import org.plantaludum.mobileapp.core.domain.TimeProvider
+import org.plantaludum.mobileapp.features.explore.domain.TaxonCachePolicy
 import org.plantaludum.mobileapp.features.onboarding.presentation.welcome.WelcomeViewModel
 
 expect val platformModule: Module;
@@ -44,4 +47,8 @@ val sharedModule = module {
     }
 
     viewModelOf(::WelcomeViewModel)
+
+    // EXP-01 cache policy (NQ2=A / NQ3=C): 30-day taxon TTL, LRU bounded to 1000 entries.
+    single { TaxonCachePolicy() }
+    single<TimeProvider> { SystemTimeProvider }
 }
