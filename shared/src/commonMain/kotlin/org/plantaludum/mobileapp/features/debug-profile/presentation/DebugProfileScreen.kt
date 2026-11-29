@@ -2,13 +2,13 @@ package org.plantaludum.mobileapp.features.`debug-profile`.presentation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -28,6 +28,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun DebugProfileScreenRoot(
+    contentPadding: PaddingValues = PaddingValues(),
     viewModel: DebugProfileViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -35,20 +36,23 @@ fun DebugProfileScreenRoot(
         state = state,
         onAction = { action ->
             viewModel.onAction(action)
-        }
+        },
+        contentPadding = contentPadding,
     )
 }
 
 @Composable
 fun DebugProfileScreen(
     state: DebugProfileState,
-    onAction: (DebugProfileAction) -> Unit
+    onAction: (DebugProfileAction) -> Unit,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            // The shell supplies its own insets via contentPadding.
+            .padding(contentPadding)
             .statusBarsPadding()
-            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),

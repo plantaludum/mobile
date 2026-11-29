@@ -1,0 +1,12 @@
+package org.plantaludum.mobileapp.core.database.di
+
+import org.koin.dsl.module
+import org.plantaludum.mobileapp.core.database.PlantaludumDatabase
+import org.plantaludum.mobileapp.core.database.getRoomDatabase
+
+// The RoomDatabase.Builder is provided per-platform in platformModule (needs Context on Android).
+val databaseModule = module {
+    single { getRoomDatabase(get()) }
+    single { get<PlantaludumDatabase>().quizDao() }
+    single { get<PlantaludumDatabase>().cacheMaintenanceDao() }
+}

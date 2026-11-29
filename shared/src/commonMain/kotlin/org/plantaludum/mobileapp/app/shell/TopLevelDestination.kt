@@ -1,0 +1,37 @@
+package org.plantaludum.mobileapp.app.shell
+
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.composables.icons.lucide.Compass
+import com.composables.icons.lucide.Leaf
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Search
+import com.composables.icons.lucide.Trophy
+import com.composables.icons.lucide.User
+import kotlinx.serialization.Serializable
+import org.jetbrains.compose.resources.StringResource
+import plantaludum.shared.generated.resources.Res
+import plantaludum.shared.generated.resources.feed_tab_explore
+import plantaludum.shared.generated.resources.feed_tab_profile
+import plantaludum.shared.generated.resources.feed_tab_ranking
+import plantaludum.shared.generated.resources.feed_tab_search
+import plantaludum.shared.generated.resources.feed_tab_species
+
+/** Type-safe routes for the shell's nested NavHost — one per bottom-bar tab. */
+@Serializable data object ExploreRoute
+@Serializable data object RankingRoute
+@Serializable data object SearchRoute
+@Serializable data object SpeciesRoute
+@Serializable data object ProfileRoute
+
+/** The top-level destinations reachable from the bottom navigation bar. */
+enum class TopLevelDestination(
+    val route: Any,
+    val icon: ImageVector,
+    val labelRes: StringResource,
+) {
+    Explore(ExploreRoute, Lucide.Compass, Res.string.feed_tab_explore),
+    Ranking(RankingRoute, Lucide.Trophy, Res.string.feed_tab_ranking),
+    Search(SearchRoute, Lucide.Search, Res.string.feed_tab_search),
+    Species(SpeciesRoute, Lucide.Leaf, Res.string.feed_tab_species),
+    Profile(ProfileRoute, Lucide.User, Res.string.feed_tab_profile),
+}

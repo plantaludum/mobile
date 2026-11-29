@@ -2,12 +2,17 @@ package org.plantaludum.mobileapp.core.auth.service
 
 import org.plantaludum.mobileapp.core.auth.model.SessionState
 import org.plantaludum.mobileapp.core.auth.model.TokenSet
+import org.plantaludum.mobileapp.core.auth.model.UserProfile
+import org.plantaludum.mobileapp.core.database.maintenance.CacheMaintenanceDao
 
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -26,10 +31,18 @@ import kotlin.time.ExperimentalTime
 @OptIn(ExperimentalTime::class)
 class SessionRepository(
     private val authService: AuthService,
+    private val cacheMaintenanceDao: CacheMaintenanceDao,
     scope: CoroutineScope,
 ) {
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state.asStateFlow()
+
+    /** Profile of the signed-in user, null while loading or unauthenticated. */
+    val profile: StateFlow<UserProfile?> = state
+        .map { session ->
+            (session as? SessionState.Authenticated)?.let { UserProfile.fromIdToken(it.tokens.idToken) }
+        }
+        .stateIn(scope, SharingStarted.Eagerly, null)
 
     // Serializes refreshes so concurrent callers don't trigger several at once.
     private val refreshMutex = Mutex()
@@ -43,6 +56,7 @@ class SessionRepository(
 
     suspend fun logout() {
         authService.logout()
+        cacheMaintenanceDao.clearCache()
         _state.value = SessionState.Unauthenticated
     }
 

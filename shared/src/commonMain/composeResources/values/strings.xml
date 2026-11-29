@@ -5,4 +5,20 @@
     <string name="onboarding_welcome_button_signup">Sign up</string>
     <string name="onboarding_welcome_button_login">Login</string>
     <string name="onboarding_welcome_button_without_account">Continue without account</string>
+
+    <string name="feed_search_placeholder">Search a quiz, a plant…</string>
+    <string name="feed_section_quiz">Quiz</string>
+    <string name="feed_quiz_species_count">%1$d plants</string>
+    <string name="feed_action_play">Play</string>
+    <string name="feed_tab_explore">Explore</string>
+    <string name="feed_tab_ranking">Ranking</string>
+    <string name="feed_tab_search">Search</string>
+    <string name="feed_tab_species">Species</string>
+    <string name="feed_tab_profile">My profile</string>
+    <string name="feed_cd_menu">Menu</string>
+    <string name="feed_cd_search">Search</string>
+    <string name="feed_cd_favorite">Add to favorites</string>
+    <string name="feed_cd_share">Share</string>
+    <string name="feed_cd_more">More options</string>
+    <string name="feed_cd_create">Create a quiz</string>
 </resources>

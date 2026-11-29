@@ -15,15 +15,14 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.plantaludum.mobileapp.core.auth.model.SessionState
-import org.plantaludum.mobileapp.core.auth.model.UserProfile
+import org.plantaludum.api.sdk.PlantaludumClient
 import org.plantaludum.mobileapp.core.auth.service.SessionRepository
+import org.plantaludum.mobileapp.core.data.ApiClient
 import kotlin.coroutines.cancellation.CancellationException
 
 class DebugProfileViewModel(
     private val sessionRepository: SessionRepository,
-    private val apiClient: HttpClient,
-    private val userInfoUrl: String,
+    private val apiClient: ApiClient
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(DebugProfileState())
@@ -43,12 +42,8 @@ class DebugProfileViewModel(
     }
 
     private fun observeSessionProfile() {
-        sessionRepository.state
-            .onEach { session ->
-                val profile = (session as? SessionState.Authenticated)
-                    ?.let { UserProfile.fromIdToken(it.tokens.idToken) }
-                _state.update { it.copy(profile = profile) }
-            }
+        sessionRepository.profile
+            .onEach { profile -> _state.update { it.copy(profile = profile) } }
             .launchIn(viewModelScope)
     }
 
@@ -57,10 +52,11 @@ class DebugProfileViewModel(
         viewModelScope.launch {
             _state.update { it.copy(isCallingApi = true, apiResult = null, apiError = null) }
             try {
-                val response = apiClient.get(userInfoUrl)
-                val body = response.bodyAsText()
-                if (response.status.isSuccess()) {
-                    _state.update { it.copy(isCallingApi = false, apiResult = body) }
+                val response = apiClient.users.getUserInfo()
+                apiClient.quizzes.searchQuizzes()
+                val body = response.body()
+                if (response.success) {
+                    _state.update { it.copy(isCallingApi = false, apiResult = body.toString()) }
                 } else {
                     _state.update {
                         it.copy(isCallingApi = false, apiError = "HTTP ${response.status}: $body")

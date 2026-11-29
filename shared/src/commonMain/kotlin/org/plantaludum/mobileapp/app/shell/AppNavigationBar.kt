@@ -1,0 +1,48 @@
+package org.plantaludum.mobileapp.app.shell
+
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.currentBackStackEntryAsState
+import org.jetbrains.compose.resources.stringResource
+
+/** Switches to a top-level tab, preserving each tab's own back stack and state. */
+fun NavController.navigateToTab(route: Any) = navigate(route) {
+    popUpTo(graph.findStartDestination().id) { saveState = true }
+    launchSingleTop = true
+    restoreState = true
+}
+
+/** Bottom navigation bar driving the shell's nested [navController]. */
+@Composable
+fun AppNavigationBar(
+    navController: NavController,
+    modifier: Modifier = Modifier,
+) {
+    val currentDestination by navController.currentBackStackEntryAsState()
+    NavigationBar(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        TopLevelDestination.entries.forEach { dest ->
+            val selected = currentDestination?.destination?.hierarchy
+                ?.any { it.hasRoute(dest.route::class) } == true
+            val label = stringResource(dest.labelRes)
+            NavigationBarItem(
+                selected = selected,
+                onClick = { navController.navigateToTab(dest.route) },
+                icon = { Icon(imageVector = dest.icon, contentDescription = label) },
+                label = { Text(text = label) },
+            )
+        }
+    }
+}

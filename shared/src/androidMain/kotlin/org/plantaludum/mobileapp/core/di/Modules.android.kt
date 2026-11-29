@@ -8,6 +8,7 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 import org.plantaludum.mobileapp.core.auth.browser.BrowserAuthenticator
 import org.plantaludum.mobileapp.core.auth.browser.CurrentActivityProvider
+import org.plantaludum.mobileapp.core.database.getDatabaseBuilder
 import org.plantaludum.mobileapp.core.security.SecureStorage
 
 actual val platformModule: Module
@@ -21,4 +22,6 @@ actual val platformModule: Module
         single { BrowserAuthenticator(activityProvider = get()) }
 
         single { SecureStorage(androidContext()) }
+
+        single { getDatabaseBuilder(androidContext()) }
     }

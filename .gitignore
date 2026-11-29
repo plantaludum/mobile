@@ -27,3 +27,9 @@ shared/shared.podspec
 # macOS / Xcode local state
 *.xcworkspace/xcuserdata/
 DerivedData/
+
+# Local agent / IDE tooling and machine state (not project work)
+.claude/
+.serena/
+.openidea/
+*.log

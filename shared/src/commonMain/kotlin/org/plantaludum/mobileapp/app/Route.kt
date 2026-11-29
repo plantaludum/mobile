@@ -10,7 +10,7 @@ sealed interface Route {
     @Serializable
     data object Welcome: Route
 
-    /** Temporary authenticated landing screen. */
+    /** Authenticated app shell hosting the bottom-nav tabs. */
     @Serializable
-    data object DebugProfile: Route
+    data object Main: Route
 }

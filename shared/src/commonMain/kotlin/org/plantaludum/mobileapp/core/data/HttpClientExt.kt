@@ -2,7 +2,7 @@ package com.plcoding.bookpedia.core.data
 
 import org.plantaludum.mobileapp.core.domain.DataError
 import org.plantaludum.mobileapp.core.domain.Result
-import io.ktor.client.call.NoTransformationFoundException
+import co.touchlab.kermit.Logger
 import io.ktor.client.call.body
 import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.statement.HttpResponse
@@ -16,11 +16,14 @@ suspend inline fun <reified T> safeCall(
     val response = try {
         execute()
     } catch(e: SocketTimeoutException) {
+        Logger.e(e) { "Network call timed out" }
         return Result.Error(DataError.Remote.REQUEST_TIMEOUT)
     } catch(e: UnresolvedAddressException) {
+        Logger.e(e) { "Network call could not resolve host" }
         return Result.Error(DataError.Remote.NO_INTERNET)
     } catch (e: Exception) {
         coroutineContext.ensureActive()
+        Logger.e(e) { "Network call failed" }
         return Result.Error(DataError.Remote.UNKNOWN)
     }
 
@@ -34,13 +37,20 @@ suspend inline fun <reified T> responseToResult(
         in 200..299 -> {
             try {
                 Result.Success(response.body<T>())
-            } catch(e: NoTransformationFoundException) {
+            } catch(e: Exception) {
+                coroutineContext.ensureActive()
+                // A 2xx body that can't be deserialized into T (wrong shape, missing fields, no
+                // matching converter). Surface it instead of crashing the caller.
+                Logger.e(e) { "Failed to deserialize response body" }
                 Result.Error(DataError.Remote.SERIALIZATION)
             }
         }
         408 -> Result.Error(DataError.Remote.REQUEST_TIMEOUT)
         429 -> Result.Error(DataError.Remote.TOO_MANY_REQUESTS)
         in 500..599 -> Result.Error(DataError.Remote.SERVER)
-        else -> Result.Error(DataError.Remote.UNKNOWN)
+        else -> {
+            Logger.w { "Unexpected HTTP status ${response.status.value}" }
+            Result.Error(DataError.Remote.UNKNOWN)
+        }
     }
 }

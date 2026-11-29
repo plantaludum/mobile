@@ -1,0 +1,53 @@
+package org.plantaludum.mobileapp.app.shell
+
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import org.plantaludum.mobileapp.features.`debug-profile`.presentation.DebugProfileScreenRoot
+import org.plantaludum.mobileapp.features.explore.presentation.feed.FeedScreenRoot
+import plantaludum.shared.generated.resources.Res
+import plantaludum.shared.generated.resources.feed_tab_ranking
+import plantaludum.shared.generated.resources.feed_tab_search
+import plantaludum.shared.generated.resources.feed_tab_species
+
+/**
+ * Authenticated app shell: owns the bottom navigation bar and a nested NavHost
+ * for the top-level tabs. Only Explore has real content today; the rest are
+ * placeholders until their features land.
+ */
+@Composable
+fun AppShell() {
+    val nestedNav = rememberNavController()
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.surface,
+        // Screens own their top inset (their top bar draws behind the status bar);
+        // the shell only reserves room for the bottom bar.
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Bottom),
+        bottomBar = { AppNavigationBar(navController = nestedNav) },
+    ) { innerPadding ->
+        NavHost(
+            navController = nestedNav,
+            startDestination = ExploreRoute,
+        ) {
+            composable<ExploreRoute> {
+                FeedScreenRoot(
+                    contentPadding = innerPadding,
+                    onProfileClick = { nestedNav.navigateToTab(ProfileRoute) },
+                )
+            }
+            composable<RankingRoute> { PlaceholderScreen(Res.string.feed_tab_ranking, innerPadding) }
+            composable<SearchRoute> { PlaceholderScreen(Res.string.feed_tab_search, innerPadding) }
+            composable<SpeciesRoute> { PlaceholderScreen(Res.string.feed_tab_species, innerPadding) }
+            composable<ProfileRoute> { DebugProfileScreenRoot(contentPadding = innerPadding) }
+        }
+    }
+}

@@ -8,12 +8,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import co.touchlab.kermit.Logger
+import coil3.compose.setSingletonImageLoaderFactory
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.plantaludum.mobileapp.core.auth.service.SessionRepository
 import org.plantaludum.mobileapp.core.auth.model.SessionState
+import org.plantaludum.mobileapp.core.ui.createImageLoader
+import org.plantaludum.mobileapp.app.shell.AppShell
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
-import org.plantaludum.mobileapp.features.`debug-profile`.presentation.DebugProfileScreenRoot
 import org.plantaludum.mobileapp.features.onboarding.presentation.welcome.WelcomeScreenRoot
 import org.plantaludum.mobileapp.features.onboarding.presentation.welcome.WelcomeViewModel
 
@@ -21,6 +23,8 @@ import org.plantaludum.mobileapp.features.onboarding.presentation.welcome.Welcom
 @Preview
 fun App() {
     Logger.setTag("Plantaludum")
+
+    setSingletonImageLoaderFactory { context -> createImageLoader(context) }
 
     PlantaludumTheme {
         val navController = rememberNavController()
@@ -34,7 +38,7 @@ fun App() {
             val current = sessionState
             when (current) {
                 is SessionState.Authenticated ->
-                    navController.navigate(Route.DebugProfile) {
+                    navController.navigate(Route.Main) {
                         popUpTo<Route.OnboardingGraph> { inclusive = true }
                         launchSingleTop = true
                     }
@@ -43,7 +47,7 @@ fun App() {
                     // Only redirect on an actual logout (was authenticated before).
                     if (previousState is SessionState.Authenticated) {
                         navController.navigate(Route.OnboardingGraph) {
-                            popUpTo<Route.DebugProfile> { inclusive = true }
+                            popUpTo<Route.Main> { inclusive = true }
                             launchSingleTop = true
                         }
                     }
@@ -67,8 +71,8 @@ fun App() {
                 }
             }
 
-            composable<Route.DebugProfile> {
-                DebugProfileScreenRoot()
+            composable<Route.Main> {
+                AppShell()
             }
         }
     }

@@ -1,0 +1,15 @@
+{
+  "name": "generator-plantaludum",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Yeoman generator for Plantaludum KMP features and screens",
+  "files": [
+    "generators"
+  ],
+  "keywords": [
+    "yeoman-generator"
+  ],
+  "dependencies": {
+    "yeoman-generator": "^5.10.0"
+  }
+}

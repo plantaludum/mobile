@@ -17,18 +17,19 @@ kotlin = "2.4.0"
 material3 = "1.11.0-alpha07"
 navigationCompose = "2.9.2"
 kotlinSerialization = "1.11.0"
+plantaludum-apiSdk = "0.1.0"
+plantaludum-gbifSdk = "0.1.2"
 room = "2.8.4"
 sqlite = "2.6.2"
 ksp = "2.3.9"
 koin = "4.2.1"
 ktor = "3.5.0"
 coil3 = "3.4.0"
-gbif-sdk = "0.1.2"
+lucide = "1.1.0"
 kotlincrypto = "0.8.0"
 buildkonfig = "0.21.2"
 
 [libraries]
-gbif-sdk = { module = "org.plantaludum.gbif:gbif-api-kotlin-sdk", version.ref = "gbif-sdk" }
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 kotlin-testJunit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
@@ -80,10 +81,17 @@ coil-compose-core = { module = "io.coil-kt.coil3:coil-compose-core", version.ref
 coil-network-ktor3 = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil3" }
 coil-mp = { module = "io.coil-kt.coil3:coil", version.ref = "coil3" }
 
+# Lucide icons — complete KMP set, commonMain + iOS (io.github.thelacspace:lucide-compose 1.16.0
+# was broken: its icons ship only in the Android variant, not the shared metadata/iOS klib).
+lucide-compose = { module = "com.composables:icons-lucide", version.ref = "lucide" }
+
 # Kotlincrypto
 kotlincrypto-sha2 = { module = "org.kotlincrypto.hash:sha2" }
 
 openid-appauth = { module = "net.openid:appauth", version.ref = "openid-appauth" }
+
+plantaludum-gbif-sdk = { module = "org.plantaludum.gbif:gbif-api-kotlin-sdk", version.ref = "plantaludum-gbifSdk" }
+plantaludum-api-sdk = { module = "org.plantaludum:plantaludum-api-kotlin-sdk", version.ref = "plantaludum-apiSdk" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

@@ -39,6 +39,13 @@ data class UserProfile(
             )
         }
     }
+
+    /** Avatar fallback: initials, or the first username letter, or empty if unknown. */
+    fun initials(): String = listOfNotNull(givenName, familyName)
+        .mapNotNull { it.firstOrNull() }
+        .joinToString("")
+        .ifEmpty { preferredUsername?.take(1).orEmpty() }
+        .uppercase()
 }
 
 @OptIn(ExperimentalEncodingApi::class)

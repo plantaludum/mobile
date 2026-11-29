@@ -37,3 +37,5 @@ dependencyResolutionManagement {
 
 include(":androidApp")
 include(":shared")
+
+includeBuild("../api/sdk")

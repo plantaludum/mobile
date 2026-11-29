@@ -76,14 +76,18 @@ kotlin {
             implementation(libs.bundles.ktor)
             implementation(libs.bundles.coil)
 
+            implementation(libs.lucide.compose)
+
             implementation(libs.kotlinx.serialization.json)
 
-            implementation(libs.gbif.sdk)
+            implementation(libs.plantaludum.gbif.sdk)
+            implementation(libs.plantaludum.api.sdk)
 
             implementation(libs.kermit)
 
             implementation(project.dependencies.platform("org.kotlincrypto.hash:bom:0.8.0"))
             implementation(libs.kotlincrypto.sha2)
+
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -138,8 +142,7 @@ dependencies {
 
     add("kspAndroid", libs.androidx.room.compiler)
     add("kspIosSimulatorArm64", libs.androidx.room.compiler)
-//    add("kspIosX64", libs.androidx.room.compiler)
-//    add("kspIosArm64", libs.androidx.room.compiler)
+    add("kspIosArm64", libs.androidx.room.compiler)
 }
 
 room {
