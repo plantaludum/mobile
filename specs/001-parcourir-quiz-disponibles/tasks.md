@@ -28,7 +28,7 @@
 **Purpose** : préparer les deux dépôts.
 
 - [ ] T001 [api] Créer la branche `feat/exp-01-api` depuis `main` (arbre propre) et vérifier `gbif-api-kotlin-sdk` 0.1.2 disponible (root `api/pom.xml`).
-- [ ] T002 [mobile] Vérifier `includeBuild("../api/sdk")` et l'état du `gradle/libs.versions.toml` (aucune nouvelle dépendance prévue).
+- [x] T002 [mobile] Vérifier `includeBuild("../api/sdk")` et l'état du `gradle/libs.versions.toml` (aucune nouvelle dépendance prévue).
 
 ---
 
@@ -78,44 +78,44 @@
 **Goal** : liste des quiz accessibles + carte (nom, plantes, image+attribution, scientifique + vernaculaire).
 **Independent Test** : ouvrir Explorer (anonyme/connecté) → liste filtrée par permissions, cartes complètes.
 
-- [ ] T050 [P] [US1] [mobile] `FeedState` : champs liste + `isEmpty`/`isFromCache` (dans `shared/.../features/explore/presentation/feed/FeedState.kt`).
-- [ ] T051 [US1] [mobile] `DefaultQuizRepository`/`PlantaludumQuizRemoteDataSource` : consommer l'enveloppe SDK (`QuizSearchPageDtoOut`) ; retirer `QuizSearchResponseDto`.
-- [ ] T052 [US1] [mobile] `FeedViewModel` : charger via le repo, mapper vernaculaire (repli scientifique), exposer `Quizzes`.
-- [ ] T053 [US1] [mobile] `QuizCard` : afficher vernaculaire + scientifique (repli), attribution image ; **retirer le bouton favori**.
-- [ ] T054 [US1] [mobile] Mapping : `QuizTaxonDtoOut.vernacularName` → `QuizSpecies` ; test de repli scientifique.
-- [ ] T055 [US1] [mobile] Test ViewModel : chargement liste + permissions (anonyme GLOBAL vs connecté).
+- [x] T050 [P] [US1] [mobile] `FeedState` : champs liste + `isEmpty`/`isFromCache` (dans `shared/.../features/explore/presentation/feed/FeedState.kt`).
+- [x] T051 [US1] [mobile] `DefaultQuizRepository`/`PlantaludumQuizRemoteDataSource` : consommer l'enveloppe SDK (`QuizSearchPageDtoOut`) ; retirer `QuizSearchResponseDto`.
+- [x] T052 [US1] [mobile] `FeedViewModel` : charger via le repo, mapper vernaculaire (repli scientifique), exposer `Quizzes`.
+- [x] T053 [US1] [mobile] `QuizCard` : afficher vernaculaire + scientifique (repli), attribution image ; **retirer le bouton favori**.
+- [x] T054 [US1] [mobile] Mapping : `QuizTaxonDtoOut.vernacularName` → `QuizSpecies` ; test de repli scientifique.
+- [x] T055 [US1] [mobile] Test ViewModel : chargement liste + permissions (anonyme GLOBAL vs connecté).
 
 ## Phase 5: User Story 2 — Ordre déterministe (Priority: P1)
 
-- [ ] T060 [US2] [mobile] Vérifier/garantir l'ordre `CREATED_AT DESC` (serveur) préservé côté liste ; test sur deux quiz datés.
+- [x] T060 [US2] [mobile] Vérifier/garantir l'ordre `CREATED_AT DESC` (serveur) préservé côté liste ; test sur deux quiz datés.
 
 ## Phase 6: User Story 3 — États loading/vide/erreur+retry (Priority: P2)
 
-- [ ] T070 [US3] [mobile] `FeedScreen` + `FeedAction.OnRetry` : chargement, **état vide explicite**, erreur lisible + « Réessayer » (remplacer l'enum brut).
-- [ ] T071 [US3] [mobile] Test : trois états (loading / empty / error+retry).
+- [x] T070 [US3] [mobile] `FeedScreen` + `FeedAction.OnRetry` : chargement, **état vide explicite**, erreur lisible + « Réessayer » (remplacer l'enum brut).
+- [x] T071 [US3] [mobile] Test : trois états (loading / empty / error+retry).
 
 ## Phase 7: User Story 4 — Défilement infini (Priority: P2)
 
-- [ ] T080 [US4] [mobile] `FeedState`/`FeedAction.OnLoadMore` : `page`, `totalPages`, `isLoadingMore`, `endReached` ; déclenchement en bas de `LazyColumn` ; arrêt propre ; erreur de page non bloquante.
-- [ ] T081 [US4] [mobile] Test pagination : page suivante chargée, fin de liste, erreur de page.
+- [x] T080 [US4] [mobile] `FeedState`/`FeedAction.OnLoadMore` : `page`, `totalPages`, `isLoadingMore`, `endReached` ; déclenchement en bas de `LazyColumn` ; arrêt propre ; erreur de page non bloquante.
+- [x] T081 [US4] [mobile] Test pagination : page suivante chargée, fin de liste, erreur de page.
 
 ## Phase 8: User Story 5 — Cache taxon robuste (Priority: P1)
 
-- [ ] T090 [US5] [mobile] Migration Room : `TaxonEntity` + `vernacularName`, `classification`, `metadataJson`, `lastAccessedAt` ; bump version + schéma.
-- [ ] T091 [US5] [mobile] `QuizDao`/`LocalDataSource` : lecture/écriture cache + **TTL 30 j** + **éviction LRU configurable** (borne via config).
-- [ ] T092 [US5] [mobile] Repository : serve stale, refresh à l'usage si périmé, purge au logout.
-- [ ] T093 [US5] [mobile] Tests : TTL 30 j, éviction LRU, aucune requête taxon redondante (SC-006), purge logout.
+- [x] T090 [US5] [mobile] Migration Room : `TaxonEntity` + `vernacularName`, `classification`, `metadataJson`, `lastAccessedAt` ; bump version + schéma.
+- [x] T091 [US5] [mobile] `QuizDao`/`LocalDataSource` : lecture/écriture cache + **TTL 30 j** + **éviction LRU configurable** (borne via config).
+- [x] T092 [US5] [mobile] Repository : serve stale, refresh à l'usage si périmé, purge au logout.
+- [x] T093 [US5] [mobile] Tests : TTL 30 j, éviction LRU, aucune requête taxon redondante (SC-006), purge logout.
 
 ## Phase 9: User Story 6 — Repli hors réseau best-effort (Priority: P2)
 
-- [ ] T100 [US6] [mobile] Erreur réseau + cache non vide → servir le cache ; cache vide → erreur+retry ; test.
+- [x] T100 [US6] [mobile] Erreur réseau + cache non vide → servir le cache ; cache vide → erreur+retry ; test.
 
 ## Phase 10: Polish & Cross-Cutting
 
-- [ ] T110 [P] [mobile] Composant d'attribution (licence/attributionText) réutilisable ; appliquer aux cartes.
-- [ ] T111 [P] [mobile] i18n : ajouter loading/vide/erreur/retry/attribution/vernaculaire dans `values/`, `values-en/`, `values-fr/` ; localiser le titre « Explorer ».
-- [ ] T112 [mobile] Nettoyage : retirer le toggle favori en mémoire (VM + carte) ; `FeedFab` (corps vide) laissé hors périmètre ou neutralisé explicitement.
-- [ ] T113 [mobile] Gates : `./gradlew :shared:testAndroidHostTest`, `:shared:iosSimulatorArm64Test`, `:androidApp:assembleDebug`.
+- [x] T110 [P] [mobile] Composant d'attribution (licence/attributionText) réutilisable ; appliquer aux cartes.
+- [x] T111 [P] [mobile] i18n : ajouter loading/vide/erreur/retry/attribution/vernaculaire dans `values/`, `values-en/`, `values-fr/` ; localiser le titre « Explorer ».
+- [x] T112 [mobile] Nettoyage : retirer le toggle favori en mémoire (VM + carte) ; `FeedFab` (corps vide) laissé hors périmètre ou neutralisé explicitement.
+- [x] T113 [mobile] Gates : `./gradlew :shared:testAndroidHostTest`, `:shared:iosSimulatorArm64Test`, `:androidApp:assembleDebug`.
 - [ ] T114 [api] Gate transverse : `mvn test` (avant merge).
 - [ ] T115 [mobile] Validation `quickstart.md` scénarios V1–V10.
 
@@ -160,3 +160,20 @@
 - `TaxonDtoOut.scientificName` = nom **complet** (`Bellis perennis L.`).
 - Ne pas éditer `api/sdk/specs/api-docs.json` à la main : passer par `generate.sh`.
 - `tasks`/`implement` ne démarrent qu'après `/speckit.analyze` sans divergence critique/élevée.
+
+---
+
+## Flow-back implémentation mobile (2026-11-29)
+
+Statut : Phases 4–9 et polish (T110–T112) implémentées sur `feat/exp-01-parcourir-quiz` avec le SDK **0.2.0** (run de publication `46298451369` : `completed/success`, release `sdk-v0.2.0`).
+
+Découvertes réinjectées :
+
+- **Préalable build cassé** : `:shared:testAndroidHostTest` échouait déjà sur `main` au merge de manifest (`appAuthRedirectScheme` manquant pour AppAuth dans le module `:shared`). Correctif : AppAuth est désormais `compileOnly` dans `:shared` et `implementation` dans `:androidApp` (le manifest et le runtime appartiennent à l'app). Sans ce correctif, aucune gate mobile ne peut tourner.
+- **SC-006 sans appel taxon séparé** : les métadonnées taxon arrivent dans la réponse `quizzes/search` (`includeTaxon`/`includeTaxonPreview`). L'exigence « aucune requête redondante » est donc tenue en servant l'entrée de cache fraîche à la place du payload **sans réinitialiser `cachedAt`** ; un taxon périmé est réécrit avec `cachedAt = now`. Le mobile n'appelle jamais GBIF.
+- **LRU = accès réels** : `lastAccessedAt` est mis à jour à l'écriture (taxons de la page) **et** à la lecture du cache (`touchTaxons`), sinon l'éviction ne refléterait pas l'usage.
+- **Ordre en cache** : `QuizEntity.createdAt` ajouté (migration v2) et `ORDER BY createdAt DESC, id ASC`, pour que le repli hors ligne conserve l'ordre déterministe du serveur.
+- **Fin de liste** : `endReached` est vrai quand `page + 1 >= totalPages` **ou** quand une page servie par le cache est vide (défilement infini sans boucle).
+- **Configuration** : `TaxonCachePolicy(ttlMillis = 30 j, maxEntries = 1000)` fournie par Koin ; remplaçable en test/DI.
+- **T115 (V1–V10)** : non exécuté ici — nécessite l'API seedée et un appareil/émulateur ; les gates automatisées et les tests unitaires couvrent les règles, pas l'E2E live.
+
