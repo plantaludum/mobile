@@ -14,6 +14,9 @@ kotlin {
 dependencies {
     implementation(projects.shared)
 
+    // Shared Android code compiles against AppAuth (compileOnly there); the app ships it.
+    implementation(libs.openid.appauth)
+
     implementation(libs.androidx.activity.compose)
 
     implementation(libs.compose.uiToolingPreview)

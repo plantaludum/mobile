@@ -17,8 +17,9 @@ kotlin = "2.4.0"
 material3 = "1.11.0-alpha07"
 navigationCompose = "2.9.2"
 kotlinSerialization = "1.11.0"
-plantaludum-apiSdk = "0.1.0"
+plantaludum-apiSdk = "0.2.0"
 plantaludum-gbifSdk = "0.1.2"
+kotlinx-coroutines = "1.11.0"
 room = "2.8.4"
 sqlite = "2.6.2"
 ksp = "2.3.9"
@@ -52,6 +53,7 @@ compose-uiToolingPreview = { module = "org.jetbrains.compose.ui:ui-tooling-previ
 jetbrains-compose-navigation = { group = "org.jetbrains.androidx.navigation", name = "navigation-compose", version.ref= "navigationCompose"}
 
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinSerialization" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 
 # Room
 androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }

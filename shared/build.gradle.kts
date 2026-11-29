@@ -36,6 +36,9 @@ kotlin {
        androidResources {
            enable = true
        }
+       // AppAuth's library manifest declares `${appAuthRedirectScheme}`; only :androidApp fills
+       // it, so the shared module takes AppAuth as compileOnly (see androidMain deps) and the
+       // host-test manifest merge stays clean.
        withHostTest {
            isIncludeAndroidResources = true
        }
@@ -52,7 +55,10 @@ kotlin {
 
             implementation(libs.ktor.client.okhttp)
 
-            implementation(libs.openid.appauth)
+            // compileOnly: AppAuth is an Android app-level concern (its manifest declares the
+            // redirect-scheme placeholder that only :androidApp fills); :androidApp provides it
+            // at runtime. Keeps the shared library's host-test manifest merge clean.
+            compileOnly(libs.openid.appauth)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -91,6 +97,7 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
