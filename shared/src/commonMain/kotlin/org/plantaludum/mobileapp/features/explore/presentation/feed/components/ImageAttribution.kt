@@ -13,7 +13,10 @@ import plantaludum.shared.generated.resources.feed_image_attribution
 /**
  * GBIF attribution/licence line for a remote image (FR-009, SC-005).
  *
- * Renders nothing when the payload carries neither an attribution text nor a licence.
+ * The API's `attributionText` already embeds the licence (`"Alexpttnt — CC_BY_NC"`) and its
+ * `licenseType` repeats it, so appending both produced `"Alexpttnt — CC_BY_NC · CC_BY_NC"`.
+ * [attributionLabel] keeps a single source and only falls back to the licence when the
+ * attribution text is missing.
  */
 @Composable
 fun ImageAttribution(
@@ -21,11 +24,7 @@ fun ImageAttribution(
     licenseType: String?,
     modifier: Modifier = Modifier,
 ) {
-    val attribution = listOfNotNull(
-        attributionText?.takeIf { it.isNotBlank() },
-        licenseType?.takeIf { it.isNotBlank() },
-    ).joinToString(" · ")
-    if (attribution.isEmpty()) return
+    val attribution = attributionLabel(attributionText, licenseType) ?: return
 
     Text(
         text = stringResource(Res.string.feed_image_attribution, attribution),
@@ -34,3 +33,8 @@ fun ImageAttribution(
         modifier = modifier.padding(horizontal = 16.dp),
     )
 }
+
+/** The text after "Photo: " for one preview, or null when neither field carries anything. */
+internal fun attributionLabel(attributionText: String?, licenseType: String?): String? =
+    attributionText?.takeIf { it.isNotBlank() }
+        ?: licenseType?.takeIf { it.isNotBlank() }
