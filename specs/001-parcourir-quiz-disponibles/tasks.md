@@ -122,6 +122,7 @@
 - [x] T121 [mobile] URL API falsifiée en validation : override `-Pplantaludum.api.baseUrl`, journalisation de l'URL/statut, preuve curl du conflit de port hôte.
 - [x] T122 [mobile] Profil « Test API » : vérifier le statut HTTP avant `.body()` et attacher le jeton dès la première requête.
 - [x] T123 [mobile] Tests de régression URL/prefixe/jeton + erreurs HTTP du profil (`ApiClientTest`, `DebugProfileViewModelTest`).
+- [x] T124 [mobile] Humaniser les libellés de licence dans l'attribution : table enum → libellé lisible (`CC_BY_NC` → `CC BY-NC`), `UNKNOWN` retiré, repli générique sans underscore, couche présentation uniquement.
 
 ---
 
@@ -191,5 +192,6 @@ Trois écarts constatés à la validation manuelle, corrigés sur `fix/exp-01-va
 - **URL API fausse en validation** : ce n'était pas le préfixe ni le port du code (`http://10.0.2.2:8080` + `/api/v1/quizzes/search` = correct) mais un **conflit de port sur l'hôte** : un proxy local occupait `127.0.0.1:8080` (IPv4) et répondait 404 ; l'API n'écoutait qu'en `::1`/LAN. Correctifs : **T121** (override `-Pplantaludum.api.baseUrl`, log URL+statut) et procédure de validation dans `quickstart.md`.
 - **Profil « Test API » trompeur** : un corps non-2xx (401 API ou 404 proxy) était désérialisé en `AuthenticatedUser` → « fields … required ». Correctifs : **T122** (statut avant `.body()`, message HTTP + URL + corps) et jeton bearer attaché dès la première requête (la comparaison `request.url.host == BuildKonfig.API_BASE_URL` était toujours fausse).
 - **T114/T115** : clôturés le 2026-11-30 après merge de `fix/exp-01-validation` — T114 par la suite API complète verte (`mvn -o test` : 250 tests, 0 échec, `BUILD SUCCESS`), T115 par la re-validation utilisateur V1–V10 et le contenu mobile identique avant/après le fast-forward.
+- **Licences illisibles (round 2)** : les cartes affichaient l'enum brute de l'API (`Photo : Alexpttnt — CC_BY_NC`) et, sur les médias au cache obsolète, `UNKNOWN`. **T124** (fait) humanise au rendu (`CC BY-NC`), retire `UNKNOWN` (y compris une queue `— UNKNOWN` d'une API non redémarrée) et dé-underscore toute valeur future ; l'API, le SDK et le cache restent inchangés.
 
 
