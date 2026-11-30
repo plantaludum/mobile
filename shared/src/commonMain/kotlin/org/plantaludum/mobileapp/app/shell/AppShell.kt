@@ -19,9 +19,10 @@ import plantaludum.shared.generated.resources.feed_tab_search
 import plantaludum.shared.generated.resources.feed_tab_species
 
 /**
- * Authenticated app shell: owns the bottom navigation bar and a nested NavHost
- * for the top-level tabs. Only Explore has real content today; the rest are
- * placeholders until their features land.
+ * App shell: owns the bottom navigation bar and a nested NavHost for the
+ * top-level tabs. Reached signed in or anonymously (Welcome "Continue without
+ * account"). Only Explore has real content today; the rest are placeholders
+ * until their features land.
  */
 @Composable
 fun AppShell() {

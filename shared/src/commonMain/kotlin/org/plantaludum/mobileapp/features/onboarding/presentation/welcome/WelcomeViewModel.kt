@@ -39,6 +39,8 @@ class WelcomeViewModel(
         when (action) {
             WelcomeAction.OnLoginClick -> authenticate { sessionRepository.login() }
             WelcomeAction.OnSignUpClick -> authenticate { sessionRepository.register() }
+            // Guest entry is pure navigation, owned by WelcomeScreenRoot: no token, no
+            // session change (the API's public endpoints accept anonymous callers).
             WelcomeAction.OnContinueWithoutAccountClick -> Unit
         }
     }

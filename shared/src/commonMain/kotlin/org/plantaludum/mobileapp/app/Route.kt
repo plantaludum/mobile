@@ -10,7 +10,7 @@ sealed interface Route {
     @Serializable
     data object Welcome: Route
 
-    /** Authenticated app shell hosting the bottom-nav tabs. */
+    /** App shell hosting the bottom-nav tabs. Reachable signed in or as an anonymous visitor. */
     @Serializable
     data object Main: Route
 }

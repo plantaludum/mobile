@@ -38,14 +38,17 @@ import plantaludum.shared.generated.resources.*
 @Composable
 fun WelcomeScreenRoot(
     viewModel: WelcomeViewModel = koinViewModel(),
+    onContinueWithoutAccount: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     WelcomeScreen(
         state = state,
         onAction = { action ->
-            when (action) {
-                else -> Unit
+            // Anonymous browsing (clarify Q3=A): nothing to persist and no token to fetch —
+            // the caller owns the navigation into the app shell.
+            if (action == WelcomeAction.OnContinueWithoutAccountClick) {
+                onContinueWithoutAccount()
             }
             viewModel.onAction(action)
         }

@@ -66,7 +66,16 @@ fun App() {
             ) {
                 composable<Route.Welcome> {
                     WelcomeScreenRoot(
-                        viewModel = koinViewModel<WelcomeViewModel>()
+                        viewModel = koinViewModel<WelcomeViewModel>(),
+                        onContinueWithoutAccount = {
+                            // Guest entry (clarify Q3=A): open the shell without a token.
+                            // The API's search/feed endpoints are permitAll and scope the
+                            // result to GLOBAL quizzes for anonymous callers.
+                            navController.navigate(Route.Main) {
+                                popUpTo<Route.OnboardingGraph> { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        },
                     )
                 }
             }
