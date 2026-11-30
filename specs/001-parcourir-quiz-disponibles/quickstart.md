@@ -65,18 +65,26 @@ cd plantaludum/mobile
 ### Conflit de port sur l'hôte (validation 2026-11-29)
 
 Symptôme : Explorer affiche « The quizzes could not be loaded », console `Unexpected HTTP status 404`.
-Cause : `10.0.2.2:8080` de l'émulateur arrive sur le **loopback IPv4 de l'hôte** ; si un autre processus y écoute (proxy local), c'est lui qui répond 404 — l'API Spring, elle, n'écoute qu'en IPv6 (`::1`) et sur le réseau local.
+Cause : `10.0.2.2` de l'émulateur arrive sur le **loopback IPv4 de l'hôte** ; si un autre processus y écoute, c'est lui qui répond 404. C'est pourquoi le flavor `dev` vise désormais **:8081** par défaut.
 
 Diagnostic (à refaire avant de soupçonner le code) :
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' 'http://localhost:8080/api/v1/quizzes/search?size=5'      # 200 (::1)
-curl -4 -s -o /dev/null -w '%{http_code}\n' 'http://localhost:8080/api/v1/quizzes/search?size=5'   # 404 si le port IPv4 est pris
-lsof -nP -iTCP:8080 -sTCP:LISTEN                                                                    # qui écoute ?
+curl -s -o /dev/null -w '%{http_code}\n' 'http://localhost:8081/api/v1/quizzes/search?size=5'    # 200
+curl -4 -s -o /dev/null -w '%{http_code}\n' 'http://localhost:8081/api/v1/quizzes/search?size=5' # 404 si le port IPv4 est pris
+lsof -nP -iTCP:8081 -sTCP:LISTEN                                                                  # qui écoute ?
 ```
 
-Contournement sans toucher l'API : lancer l'API sur un port libre et pointer le build dessus.
+Démarrage de l'API sur :8081 — depuis la racine du dépôt `api` (pas `./mvnw` à la racine du dépôt `mobile`, et pas `spring-boot:run` à la racine d'`api`) :
 ```bash
-cd plantaludum/api && SERVER_PORT=8081 ./mvnw spring-boot:run
-cd plantaludum/mobile && ./gradlew :androidApp:installDebug -Pplantaludum.api.baseUrl=http://10.0.2.2:8081
+cd plantaludum/api
+SERVER_PORT=8081 mvn -pl server spring-boot:run
 ```
-L'override ne s'applique qu'au flavor `dev` (prod ignore la propriété).
+
+Build mobile : aucun flag, le défaut dev est déjà `http://10.0.2.2:8081`.
+```bash
+cd plantaludum/mobile && ./gradlew :androidApp:installDebug
+```
+L'override reste disponible pour une autre cible et ne s'applique qu'au flavor `dev` :
+```bash
+./gradlew :androidApp:installDebug -Pplantaludum.api.baseUrl=http://10.0.2.2:8080
+```
