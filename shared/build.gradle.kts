@@ -98,6 +98,7 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.ktor.client.mock)
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
@@ -158,6 +159,13 @@ room {
 
 // Build-time configuration injected into a generated `BuildKonfig` object.
 // Flavor is selected with `-Pbuildkonfig.flavor=prod` (default: dev, see gradle.properties).
+//
+// `-Pplantaludum.api.baseUrl=…` overrides the dev API root for this build. It exists
+// for local setups where the host's loopback :8080 is taken by another process
+// (e.g. run the API on :8081 and pass -Pplantaludum.api.baseUrl=http://10.0.2.2:8081),
+// and for testing against another host. Production is never overridden.
+val devApiBaseUrlOverride = providers.gradleProperty("plantaludum.api.baseUrl").orNull
+
 buildkonfig {
     packageName = "org.plantaludum.mobileapp.config"
 
@@ -171,7 +179,7 @@ buildkonfig {
 
     defaultConfigs("dev") {
         buildConfigField(STRING, "KEYCLOAK_BASE_URL", "http://localhost:8095")
-        buildConfigField(STRING, "API_BASE_URL", "http://localhost:8080")
+        buildConfigField(STRING, "API_BASE_URL", devApiBaseUrlOverride ?: "http://localhost:8080")
     }
 
     defaultConfigs("prod") {
@@ -183,7 +191,7 @@ buildkonfig {
     // localhost via `adb reverse`; only the direct API call needs the override).
     targetConfigs("dev") {
         create("android") {
-            buildConfigField(STRING, "API_BASE_URL", "http://10.0.2.2:8080")
+            buildConfigField(STRING, "API_BASE_URL", devApiBaseUrlOverride ?: "http://10.0.2.2:8080")
         }
     }
 }
