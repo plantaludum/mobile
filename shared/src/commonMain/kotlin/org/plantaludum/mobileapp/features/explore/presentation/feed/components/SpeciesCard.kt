@@ -25,6 +25,7 @@ import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
 import org.jetbrains.compose.resources.stringResource
 import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
+import org.plantaludum.mobileapp.features.explore.domain.displayImageUrl
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.feed_image_unavailable
 
@@ -77,7 +78,7 @@ fun QuizSpeciesCard(
             if (imageUrl == null) {
                 ImageUnavailable()
             } else {
-                val painter = rememberAsyncImagePainter(model = imageUrl)
+                val painter = rememberAsyncImagePainter(model = displayImageUrl(imageUrl))
                 val state by painter.state.collectAsState()
                 Image(
                     painter = painter,
