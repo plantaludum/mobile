@@ -160,10 +160,10 @@ room {
 // Build-time configuration injected into a generated `BuildKonfig` object.
 // Flavor is selected with `-Pbuildkonfig.flavor=prod` (default: dev, see gradle.properties).
 //
-// `-Pplantaludum.api.baseUrl=…` overrides the dev API root for this build. It exists
-// for local setups where the host's loopback :8080 is taken by another process
-// (e.g. run the API on :8081 and pass -Pplantaludum.api.baseUrl=http://10.0.2.2:8081),
-// and for testing against another host. Production is never overridden.
+// Dev defaults to :8081 because the local API usually needs a free port on the host
+// (the first emulator-friendly port is :8080, often taken by another process). Run the
+// API with `SERVER_PORT=8081 mvn -pl server spring-boot:run`; no build flag needed.
+// `-Pplantaludum.api.baseUrl=…` still overrides the dev root for any other setup.
 val devApiBaseUrlOverride = providers.gradleProperty("plantaludum.api.baseUrl").orNull
 
 buildkonfig {
@@ -174,12 +174,12 @@ buildkonfig {
         buildConfigField(STRING, "KEYCLOAK_BASE_URL", "http://localhost:8095")
         buildConfigField(STRING, "KEYCLOAK_REALM", "plantaludum")
         buildConfigField(STRING, "KEYCLOAK_CLIENT_ID", "plantaludum-mobile")
-        buildConfigField(STRING, "API_BASE_URL", "http://localhost:8080")
+        buildConfigField(STRING, "API_BASE_URL", "http://localhost:8081")
     }
 
     defaultConfigs("dev") {
         buildConfigField(STRING, "KEYCLOAK_BASE_URL", "http://localhost:8095")
-        buildConfigField(STRING, "API_BASE_URL", devApiBaseUrlOverride ?: "http://localhost:8080")
+        buildConfigField(STRING, "API_BASE_URL", devApiBaseUrlOverride ?: "http://localhost:8081")
     }
 
     defaultConfigs("prod") {
@@ -191,7 +191,7 @@ buildkonfig {
     // localhost via `adb reverse`; only the direct API call needs the override).
     targetConfigs("dev") {
         create("android") {
-            buildConfigField(STRING, "API_BASE_URL", devApiBaseUrlOverride ?: "http://10.0.2.2:8080")
+            buildConfigField(STRING, "API_BASE_URL", devApiBaseUrlOverride ?: "http://10.0.2.2:8081")
         }
     }
 }
