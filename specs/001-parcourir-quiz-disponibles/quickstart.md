@@ -45,6 +45,7 @@ cd plantaludum/mobile
 
 | # | Scénario | Attendu |
 |---|---|---|
+| V0 | Écran d'accueil → « Continuer sans compte » | Entrée dans le shell (onglet Explorer) sans authentification ; aucun jeton demandé ; session non authentifiée |
 | V1 | Ouvrir Explorer anonyme (API seedée) | Liste non vide, quiz GLOBAL uniquement, ordre création décroissante |
 | V2 | Ouvrir Explorer connecté | GLOBAL + ses quiz + FRIEND d'amis |
 | V3 | Faire défiler au-delà de la 1ʳᵉ page | Page suivante chargée automatiquement ; arrêt propre en fin de liste |
@@ -60,3 +61,22 @@ cd plantaludum/mobile
 - `MIN_SPECIES = 4` : ne pas seeder de quiz < 4 espèces (casse la page search/feed).
 - Le libellé `scientificName` est le nom **complet** (`Bellis perennis L.`).
 - Ne pas lancer `implement` avant `/speckit.analyze` sans divergence critique/élevée + validation lead.
+
+### Conflit de port sur l'hôte (validation 2026-11-29)
+
+Symptôme : Explorer affiche « The quizzes could not be loaded », console `Unexpected HTTP status 404`.
+Cause : `10.0.2.2:8080` de l'émulateur arrive sur le **loopback IPv4 de l'hôte** ; si un autre processus y écoute (proxy local), c'est lui qui répond 404 — l'API Spring, elle, n'écoute qu'en IPv6 (`::1`) et sur le réseau local.
+
+Diagnostic (à refaire avant de soupçonner le code) :
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' 'http://localhost:8080/api/v1/quizzes/search?size=5'      # 200 (::1)
+curl -4 -s -o /dev/null -w '%{http_code}\n' 'http://localhost:8080/api/v1/quizzes/search?size=5'   # 404 si le port IPv4 est pris
+lsof -nP -iTCP:8080 -sTCP:LISTEN                                                                    # qui écoute ?
+```
+
+Contournement sans toucher l'API : lancer l'API sur un port libre et pointer le build dessus.
+```bash
+cd plantaludum/api && SERVER_PORT=8081 ./mvnw spring-boot:run
+cd plantaludum/mobile && ./gradlew :androidApp:installDebug -Pplantaludum.api.baseUrl=http://10.0.2.2:8081
+```
+L'override ne s'applique qu'au flavor `dev` (prod ignore la propriété).

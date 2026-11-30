@@ -118,6 +118,10 @@
 - [x] T113 [mobile] Gates : `./gradlew :shared:testAndroidHostTest`, `:shared:iosSimulatorArm64Test`, `:androidApp:assembleDebug`.
 - [ ] T114 [api] Gate transverse : `mvn test` (avant merge).
 - [ ] T115 [mobile] Validation `quickstart.md` scénarios V1–V10.
+- [x] T120 [mobile] Entrée anonyme (FR-014) : câbler « Continuer sans compte » → shell sans jeton (manquait aux tasks ; V1 était inatteignable).
+- [x] T121 [mobile] URL API falsifiée en validation : override `-Pplantaludum.api.baseUrl`, journalisation de l'URL/statut, preuve curl du conflit de port hôte.
+- [x] T122 [mobile] Profil « Test API » : vérifier le statut HTTP avant `.body()` et attacher le jeton dès la première requête.
+- [x] T123 [mobile] Tests de régression URL/prefixe/jeton + erreurs HTTP du profil (`ApiClientTest`, `DebugProfileViewModelTest`).
 
 ---
 
@@ -176,4 +180,16 @@ Découvertes réinjectées :
 - **Fin de liste** : `endReached` est vrai quand `page + 1 >= totalPages` **ou** quand une page servie par le cache est vide (défilement infini sans boucle).
 - **Configuration** : `TaxonCachePolicy(ttlMillis = 30 j, maxEntries = 1000)` fournie par Koin ; remplaçable en test/DI.
 - **T115 (V1–V10)** : non exécuté ici — nécessite l'API seedée et un appareil/émulateur ; les gates automatisées et les tests unitaires couvrent les règles, pas l'E2E live.
+
+---
+
+## Flow-back validation manuelle V1–V10 (2026-11-29)
+
+Trois écarts constatés à la validation manuelle, corrigés sur `fix/exp-01-validation` (détail et preuves : `phase3-validation-fixes.md`).
+
+- **Entrée anonyme absente** : la spec retenait la navigation anonyme (Q3=A) et V1 la suppose, mais aucune task ne câblait « Continuer sans compte » (no-op hérité du squelette d'onboarding). Ajout de **FR-014** + scénario US1 n°6, et de **T120** (fait). Portée : session en cours, pas de préférence invitée persistée.
+- **URL API fausse en validation** : ce n'était pas le préfixe ni le port du code (`http://10.0.2.2:8080` + `/api/v1/quizzes/search` = correct) mais un **conflit de port sur l'hôte** : un proxy local occupait `127.0.0.1:8080` (IPv4) et répondait 404 ; l'API n'écoutait qu'en `::1`/LAN. Correctifs : **T121** (override `-Pplantaludum.api.baseUrl`, log URL+statut) et procédure de validation dans `quickstart.md`.
+- **Profil « Test API » trompeur** : un corps non-2xx (401 API ou 404 proxy) était désérialisé en `AuthenticatedUser` → « fields … required ». Correctifs : **T122** (statut avant `.body()`, message HTTP + URL + corps) et jeton bearer attaché dès la première requête (la comparaison `request.url.host == BuildKonfig.API_BASE_URL` était toujours fausse).
+- **T114/T115** restent ouverts : gate API transverse et re-validation V1–V10 après merge.
+
 

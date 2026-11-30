@@ -27,6 +27,7 @@ Un visiteur (non connecté) ou un utilisateur connecté ouvre l'onglet Explorer 
 3. **Given** un utilisateur connecté, **When** il ouvre Explorer, **Then** il voit les quiz publics, ses propres quiz (toute visibilité) et les quiz « amis » de ses amis acceptés.
 4. **Given** une espèce disposant d'un nom vernaculaire français, **When** sa carte est affichée, **Then** le nom vernaculaire français est visible en plus du nom scientifique.
 5. **Given** une espèce sans nom vernaculaire français, **When** sa carte est affichée, **Then** le nom scientifique est utilisé en repli et la carte reste lisible.
+6. **Given** un visiteur sur l'écran d'accueil, **When** il actionne « Continuer sans compte », **Then** il entre dans l'application (onglet Explorer) sans authentification et voit les quiz GLOBAL, sans qu'aucun jeton ne soit demandé.
 
 ---
 
@@ -138,6 +139,7 @@ Si l'utilisateur a déjà consulté la liste et se retrouve sans réseau, les qu
 - **FR-011**: Le système DOIT mettre en cache localement **toutes les métadonnées taxon/plante utiles** (nom scientifique, nom vernaculaire, classification, URL de prévisualisation et autres métadonnées plante exposées) avec un **TTL long de 30 jours** ; le cache sert les données existantes (serve stale, jamais bloquant) et ne les rafraîchit qu'en cas d'absence/péremption, avec rafraîchissement à l'usage et purge à la déconnexion ; le cache est **borné par une politique LRU configurable**, afin de ne pas re-solliciter inutilement l'API Plantaludum ni GBIF.
 - **FR-012**: Le nom vernaculaire DOIT être exposé par le contrat quiz/feed (via l'API Plantaludum, pas par un appel GBIF direct du mobile) et provenir de GBIF (filtre FR) ; **quand le vernaculaire FR manque, le repli est le nom scientifique**.
 - **FR-013**: Le tap sur une carte NE DOIT PAS encore ouvrir l'écran de détail (EXP-04) ; comportement sans effet ou placeholder.
+- **FR-014**: Depuis l'écran d'accueil, l'action « Continuer sans compte » DOIT faire entrer le visiteur dans l'application (shell, onglet Explorer) **sans authentification et sans jeton** ; la session reste non authentifiée et seuls les quiz GLOBAL sont visibles (FR-001).
 
 ### Key Entities *(include if feature involves data)*
 
@@ -160,6 +162,8 @@ Si l'utilisateur a déjà consulté la liste et se retrouve sans réseau, les qu
 ## Assumptions
 
 - **Navigation anonyme dans le périmètre** (Q3=A) : la consultation par un visiteur non connecté est retenue et **un petit jeu de quiz GLOBAL éditoriaux sera seedé** pour que la liste anonyme ne soit pas vide.
+  - L'entrée anonyme se fait depuis l'écran d'accueil (**« Continuer sans compte » → shell, onglet Explorer**) : aucun compte n'est créé, aucun jeton n'est obtenu, et la session reste non authentifiée.
+  - Portée de l'entrée anonyme : **la session en cours**. Après relance de l'application, l'écran d'accueil réapparaît (aucune préférence « invité » persistée dans EXP-01).
 - **Pagination = défilement infini** (Q1=A) : chargement automatique en bas de liste, arrêt propre en fin de liste.
 - **Nom vernaculaire requis dès EXP-01** (Q2=B) : le contrat quiz/feed doit exposer le vernaculaire (travail API) ; source GBIF, avec repli quand le FR manque.
 - **Ordre par défaut** : du plus récent au plus ancien (cohérent avec le flux et le comportement actuel).
@@ -183,6 +187,11 @@ Si l'utilisateur a déjà consulté la liste et se retrouve sans réseau, les qu
 - Q: Contenu jour 1 pour un visiteur anonyme ? → A: **Seeder un petit jeu de quiz GLOBAL éditoriaux** et confirmer la navigation anonyme.
 - Q: Favoris (cœur) sur la carte ? → A: **Pas de favori dans EXP-01** (cœur retiré/désactivé, différé EXP-05).
 - Q: Comportement au tap d'une carte ? → A: **No-op/placeholder** jusqu'à EXP-04.
+
+**Ajout issu de la validation manuelle V1–V10 (2026-11-29) :**
+
+- Constat : l'action « Continuer sans compte » de l'écran d'accueil ne faisait rien (no-op hérité du squelette d'onboarding), alors que Q3=A retient la navigation anonyme ; V1 (« Explorer anonyme ») était donc inatteignable dans l'app.
+- Décision (sans nouvelle question ouverte) : câbler l'entrée anonyme vers le shell sans jeton (**FR-014**, scénario 6 de US1). L'entrée vaut pour la session ; aucune persistance de préférence invitée n'est ajoutée dans EXP-01.
 
 **Décisions résiduelles — répondues (NQ1–NQ3) :**
 
