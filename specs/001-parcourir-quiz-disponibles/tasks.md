@@ -116,8 +116,8 @@
 - [x] T111 [P] [mobile] i18n : ajouter loading/vide/erreur/retry/attribution/vernaculaire dans `values/`, `values-en/`, `values-fr/` ; localiser le titre « Explorer ».
 - [x] T112 [mobile] Nettoyage : retirer le toggle favori en mémoire (VM + carte) ; `FeedFab` (corps vide) laissé hors périmètre ou neutralisé explicitement.
 - [x] T113 [mobile] Gates : `./gradlew :shared:testAndroidHostTest`, `:shared:iosSimulatorArm64Test`, `:androidApp:assembleDebug`.
-- [ ] T114 [api] Gate transverse : `mvn test` (avant merge).
-- [ ] T115 [mobile] Validation `quickstart.md` scénarios V1–V10.
+- [x] T114 [api] Gate transverse : `mvn test` (avant merge).
+- [x] T115 [mobile] Validation `quickstart.md` scénarios V1–V10.
 - [x] T120 [mobile] Entrée anonyme (FR-014) : câbler « Continuer sans compte » → shell sans jeton (manquait aux tasks ; V1 était inatteignable).
 - [x] T121 [mobile] URL API falsifiée en validation : override `-Pplantaludum.api.baseUrl`, journalisation de l'URL/statut, preuve curl du conflit de port hôte.
 - [x] T122 [mobile] Profil « Test API » : vérifier le statut HTTP avant `.body()` et attacher le jeton dès la première requête.
@@ -190,6 +190,6 @@ Trois écarts constatés à la validation manuelle, corrigés sur `fix/exp-01-va
 - **Entrée anonyme absente** : la spec retenait la navigation anonyme (Q3=A) et V1 la suppose, mais aucune task ne câblait « Continuer sans compte » (no-op hérité du squelette d'onboarding). Ajout de **FR-014** + scénario US1 n°6, et de **T120** (fait). Portée : session en cours, pas de préférence invitée persistée.
 - **URL API fausse en validation** : ce n'était pas le préfixe ni le port du code (`http://10.0.2.2:8080` + `/api/v1/quizzes/search` = correct) mais un **conflit de port sur l'hôte** : un proxy local occupait `127.0.0.1:8080` (IPv4) et répondait 404 ; l'API n'écoutait qu'en `::1`/LAN. Correctifs : **T121** (override `-Pplantaludum.api.baseUrl`, log URL+statut) et procédure de validation dans `quickstart.md`.
 - **Profil « Test API » trompeur** : un corps non-2xx (401 API ou 404 proxy) était désérialisé en `AuthenticatedUser` → « fields … required ». Correctifs : **T122** (statut avant `.body()`, message HTTP + URL + corps) et jeton bearer attaché dès la première requête (la comparaison `request.url.host == BuildKonfig.API_BASE_URL` était toujours fausse).
-- **T114/T115** restent ouverts : gate API transverse et re-validation V1–V10 après merge.
+- **T114/T115** : clôturés le 2026-11-30 après merge de `fix/exp-01-validation` — T114 par la suite API complète verte (`mvn -o test` : 250 tests, 0 échec, `BUILD SUCCESS`), T115 par la re-validation utilisateur V1–V10 et le contenu mobile identique avant/après le fast-forward.
 
 
