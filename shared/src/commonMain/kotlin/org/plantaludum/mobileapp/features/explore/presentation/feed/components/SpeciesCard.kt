@@ -12,18 +12,30 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
+import org.jetbrains.compose.resources.stringResource
 import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
+import plantaludum.shared.generated.resources.Res
+import plantaludum.shared.generated.resources.feed_image_unavailable
 
 /**
  * A single plant preview inside a [QuizCard]'s horizontal carousel: scientific name (italic),
  * vernacular name when known (NQ1=A fallback is to show the scientific name only), the cover
  * image and its mandatory attribution (FR-009).
+ *
+ * The image area always keeps its height. It says "image unavailable" when the API has no
+ * preview for the taxon (currently a data gap: not every taxon has ingested observations) or
+ * when the download fails, so an empty box is never mistaken for a loading bug.
  */
 @Composable
 fun QuizSpeciesCard(
@@ -59,14 +71,23 @@ fun QuizSpeciesCard(
                 .fillMaxWidth()
                 .height(223.dp)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            contentAlignment = Alignment.Center,
         ) {
-            if (species.imageUrl != null) {
+            val imageUrl = species.imageUrl
+            if (imageUrl == null) {
+                ImageUnavailable()
+            } else {
+                val painter = rememberAsyncImagePainter(model = imageUrl)
+                val state by painter.state.collectAsState()
                 Image(
-                    painter = rememberAsyncImagePainter(model = species.imageUrl),
+                    painter = painter,
                     contentDescription = species.displayName,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
+                if (state is AsyncImagePainter.State.Error) {
+                    ImageUnavailable()
+                }
             }
         }
         ImageAttribution(
@@ -74,6 +95,17 @@ fun QuizSpeciesCard(
             licenseType = species.licenseType,
         )
     }
+}
+
+@Composable
+private fun ImageUnavailable() {
+    Text(
+        text = stringResource(Res.string.feed_image_unavailable),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.padding(horizontal = 16.dp),
+    )
 }
 
 @Preview
