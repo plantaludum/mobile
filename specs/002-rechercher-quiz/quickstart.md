@@ -63,6 +63,8 @@ cd plantaludum/mobile
 
 ## Points d'attention
 
+- **Implémentation retenue (mobile)** : barre de recherche = repli `OutlinedTextField` + icônes (le `SearchBar` Material3 de `1.11.0-alpha07` est un conteneur dépliant inadapté au champ persistant + segments + liste) ; aucun écart fonctionnel, spec inchangée.
+- **Gate iOS filtrée** : `./gradlew :shared:iosSimulatorArm64Test --tests "org.plantaludum.mobileapp.features.search.*"` exécute les deux classes EXP-02A (24 tests) sans rejouer toute la suite native.
 - **Port de l'hôte** : avant de soupçonner le code, vérifier le conflit de port loopback (cf. procédure EXP-01 dans `specs/001-parcourir-quiz-disponibles/quickstart.md` — le flavor `dev` vise `:8081`).
 - **Accents** : « espece » ne trouve pas « espèce » (sémantique inchangée du filtre) — limitation documentée, état vide, pas une erreur.
 - **Jokers** : `%` et `_` saisis dans la barre sont littéraux (après la tranche API) ; avant la déployer, ils reviendraient en résultats élargis — déployer la tranche API avec ou avant la validation mobile.
