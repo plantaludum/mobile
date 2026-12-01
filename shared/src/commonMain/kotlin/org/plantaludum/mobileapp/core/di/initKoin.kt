@@ -7,10 +7,11 @@ import org.plantaludum.mobileapp.core.database.di.databaseModule
 import org.plantaludum.mobileapp.features.`debug-profile`.di.debugProfileModule
 import org.plantaludum.mobileapp.features.explore.di.exploreModule
 import org.plantaludum.mobileapp.features.onboarding.di.onboardingModule
+import org.plantaludum.mobileapp.features.search.di.searchModule
 
 fun initKoin(config: KoinAppDeclaration? = null) {
     startKoin {
         config?.invoke(this)
-        modules(sharedModule, platformModule, databaseModule, authModule, onboardingModule, exploreModule, debugProfileModule)
+        modules(sharedModule, platformModule, databaseModule, authModule, onboardingModule, exploreModule, searchModule, debugProfileModule)
     }
 }

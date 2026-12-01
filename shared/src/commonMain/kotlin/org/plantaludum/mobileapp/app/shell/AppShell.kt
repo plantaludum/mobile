@@ -13,15 +13,15 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import org.plantaludum.mobileapp.features.`debug-profile`.presentation.DebugProfileScreenRoot
 import org.plantaludum.mobileapp.features.explore.presentation.feed.FeedScreenRoot
+import org.plantaludum.mobileapp.features.search.presentation.search.SearchScreenRoot
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.feed_tab_ranking
-import plantaludum.shared.generated.resources.feed_tab_search
 import plantaludum.shared.generated.resources.feed_tab_species
 
 /**
  * App shell: owns the bottom navigation bar and a nested NavHost for the
  * top-level tabs. Reached signed in or anonymously (Welcome "Continue without
- * account"). Only Explore has real content today; the rest are placeholders
+ * account"). Explore and Search have real content; the rest are placeholders
  * until their features land.
  */
 @Composable
@@ -46,7 +46,9 @@ fun AppShell() {
                 )
             }
             composable<RankingRoute> { PlaceholderScreen(Res.string.feed_tab_ranking, innerPadding) }
-            composable<SearchRoute> { PlaceholderScreen(Res.string.feed_tab_search, innerPadding) }
+            composable<SearchRoute> {
+                SearchScreenRoot(contentPadding = innerPadding)
+            }
             composable<SpeciesRoute> { PlaceholderScreen(Res.string.feed_tab_species, innerPadding) }
             composable<ProfileRoute> { DebugProfileScreenRoot(contentPadding = innerPadding) }
         }
