@@ -107,7 +107,11 @@ private class FakeRemoteDataSource(
 ) : QuizRemoteDataSource {
     val requestedPages = mutableListOf<Int>()
 
-    override suspend fun searchQuizzes(page: Int, size: Int): Result<QuizPageDto, DataError.Remote> {
+    override suspend fun searchQuizzes(
+        page: Int,
+        size: Int,
+        name: String?,
+    ): Result<QuizPageDto, DataError.Remote> {
         requestedPages += page
         return pages[page] ?: Result.Error(DataError.Remote.NO_INTERNET)
     }

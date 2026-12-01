@@ -11,9 +11,14 @@ class PlantaludumQuizRemoteDataSource(
     private val apiClient: ApiClient,
 ) : QuizRemoteDataSource {
 
-    override suspend fun searchQuizzes(page: Int, size: Int): Result<QuizPageDto, DataError.Remote> =
+    override suspend fun searchQuizzes(
+        page: Int,
+        size: Int,
+        name: String?,
+    ): Result<QuizPageDto, DataError.Remote> =
         safeCall<QuizSearchPageDtoOut> {
             apiClient.quizzes.searchQuizzes(
+                name = name,
                 page = page,
                 size = size,
                 includeTaxon = true,

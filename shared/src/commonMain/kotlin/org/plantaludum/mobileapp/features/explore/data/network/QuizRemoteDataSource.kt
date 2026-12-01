@@ -19,5 +19,14 @@ data class QuizPageDto(
 )
 
 interface QuizRemoteDataSource {
-    suspend fun searchQuizzes(page: Int, size: Int): Result<QuizPageDto, DataError.Remote>
+    /**
+     * Loads one page of quizzes, optionally restricted to titles containing [name]
+     * (case-insensitive substring, EXP-02A Q1=B — the server applies the filter, the
+     * client never filters pages locally).
+     */
+    suspend fun searchQuizzes(
+        page: Int,
+        size: Int,
+        name: String? = null,
+    ): Result<QuizPageDto, DataError.Remote>
 }

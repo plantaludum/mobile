@@ -21,6 +21,20 @@ interface QuizRepository {
      */
     suspend fun getQuizzes(page: Int = 0, size: Int = DEFAULT_PAGE_SIZE): Result<QuizPage, DataError.Remote>
 
+    /**
+     * Searches the accessible catalogue by quiz title (EXP-02A, Q1=B: title only).
+     *
+     * Network only: the Explorer feed cache is never read or written (FR-014), so an offline
+     * search fails with [DataError.Remote] instead of presenting cached feed quizzes as
+     * results. Taxon metadata (card reference data) is still resolved read-only so result
+     * cards render like the Explorer ones.
+     */
+    suspend fun searchQuizzes(
+        name: String,
+        page: Int = 0,
+        size: Int = DEFAULT_PAGE_SIZE,
+    ): Result<QuizPage, DataError.Remote>
+
     companion object {
         const val DEFAULT_PAGE_SIZE = 20
     }

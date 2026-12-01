@@ -65,6 +65,40 @@ class DefaultQuizRepository(
     }
 
     /**
+     * EXP-02A (Q1=B, Q5=A): title search, network only.
+     *
+     * Unlike [getQuizzes] this path never calls [QuizLocalDataSource.replaceFeed] nor
+     * [QuizLocalDataSource.getCachedQuizzes]: search results must neither overwrite nor be
+     * served from the Explorer feed cache (FR-014). Taxon metadata is read from the cache
+     * (and refreshed from the payload in memory) so result cards keep the Explorer look;
+     * no taxon write happens here. A remote failure is returned as-is — no cache fallback.
+     */
+    override suspend fun searchQuizzes(
+        name: String,
+        page: Int,
+        size: Int,
+    ): Result<QuizPage, DataError.Remote> =
+        when (val remote = quizRemoteDataSource.searchQuizzes(page, size, name)) {
+            is Result.Success -> {
+                val taxons = resolveTaxons(
+                    remote.data.items.flatMap { it.species },
+                    timeProvider.nowMillis(),
+                )
+                Result.Success(
+                    QuizPage(
+                        quizzes = remote.data.items.map { it.toQuiz(taxons) },
+                        page = remote.data.page,
+                        totalPages = remote.data.totalPages,
+                        isFromCache = false,
+                    )
+                )
+            }
+
+            // Network only (Q5=A): the Explorer cache is not a search result source.
+            is Result.Error -> remote
+        }
+
+    /**
      * Merges the taxon metadata carried by the page with the local cache (NQ2=A):
      * - fresh cache entry → served as-is (no redundant fetch, SC-006), TTL not reset;
      * - missing/stale entry → refreshed from the payload (and re-cached by the caller);

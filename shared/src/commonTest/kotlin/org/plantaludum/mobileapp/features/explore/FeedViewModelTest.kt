@@ -59,6 +59,12 @@ class FeedViewModelTest {
             gate?.await()
             return pages[page] ?: Result.Error(DataError.Remote.NO_INTERNET)
         }
+
+        override suspend fun searchQuizzes(
+            name: String,
+            page: Int,
+            size: Int,
+        ): Result<QuizPage, DataError.Remote> = Result.Error(DataError.Remote.UNKNOWN)
     }
 
     private fun quiz(id: String) = Quiz(
