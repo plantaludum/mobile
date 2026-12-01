@@ -32,9 +32,16 @@ EXP-02A n'ajoute **aucune entité Room** et **aucune migration de base locale** 
 ### `SearchError`
 Enum miroir de `FeedError` : `NO_INTERNET`, `TIMEOUT`, `SERVER`, `UNKNOWN` (mapping depuis `DataError.Remote`).
 
-## Entités de domaine (extension, pas de nouveau type)
+## Entités de domaine (feed d'un côté, recherche de l'autre — correctifs post-revue)
 
-### `QuizRepository` (+ 1 méthode)
+### `QuizRepository` (feed — **redevient feed-only**)
+```kotlin
+suspend fun getQuizzes(page: Int = 0, size: Int = DEFAULT_PAGE_SIZE): Result<QuizPage, DataError.Remote>
+```
+- La méthode `searchQuizzes` **disparaît** de cette interface (correctif post-revue item 3) : le feed ne porte plus de chemin de recherche.
+- `getQuizzes` bascule son appel remote vers l'endpoint **feed dédié** (item 2) ; la logique de cache (accumulation page 0+, TTL, repli hors ligne) est inchangée.
+
+### `SearchQuizRepository` (nouveau, `features/search/domain`)
 ```kotlin
 suspend fun searchQuizzes(
     name: String,
@@ -43,14 +50,23 @@ suspend fun searchQuizzes(
 ): Result<QuizPage, DataError.Remote>
 ```
 - Réseau uniquement ; **aucune** lecture/écriture du cache du feed (contrairement à `getQuizzes`, qui remplace le cache en page 0 et sert le cache en repli).
-- Le cache **taxon** reste lisible via la résolution existante (`resolveTaxons`) pour les métadonnées des cartes ; aucune écriture n'y est faite par la recherche (`replaceFeed` n'est jamais appelé).
-- Échec réseau → `Result.Error` (pas de repli cache).
+- Les métadonnées taxon des cartes passent par le **résolveur partagé** (`TaxonMetadataResolver`, extrait de l'ancien `resolveTaxons` : cache taxon en lecture + payload, règle TTL/stale unique pour les deux repositories).
+- Échec réseau → `Result.Error` (pas de repli cache). Implémentation : `DefaultSearchQuizRepository` (`features/search/data/repository`).
 
-### `QuizRemoteDataSource` / `PlantaludumQuizRemoteDataSource`
+### `QuizRemoteDataSource` / `PlantaludumQuizRemoteDataSource` (feed — feed-only)
 ```kotlin
-suspend fun searchQuizzes(page: Int, size: Int, name: String? = null): Result<QuizPageDto, DataError.Remote>
+suspend fun getFeed(page: Int, size: Int): Result<QuizPageDto, DataError.Remote>
 ```
-- Passe `name` au SDK `QuizzesApi.searchQuizzes(name = …, page, size, includeTaxon = true, includeTaxonPreview = true)` — le paramètre existe déjà dans le SDK 0.2.0.
+- Appelle `apiClient.feed.getFeed(page, size, includeTaxon = true, includeTaxonPreview = true)` (SDK 0.2.0) et mappe `FeedPageDtoOut` → `QuizPageDto` : `items = envelope.items.mapNotNull { it.quiz }` (le feed v1 n'émet que des items `QUIZ` ; un éventuel item non-quiz est ignoré, comportement documenté), `totalElements`/`totalPages` relayés tels quels.
+
+### `SearchQuizRemoteDataSource` (nouveau, `features/search/data/network`)
+```kotlin
+suspend fun searchQuizzes(page: Int, size: Int, name: String?): Result<QuizPageDto, DataError.Remote>
+```
+- Appelle `apiClient.quizzes.searchQuizzes(name = …, page, size, includeTaxon = true, includeTaxonPreview = true)` — le paramètre existe déjà dans le SDK 0.2.0.
+
+### `TaxonMetadataResolver` (nouveau, partagé)
+- Extrait de l'ancien `resolveTaxons` de `DefaultQuizRepository` : entrée cache taxon + payload de la page, sortie métadonnées fusionnées (entrée fraîche servie telle quelle, entrée périmée remplacée par le payload, sinon servie stale). Une seule définition de la règle, utilisée par le feed **et** la recherche.
 
 ## Entités API (aucun changement de contrat)
 
@@ -59,24 +75,35 @@ suspend fun searchQuizzes(page: Int, size: Int, name: String? = null): Result<Qu
 |---|---|---|
 | name | TEXT | filtré par `name` (sous-chaîne, casse ignorée) ; index trigram côté serveur (tranche API) |
 
-### Tranche `api` (optimisation, **sans contrat**)
+### Tranche `api` (optimisation, **sans contrat** — état implémenté + correctifs T100+)
 | Objet | Nature | Notes |
 |---|---|---|
-| `pg_trgm` | extension PostgreSQL (changeSet `quiz-3`) | `CREATE EXTENSION IF NOT EXISTS` ; rollback documenté |
-| `idx_quiz_name_trgm` | index GIN sur `lower(name) gin_trgm_ops` (changeSet `quiz-4`) | expression alignée au prédicat émis (`LOWER(name) LIKE LOWER(?)`) — **vérifiée** à l'implémentation ; rollback `DROP INDEX` avant l'extension |
-| Échappement `LIKE` | code adapter uniquement | `\` → `\\`, `%` → `\%`, `_` → `\_` ; sémantique sous-chaîne inchangée |
+| `pg_trgm` | extension PostgreSQL (changeSet `quiz-3`, **exécuté en dev**) | `CREATE EXTENSION IF NOT EXISTS` ; rollback documenté |
+| `idx_quiz_name_trgm` | index GIN sur `upper(name) gin_trgm_ops` (changeSet `quiz-4`, **exécuté en dev**) | prédicat tracé : `UPPER("quiz"."name") LIKE UPPER(?)` (pas `LOWER` comme supposé au plan initial) ; rollback `DROP INDEX` avant l'extension |
+| Échappement `LIKE` | code adapter (**implémenté**) | `\` → `\\`, `%` → `\%`, `_` → `\_` ; sémantique sous-chaîne inchangée |
+| `unaccent` | extension PostgreSQL (changeSet **`quiz-5`**, correctif post-revue) | `CREATE EXTENSION IF NOT EXISTS` ; extension de confiance ; même repli prod que `pg_trgm` |
+| `plantaludum_unaccent(text)` | fonction wrapper **IMMUTABLE** (changeSet **`quiz-6`**) | `unaccent` est STABLE (non indexable tel quel) → wrapper avec dictionnaire qualifié + `search_path` épinglé ; dictionnaire **gelé** après création de l'index |
+| Index réaligné | `idx_quiz_name_trgm` sur `plantaludum_unaccent(upper(name)) gin_trgm_ops` (changeSet **`quiz-7`**) | drop + recréation (le prédicat passe en pré-requête SQL brute) ; rollback qui **restaure `upper(name)`** ; jamais `CASCADE` |
+| Prédicat `name` | pré-requête SQL brute (correctif) | `WHERE plantaludum_unaccent(upper(name)) LIKE '%' || plantaludum_unaccent(upper(:pattern)) || '%'` avec `escapeLike` conservé ; terme désaccentué **du même côté que la colonne** |
 
-Aucune table, colonne ou ligne de données n'est créée/modifiée par EXP-02A ; l'OpenAPI (`sdk/specs/api-docs.json`) et le SDK 0.2.0 restent inchangés.
+Aucune table, colonne ou ligne de données n'est créée/modifiée par EXP-02A ; l'OpenAPI (`sdk/specs/api-docs.json`) et le SDK 0.2.0 restent inchangés. **`quiz-3`/`quiz-4` ne sont plus modifiables** (exécutés) : les correctifs passent par de nouveaux changeSets `quiz-5+`.
 
-## Modèle de flux (résumé)
+## Modèle de flux (résumé, après correctifs post-revue)
 
 ```text
-Barre de recherche ──(debounce 300 ms, ≥ 2 car.)──▶ SearchViewModel
-   │ annule le job précédent au changement de terme
-   ▼
-QuizRepository.searchQuizzes(name, page, size) ──▶ SDK 0.2.0 (paramètre `name` existant, aucune republication)
-   │ réseau uniquement ; cache feed jamais touché ; cache taxon lu pour les cartes
-   ▼
-QuizPage(quizzes, page, totalPages) ──▶ SearchState ──▶ LazyColumn + QuizCard (EXP-01)
-   │ fin de liste (endReached) : arrêt propre ; erreur de page : pied « Réessayer »
+── Feed (Explorer) ──────────────────────────────────────────────
+FeedViewModel ──▶ QuizRepository.getQuizzes(page, size)
+   └─▶ QuizRemoteDataSource.getFeed(page, size) ──▶ SDK 0.2.0 : FeedApi.getFeed (GET /api/v1/feed)
+         │ cache Room : accumulation page 0+, TTL 30 j, repli hors ligne (EXP-01 inchangé)
+         ▼
+      QuizPage ──▶ FeedState ──▶ LazyColumn + QuizCard
+
+── Recherche (module search) ───────────────────────────────────
+SearchViewModel ──(debounce 300 ms, ≥ 2 car., requestToken)──▶
+   └─▶ SearchQuizRepository.searchQuizzes(name, page, size)
+         └─▶ SearchQuizRemoteDataSource ──▶ SDK 0.2.0 : QuizzesApi.searchQuizzes(name=…) (GET /api/v1/quizzes/search)
+               │ réseau uniquement ; cache feed jamais touché ; métadonnées taxon via TaxonMetadataResolver (partagé)
+               ▼
+            QuizPage ──▶ SearchState ──▶ LazyColumn + QuizCard (réutilisé)
+               │ fin de liste (endReached) : arrêt propre ; erreur de page : pied « Réessayer »
 ```

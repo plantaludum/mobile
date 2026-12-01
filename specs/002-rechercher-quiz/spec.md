@@ -1,12 +1,12 @@
 # Feature Specification: EXP-02A — Rechercher un quiz
 
-**Feature Branch**: `feat/exp-02a-rechercher-quiz` (branche non créée — draft)
+**Feature Branch**: `feat/exp-02a-rechercher-quiz` (existante, push **sans merge**)
 
 **Produit (ID stable)**: `EXP-02A` (réutilisé dans les dépôts `api`/`mobile`, Notion et claude-mem)
 
 **Created**: 2026-12-01
 
-**Status**: Draft — **clarify résolu (Q1=B, Q2–Q6=A, + note serveur pg_trgm)** ; plan et tâches écrits, `implement` non lancé (attente validation lead).
+**Status**: **Implémentée** sur `feat/exp-02a-rechercher-quiz` (2026-12-01 ; shared 68 tests verts, iOS filtré 24 verts, `assembleDebug` OK ; Explorer inchangé) ; **correctifs post-revue utilisateur en plan d'exécution** (T100+ : accents via `unaccent` côté api, endpoint feed pour Explorer, data source dédié au module search, hygiène des commentaires). Clarify résolu (**Q1=B, Q2–Q6=A** + note serveur `pg_trgm`).
 
 **Input**: User description: « EXP-02A — Rechercher un quiz : depuis l'onglet Rechercher, un visiteur ou un utilisateur connecté saisit un terme et retrouve les quiz accessibles dont le titre correspond ; gérer le terme vide, l'absence de résultat, l'erreur, l'annulation des requêtes et la pagination, avec le tri par défaut cohérent avec EXP-01/EXP-03. La recherche porte sur tout le catalogue accessible, pas seulement sur les pages déjà chargées. Référence design : Figma `0:1`, écran Research `522:8880` (récent) ; `469:4552` est l'ancienne version, non normative. Exclure les filtres/tri (EXP-03), la recherche d'espèce (EXP-02B), la recherche de personnes, le détail (EXP-04) et les favoris (EXP-05). »
 
@@ -43,6 +43,7 @@ Un visiteur ou un utilisateur connecté ouvre l'onglet Rechercher et saisit un m
 4. **Given** un visiteur non connecté, **When** il recherche un terme, **Then** seuls les quiz de visibilité GLOBAL peuvent apparaître, jamais un quiz privé, « amis » ou par lien direct d'un autre utilisateur.
 5. **Given** un utilisateur connecté, **When** il recherche un terme, **Then** les résultats respectent exactement les mêmes permissions que la liste Explorer d'EXP-01 (GLOBAL + ses quiz + quiz « amis » de ses amis acceptés).
 6. **Given** deux quiz accessibles dont le titre contient le terme, **When** les résultats arrivent, **Then** ils sont triés du plus récent au plus ancien (date de création décroissante), comme Explorer.
+7. **Given** (correctif post-revue) un quiz titré « Espèces du jardin » et l'api `unaccent` déployée, **When** l'utilisateur saisit « espece » sans accent, **Then** le quiz apparaît (correspondance insensible aux accents, FR-008).
 
 ---
 
@@ -106,7 +107,7 @@ L'utilisateur peut revenir à Explorer après une recherche et retrouver la list
 - **Terme d'un seul caractère** : pas de requête ; une indication demande au moins deux caractères.
 - **Terme très long** : borné côté client (100 caractères), aucun comportement imprévisible.
 - **Casse** : « Flore » et « flore » donnent les mêmes résultats (sémantique du filtre `name`).
-- **Accents** : la casse est ignorée mais **les accents ne sont pas normalisés** (sémantique inchangée du filtre) : « espèce » saisie « espece » ne trouve pas le titre accentué — limitation documentée, reprise avec la recherche de plante (EXP-02B) si décision produit.
+- **Accents** : la casse est ignorée ; **après le correctif api `unaccent` déployé, les accents sont ignorés aussi** — « espece » trouve « espèce » et « pres » trouve « prés » (comportement attendu, FR-008). Tant que la tranche api n'est pas déployée, la saisie sans accent ne trouve pas le titre accentué (état vide explicite, pas d'erreur).
 - **Caractères spéciaux** (`%`, `_`, `\`) : traités comme du texte littéral côté serveur (échappement `LIKE`, tranche API) ; jamais comme des jokers.
 - **Terme correspondant seulement à un nom d'espèce** : aucun résultat ; comportement attendu (Q1=B), pas un bug ; EXP-02B porte la recherche de plante.
 - **Frappe très rapide** : une seule requête utile par pause, pas une requête par caractère.
@@ -129,7 +130,7 @@ L'utilisateur peut revenir à Explorer après une recherche et retrouver la list
 - **FR-005**: Un terme de moins de **deux caractères significatifs** (après suppression des espaces de bord) NE DOIT PAS déclencher de requête ; une indication invite à saisir davantage.
 - **FR-006**: La recherche DOIT porter sur **tout le catalogue accessible** côté serveur, pas seulement sur les pages ou le cache déjà chargés côté mobile.
 - **FR-007**: La recherche DOIT correspondre au **titre du quiz uniquement** (Q1=B), via le paramètre `name` existant de `GET /api/v1/quizzes/search` (sous-chaîne insensible à la casse) ; elle NE DOIT PAS chercher dans les noms d'espèces.
-- **FR-008**: La correspondance DOIT être insensible à la casse ; les accents ne sont PAS normalisés (sémantique inchangée) — limitation documentée.
+- **FR-008**: La correspondance DOIT être insensible à la casse **et, après le correctif post-revue, insensible aux accents** (« espece » DOIT trouver « espèce ») — **comportement attendu**, plus une limitation ; il requiert le déploiement de la tranche api `unaccent` (`api/specs/EXP-02A-rechercher-quiz/`, T100+).
 - **FR-009**: Les résultats DOIVENT être triés par défaut du plus récent au plus ancien (date de création décroissante) avec un critère secondaire stable, comme Explorer (EXP-01) ; aucun contrôle de tri n'est exposé.
 - **FR-010**: Les résultats DOIVENT être paginés (taille par défaut 20) et chargés en défilement infini, avec arrêt propre en fin de liste et déduplication.
 - **FR-011**: Chaque résultat DOIT réutiliser la carte quiz d'EXP-01 (nom, nombre de plantes, image de couverture avec attribution, nom scientifique et vernaculaire avec repli) et NE DOIT PAS introduire de navigation vers le détail (EXP-04), ni de favori/partage (EXP-05).
@@ -139,6 +140,11 @@ L'utilisateur peut revenir à Explorer après une recherche et retrouver la list
 - **FR-015**: Toute chaîne utilisateur DOIT être définie dans `composeResources` et synchronisée entre `values`, `values-en` et `values-fr` ; la barre de recherche et les états DOIVENT porter des libellés d'accessibilité.
 - **FR-016**: EXP-02A NE DOIT PAS inclure de filtres, de tri contrôlable, de recherche d'espèce, de recherche de personnes, de suggestions ou d'historique de recherche ; l'icône de filtre de la maquette reste visible mais inerte (EXP-03).
 - **FR-017**: EXP-02A est **mobile-only côté contrat** : le mobile consomme le paramètre `name` déjà exposé par le SDK **0.2.0** ; AUCUN changement d'OpenAPI, AUCUNE régénération/publication SDK. La tranche `api` (pg_trgm + index + échappement des jokers, `api/specs/EXP-02A-rechercher-quiz/`) est une optimisation serveur **sans changement de contrat** ; le mobile n'en dépend pas fonctionnellement.
+
+**Correctifs post-revue (2026-12-01) — chemin de données Explorer et module search**
+
+- **FR-018**: La liste Explorer DOIT être chargée via l'endpoint feed **dédié** `GET /api/v1/feed` (exposé par le SDK 0.2.0 : `FeedApi.getFeed(page, size, includeTaxon, includeTaxonPreview)`, enveloppe `FeedPageDtoOut`), **plus** via la recherche sans filtre ; le tri serveur (`CREATED_AT DESC`), le cache Room (accumulation + TTL + repli hors ligne) et les états d'écran restent ceux d'EXP-01, sans régression des tests Explorer.
+- **FR-019**: Le chemin de données de la recherche DOIT vivre dans le **module search** : data source dédié (ex. `SearchQuizRemoteDataSource`, appelant `apiClient.quizzes.searchQuizzes(name = …)` via le SDK 0.2.0) et repository de recherche dédié (ex. `SearchQuizRepository`/`DefaultSearchQuizRepository`, réseau uniquement) ; le data source du module feed DOIT redevenir **feed-only** (plus de paramètre `name`, plus de méthode de recherche sur le repository du feed). Les résultats de recherche ne lisent ni n'écrivent le cache de la liste Explorer (FR-014 inchangé) ; le cache taxon reste lisible pour les métadonnées des cartes via un résolveur **partagé** avec le feed.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -158,6 +164,7 @@ L'utilisateur peut revenir à Explorer après une recherche et retrouver la list
 - **SC-005**: Une recherche (y compris sans résultat ou en erreur) ne modifie jamais la liste Explorer ni son cache ; le retour à Explorer est cohérent avec EXP-01.
 - **SC-006**: Aucun état (initial, saisie insuffisante, chargement, vide, erreur, page suivante en erreur) ne se présente comme une page blanche ou un écran figé.
 - **SC-007**: 100 % des chaînes visibles existent en `values`, `values-en` et `values-fr`, et les contrôles interactifs ont un libellé d'accessibilité.
+- **SC-008** (correctif post-revue, après déploiement api `unaccent`) : « espece » sans accent retrouve le quiz titré « Espèces… » dans 100 % des cas de validation (quickstart V12).
 
 ## Assumptions
 
@@ -169,11 +176,12 @@ L'utilisateur peut revenir à Explorer après une recherche et retrouver la list
 - **Q5=A (hors ligne)** : la recherche est réseau uniquement ; le cache Room d'EXP-01 (quiz + métadonnées taxon) reste dédié à Explorer et aux cartes, pas aux résultats de recherche. Pas de cache de recherche dans EXP-02A.
 - **Q6=A (frontière EXP-03)** : texte seul, tri `CREATED_AT DESC` fixe ; l'icône de filtre de la maquette reste visible mais inerte.
 - **Note utilisateur (pg_trgm)** : le support serveur du filtrage `name` est optimisé en parallèle (extension `pg_trgm`, index GIN trigram sur le titre, échappement des jokers `%`/`_`), **sémantique inchangée**, sans changement de contrat — tranche `api` indépendante (`api/specs/EXP-02A-rechercher-quiz/`). Le mobile ne dépend pas de cette tranche pour fonctionner.
-- **Accents non normalisés** : le filtre `name` reste « sous-chaîne, casse ignorée » ; aucune normalisation d'accents n'est ajoutée (Q1=B : la sémantique ne change pas). Limitation documentée côté utilisateur (état vide, pas d'erreur).
+- **Accents non normalisés** : ~~limitation~~ **devenu un comportement attendu** par le correctif post-revue (« Utiliser unaccent dans la recherche », FR-008) : « espece » trouvera « espèce » une fois la tranche api `unaccent` déployée ; aucune normalisation n'est faite côté mobile (le serveur désaccentue colonne et terme dans le même SQL).
 - **Placeholder existant trompeur** : la chaîne `feed_search_placeholder` (« Rechercher un quiz, une plante… ») promet une recherche de plante que Q1=B ne livre pas ; le plan la remplace par un placeholder limité au quiz (EXP-02B la révisera).
 - **Carte réutilisée** : la carte quiz d'EXP-01 est réutilisée pour la cohérence visuelle ; son tap reste sans effet jusqu'à EXP-04 et aucun favori n'est ajouté.
 - **Pas de temps réel** : les résultats reflètent l'état du catalogue au moment de la requête ; pas de mise à jour poussée.
 - **Quiz `SYSTEM_GENERATED`** : non listables dans le contrat actuel ; ne pas les attendre côté mobile.
+- **Correctifs post-revue (2026-12-01) — chemin de données** : l'Explorer passe à l'endpoint **feed dédié** (`GET /api/v1/feed`, FR-018) et la recherche obtient son **propre data source et repository dans le module search** (FR-019) ; le data source du feed redevient feed-only. Décisions de plan **contestables à la relecture** : le repository de recherche déménage dans `features/search` (alternative rejetée : garder la méthode sur le repository du feed avec le data source search injecté — dépendance croisée feed→search) ; la résolution des métadonnées taxon est extraite en **résolveur partagé** (une seule règle TTL/stale, utilisée par les deux repositories) ; l'enveloppe `QuizPageDto` existante est réutilisée pour les deux endpoints (une seule définition du miroir SDK). Le feed v1 du serveur n'émet que des items `QUIZ` : les items non-quiz éventuels sont ignorés au mapping (comportement documenté, `totalElements` relayé tel quel).
 
 ## Clarifications
 
@@ -188,9 +196,18 @@ L'utilisateur peut revenir à Explorer après une recherche et retrouver la list
 
 **Note technique associée (utilisateur)** : « Utiliser Postgres FTS… Utilise pg_trgm. Utilise un index optimisé. » — retenue comme **tranche `api` d'optimisation sans changement de contrat** : `pg_trgm` + index GIN trigram sur la colonne de titre + échappement des jokers, sémantique de filtrage inchangée (pas de `tsvector`). Interprétation explicite dans `api/specs/EXP-02A-rechercher-quiz/plan.md` (§Prérequis API) pour relecture.
 
+### Session 2026-12-01 (post-revue d'implémentation) — quatre correctifs ordonnés par l'utilisateur
+
+L'utilisateur a revu l'implémentation (refus de merge temporaire) et a demandé :
+
+1. **API — « Utiliser unaccent dans la recherche »** : le filtre `name` devient insensible aux accents (« espece » doit trouver « espèce »). Encodé en **FR-008** (comportement attendu) + miroir api **FR-012..FR-018** (extension `unaccent` + wrapper IMMUTABLE + index/prédicat réalignés, changeSets additifs `quiz-5+`, contrat HTTP inchangé). Tâches **T100–T107 [api]**.
+2. **Mobile — « Utiliser le /api/v1/feed au lieu de /api/v1/quizzes/search dans la page explorer »** : vérifié, l'Explorer appelle aujourd'hui `searchQuizzes` sans filtre (héritage EXP-01) ; l'endpoint feed dédié existe déjà dans le SDK 0.2.0 (`FeedApi.getFeed`). Encodé en **FR-018** ; tri serveur, cache Room/TTL/offline et tests Explorer inchangés (fakes adaptés, assertions intactes). Tâches **T120+ [mobile]**.
+3. **Mobile — « Créer un data source dédié à la recherche de quiz dans le module search »** : data source + repository de recherche déménagent dans `features/search` ; le data source du feed redevient feed-only. Encodé en **FR-019** (décision de plan contestable : repository déplacé plutôt que gardé sur le repository du feed). Tâches **T120+ [mobile]**.
+4. **Mobile — « Supprime dans les commentaires toutes les références au spec et aux questions »** : hygiène de commentaires dans les fichiers de **code** mobile (sources + tests) ; les dossiers `specs/` ne sont pas touchés (c'est leur place) ; périmètre mobile uniquement. Décision de plan contestable : le balayage couvre **toutes** les références méta (`EXP-0x`, `Q…=A`, `NQ`, `FR-`, `SC-`, `US`) dans le code mobile, y compris celles héritées d'EXP-01 dans des fichiers non touchés par la branche (`QuizCard`, `FeedScreen`, `DatabaseMigrations`…) — le contenu technique est conservé. Tâche dédiée.
+
 ## Out of Scope
 
-- Recherche d'espèce et segment Espèces (EXP-02B) ; normalisation d'accents.
+- Recherche d'espèce et segment Espèces (EXP-02B).
 - Filtres, tri contrôlable, combinaison recherche + filtres (EXP-03).
 - Détail d'un quiz au tap (EXP-04) ; favoris et partage (EXP-05).
 - Recherche de personnes / profils publics (hors MVP).
@@ -198,7 +215,7 @@ L'utilisateur peut revenir à Explorer après une recherche et retrouver la list
 - Mode hors ligne complet et cache dédié aux résultats de recherche.
 - Changement de contrat API/OpenAPI/SDK (rejeté par Q1=B) : ni nouveau paramètre `query`, ni recherche multi-champs, ni republication SDK.
 - Classement, gamification, quiz `SYSTEM_GENERATED` listables.
-- Toute implémentation jusqu'à validation du lead (`implement` non lancé).
+- Toucher aux fichiers des dossiers `specs/` pour l'hygiène des commentaires (leurs références méta y restent volontairement).
 
 ## Traceability
 
@@ -209,3 +226,5 @@ L'utilisateur peut revenir à Explorer après une recherche et retrouver la list
 - Design : Figma `0:1`, Research `522:8880` (normatif après validation du doublon) ; `469:4552` ancienne version, non normative.
 - Code lu (lecture seule) : `features/explore/...` (carte, ViewModel, repository, Room), `app/shell/AppShell.kt` (`SearchRoute` placeholder), `api/quiz/.../QuizController.kt` (filtre `name`), `api/sdk` (`searchQuizzes(name=…)`).
 - Constitution mobile : `.specify/memory/constitution.md` (chaîne Spec Kit, flow-back, i18n, états, Figma, gates).
+- Correctifs post-revue (2026-12-01) : `~/.claude-mem/deliverables/plantaludum/exp02a-fix-plan.md` (état vérifié par item, plans, tâches T100+, risques, décisions contestables).
+- Flow-back EXP-01 : le passage de l'Explorer à `GET /api/v1/feed` (FR-018) est consigné dans `specs/001-parcourir-quiz-disponibles/plan.md` (section flow-back, addition datée).

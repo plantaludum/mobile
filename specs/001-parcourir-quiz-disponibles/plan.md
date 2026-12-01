@@ -132,3 +132,13 @@ shared/src/commonTest/.../features/explore/    # FeedViewModel pagination, cache
 - **NQ1=A** repli vernaculaire = **nom scientifique**.
 - **NQ2=A** TTL **30 jours**, serve stale, rafraîchissement à l'usage, purge au logout.
 - **NQ3=C** cache de **toutes les métadonnées taxon** + **borne LRU configurable**.
+
+---
+
+## Flow-back correctif EXP-02A (2026-12-01)
+
+Décision utilisateur post-revue EXP-02A : la page Explorer ne consomme plus `GET /api/v1/quizzes/search` (sans filtre, héritage de l'implémentation EXP-01) mais l'**endpoint feed dédié** `GET /api/v1/feed` — via `FeedApi.getFeed` du SDK 0.2.0, enveloppe `FeedPageDtoOut`, tri serveur `CREATED_AT DESC` inchangé.
+
+- **Périmètre du changement** : `QuizRemoteDataSource`/`PlantaludumQuizRemoteDataSource` (feed-only, méthode `getFeed`) ; `DefaultQuizRepository.getQuizzes` change uniquement l'appel remote — le cache Room (accumulation page 0+, TTL 30 j, repli hors ligne), les états d'écran et les tests Explorer restent ceux de cette spec (fakes adaptés à la nouvelle signature, **aucune assertion modifiée**).
+- **Raison** : l'endpoint feed est le contrat dédié à la liste de découverte (« read-through sur `searchQuizzes(CREATED_AT DESC)` », cf. §Prérequis API de ce plan) ; la recherche textuelle, elle, reste sur `GET /api/v1/quizzes/search?name=…` avec son propre data source dans le module search (correctifs post-revue items 2–3 de `specs/002-rechercher-quiz/`).
+- **Aucun changement de contrat** : les deux endpoints existaient déjà dans l'OpenAPI et le SDK 0.2.0 livrés par EXP-01 ; cette note documente le choix d'endpoint côté mobile, pas une révision du contrat.

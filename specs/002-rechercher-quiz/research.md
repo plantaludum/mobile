@@ -50,3 +50,16 @@
 - La barre du bas de la maquette ancienne (`469:4552`) diffère de l'app actuelle (5 onglets Explorer/Classement/Rechercher/Espèces/Profil) : **l'app fait foi** pour la structure existante.
 - Material3 en version alpha (`1.11.0-alpha07`) : la disponibilité exacte du composant `SearchBar` est à vérifier à l'implémentation ; repli documenté = `OutlinedTextField` + icônes (équivalent visuel), sans changer la spec.
 - L'index trigram est une optimisation **serveur** : à petit volume le planner peut préférer le parcours séquentiel — comportement normal, pas un échec (vérifié dans la tranche API).
+
+---
+
+## Addendum — correctifs post-revue (2026-12-01)
+
+La revue d'implémentation par l'utilisateur a ordonné quatre correctifs (détail : `plan.md` §« Correctifs post-revue », `tasks.md` Phase 11, livrable `exp02a-fix-plan.md`) :
+
+1. **R1 amendé (accents)** : la conséquence « accents non normalisés (`espèce` ≠ `espece`) » est **supersédée** — l'utilisateur a demandé « Utiliser unaccent dans la recherche » : le filtre devient insensible aux accents (comportement attendu, tranche api `quiz-5..7`, T100+). Le reste de R1 (titre seul via `name`, rejet du filtrage client) est inchangé.
+2. **Nouveau (endpoint Explorer)** : l'Explorer consomme `GET /api/v1/feed` (l'endpoint déjà exposé par le SDK 0.2.0) au lieu de `/api/v1/quizzes/search` sans filtre — FR-018.
+3. **Nouveau (module search)** : data source + repository de recherche dédiés dans `features/search` ; le data source du feed redevient feed-only — FR-019.
+4. **Nouveau (hygiène)** : retrait des références méta (specs/questions) des commentaires de code mobile ; contenu technique conservé.
+
+R2 reste valable (`pg_trgm`, pas `tsvector`) ; son implémentation a tranché l'alignement : prédicat **`UPPER`** (pas `LOWER` comme supposé ici en phase 0), index `upper(name)` — puis `plantaludum_unaccent(upper(name))` après le correctif accents.

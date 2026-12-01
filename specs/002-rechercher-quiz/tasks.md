@@ -47,7 +47,7 @@
 **Goal** : le filtrage par titre est indexé ; migrations idempotentes et réversibles ; jamais au boot.
 
 - [ ] T020 [US-api2] [api] Ajouter le changeSet `quiz-3-pg-trgm-extension` dans `api/quiz/src/main/resources/db/changelog/quiz/db.changelog-quiz.yaml` : `sql: CREATE EXTENSION IF NOT EXISTS pg_trgm;` — rollback `DROP EXTENSION IF EXISTS pg_trgm;` (idempotent ; exécuté par `mvn -N liquibase:update`, jamais au boot).
-- [ ] T021 [US-api2] [api] Ajouter le changeSet `quiz-4-quiz-name-trgm-index` (postérieur) : `CREATE INDEX idx_quiz_name_trgm ON quiz USING gin (lower(name) gin_trgm_ops);` — rollback `DROP INDEX idx_quiz_name_trgm;`. L'ordre des changeSets garantit que le rollback retire **l'index avant l'extension** (pas de `CASCADE`).
+- [ ] T021 [US-api2] [api] Ajouter le changeSet `quiz-4-quiz-name-trgm-index` (postérieur) : `CREATE INDEX idx_quiz_name_trgm ON quiz USING gin (lower(name) gin_trgm_ops);` — rollback `DROP INDEX idx_quiz_name_trgm;`. L'ordre des changeSets garantit que le rollback retire **l'index avant l'extension** (pas de `CASCADE`). *(Supposition initiale `lower` — corrigée par la trace T022 : l'index livré porte sur `upper(name)`, voir « Miroir api » plus bas ; le correctif T102 réaligne sur `plantaludum_unaccent(upper(name))`.)*
 - [ ] T022 [US-api2] [api] **Vérifier le SQL réellement rendu** par Spring Data pour le filtre `name` (`ignoreCase` → `LOWER(name) LIKE LOWER(?)`) au moyen d'une trace/log sur la base dev, et aligner l'expression d'index si le rendu diffère (exigence FR-004 API : alignement vérifié, pas supposé).
 - [ ] T023 [US-api2] [api] Test de présence dans `QuizPersistenceAdapterArrowContractTest` (le test applique déjà le changelog sur Testcontainers) : `pg_extension` contient `pg_trgm` et `pg_indexes` contient `idx_quiz_name_trgm` après migrations.
 - [ ] T024 [US-api2] [api] Gate : `mvn -pl quiz -am test` ; commit `feat(quiz): install pg_trgm and add a trigram index on quiz name`.
@@ -185,6 +185,8 @@
 3. `feat(search): search screen with debounced queries, segments and infinite scroll` — T050–T056, T060–T062, T070–T071, T090 (State/Action/ViewModel/Screen, i18n ×3, `SearchViewModelTest`).
 4. `feat(shell): wire the search tab to the search screen` — T053 (AppShell, `SearchModule`, `initKoin`).
 
+**Miroir api (correction de plan)** : la tâche T021 ci-dessus écrivait `lower(name)` sur la seule supposition du plan initial ; la trace du prepared statement (T022 côté api) a donné `UPPER("quiz"."name") LIKE UPPER(?)` — l'index livré porte sur `upper(name) gin_trgm_ops`. Détail et preuves : `api/specs/EXP-02A-rechercher-quiz/tasks.md` §Implémentation. Le correctif post-revue (T102) réaligne l'index et le prédicat sur `plantaludum_unaccent(upper(name))`.
+
 **Gates réelles (sorties Gradle de cette session)** :
 
 | Gate | Résultat |
@@ -208,3 +210,47 @@
 - **T092 (V1–V11)** : non exécuté dans cette session — exige un appareil/émulateur et l'API locale migrée/seedée. Scénarios prêts dans `quickstart.md` (voir aussi le rapport au lead).
 - **Tranche `api`** (T010–T033) : hors périmètre de cette session mobile ; l'échappement `%`/`_` et l'index trigram sont livrés côté `api`. Tant que la tranche API n'est pas déployée, `%`/`_` restent des jokers côté serveur (comportement inchangé, pas bloquant pour le mobile).
 - **`/speckit.analyze` CLI** : non relancé ; revue manuelle spec ↔ plan ↔ tasks sans divergence critique/élevée sur la tranche mobile.
+
+---
+
+## Phase 11: Correctifs post-revue utilisateur (T100+, à implémenter)
+
+**Contexte** : revue utilisateur du 2026-12-01, merge refusé temporairement ; quatre correctifs ordonnés. Détail des plans : `plan.md` §« Correctifs post-revue (détail d'exécution mobile) » et `api/specs/EXP-02A-rechercher-quiz/plan.md` §Design E ; état vérifié et risques : `~/.claude-mem/deliverables/plantaludum/exp02a-fix-plan.md`.
+
+### A. [api] Filtre `name` insensible aux accents (miroir de `api/specs/EXP-02A-rechercher-quiz/tasks.md`)
+
+- [ ] T100 [US-api4] [api] ChangeSet `quiz-5-unaccent-extension` (`CREATE EXTENSION IF NOT EXISTS unaccent`, rollback `DROP EXTENSION IF EXISTS`) — idempotent, `mvn -N liquibase:update`, jamais au boot.
+- [ ] T101 [US-api4] [api] ChangeSet `quiz-6-unaccent-dictionary-function` : wrapper **IMMUTABLE** `plantaludum_unaccent(text)` (dictionnaire qualifié `'public.unaccent'::regdictionary`, rollback `DROP FUNCTION`) + note « dictionnaire gelé » dans `docs/liquibase-notes.md`.
+- [ ] T102 [US-api4] [api] ChangeSet `quiz-7-quiz-name-trgm-unaccent-index` : drop `idx_quiz_name_trgm` puis recréation sur `plantaludum_unaccent(upper(name)) gin_trgm_ops` ; rollback qui restaure `upper(name) gin_trgm_ops`. **`quiz-3`/`quiz-4` non modifiés** (exécutés en dev).
+- [ ] T103 [US-api4] [api] `QuizPersistenceAdapter` : filtre `name` en **pré-requête SQL brute** (`plantaludum_unaccent(upper(name)) LIKE '%' || plantaludum_unaccent(upper(:pattern)) || '%'`, `escapeLike` conservé) + `where("id").in(...)` ; ensemble vide → page vide ; authz/tri/pagination inchangés.
+- [ ] T104 [US-api4] [api] Tests : « Espèces du jardin » ; `espece`/`ESPECES` → trouvé ; `pres` → « Flore des prés » ; jokers littéraux avec accents ; page vide sans correspondance ; test de migration mis à jour (extension `unaccent` + fonction + index réaligné) — assertions d'échappement inchangées.
+- [ ] T105 [US-api4] [api] `EXPLAIN` refait sur la nouvelle expression (base de mesure ~200k, supprimée après) ; décision plans génériques reconsignée.
+- [ ] T106 [US-api4] [api] Preuve de contrat intact : `git status --porcelain api/sdk/` vide ; tests web/use case verts sans modification d'assertions ; `mvn -N liquibase:update` + vérifs SQL sur dev.
+- [ ] T107 [US-api4] [api] Gate : `mvn -pl quiz -am test` puis **`mvn clean test`** (caches `kotlin-ic` : `clean` exigé si la gate paraît trop rapide) ; commit `feat(quiz): make the name filter accent-insensitive with unaccent`.
+
+### B. [mobile] Explorer sur l'endpoint feed dédié (item 2 de la revue)
+
+- [ ] T120 [US1-fix] [mobile] `shared/.../features/explore/data/network/QuizRemoteDataSource.kt` : interface **feed-only**, méthode `getFeed(page, size)` (le paramètre `name` disparaît de ce chemin) ; KDoc de `QuizPageDto` généralisé (« une page de quiz, en termes SDK »).
+- [ ] T121 [US1-fix] [mobile] `PlantaludumQuizRemoteDataSource` : appeler `apiClient.feed.getFeed(page, size, includeTaxon = true, includeTaxonPreview = true)` et mapper `FeedPageDtoOut` → `QuizPageDto` (`items = envelope.items.mapNotNull { it.quiz }` — feed v1 = items `QUIZ` seulement, un éventuel item non-quiz est ignoré, comportement documenté).
+- [ ] T122 [US1-fix] [mobile] `DefaultQuizRepository.getQuizzes` : basculer sur `getFeed(page, size)` — cache Room (accumulation page 0+), TTL, repli hors ligne et états **inchangés** (FR-014/EXP-01) ; supprimer `searchQuizzes` de l'implémentation et de l'interface `QuizRepository` (feed redevient feed-only).
+- [ ] T123 [US1-fix] [mobile] Extraction du **résolveur de métadonnées taxon** (`TaxonMetadataResolver`) à partir de `resolveTaxons` — une seule règle TTL/stale, partagée feed + recherche.
+- [ ] T124 [US1-fix] [mobile] Flow-back EXP-01 : consigner dans `specs/001-parcourir-quiz-disponibles/plan.md` (section flow-back, addition datée) le passage de l'Explorer à `GET /api/v1/feed` — fait dans ce plan de fix, à relire.
+
+### C. [mobile] Data source + repository dédiés dans le module search (item 3)
+
+- [ ] T125 [US1-fix] [mobile] Créer `shared/.../features/search/data/network/SearchQuizRemoteDataSource.kt` (+ interface) : `apiClient.quizzes.searchQuizzes(name = …, page, size, includeTaxon = true, includeTaxonPreview = true)` → `QuizPageDto` (réutilise le DTO miroir SDK, pas de duplication).
+- [ ] T126 [US1-fix] [mobile] Créer `features/search/domain/SearchQuizRepository.kt` + `features/search/data/repository/DefaultSearchQuizRepository.kt` : réseau uniquement, **aucun** `replaceFeed`/`getCachedQuizzes`, métadonnées taxon via le résolveur partagé (cache taxon en lecture).
+- [ ] T127 [US1-fix] [mobile] `SearchViewModel` : injecter `SearchQuizRepository` ; `SearchModule` : fournir data source + repository + ViewModel ; `exploreModule` reste feed-only.
+- [ ] T128 [US1-fix] [mobile] Tests adaptés **sans toucher aux assertions** : `SearchRepositoryNoCacheTest` → `DefaultSearchQuizRepository` + fake du data source search ; `QuizCacheTest.FakeRemoteDataSource` → `getFeed(page, size)` ; `FeedViewModelTest.FakeQuizRepository` → suppression de l'override `searchQuizzes` ; `SearchViewModelTest` → fake `SearchQuizRepository`. Les 20 tests Explorer restent verts.
+
+### D. [mobile] Hygiène des commentaires (item 4)
+
+- [ ] T129 [US1-fix] [mobile] Retirer des commentaires du **code mobile** (sources + tests, ~56 occurrences dans 25 fichiers — liste exacte dans le livrable de fix) toutes les références méta (`EXP-01`/`EXP-02A`/`Q…=A`/`NQ…`/`FR-…`/`SC-…`/`US…`), en **conservant le contenu technique** (pourquoi, comportement, limites) ; ne pas toucher aux dossiers `specs/` ; mobile uniquement. Décision de plan contestable : le balayage inclut les marqueurs hérités d'EXP-01 dans des fichiers non touchés par la branche — réduire au périmètre de la branche si le lead préfère.
+
+### E. Gates et validation des correctifs
+
+- [ ] T130 [mobile+api] Gates : `./gradlew :shared:testAndroidHostTest`, `:shared:iosSimulatorArm64Test`, `:androidApp:assembleDebug` ; côté api `mvn -pl quiz -am test` puis **`mvn clean test`**.
+- [ ] T131 [mobile] Validation `quickstart.md` V1–**V12** sur appareil/émulateur avec l'api locale migrée (extension `unaccent` + index réaligné) : notamment **V12** — « espece » (sans accent) DOIT retrouver le quiz « Les fleurs des prés »/« Espèces… » ; Explorer chargé via `/feed` (V1–V3 inchangés côté UI).
+- [ ] T132 [api+mobile] Flow-back : cocher les checklists des deux dépôts ; consigner le rendu SQL final, l'`EXPLAIN` refait et les éventuels replis ; relecture manuelle spec ↔ plan ↔ tasks (0 divergence critique/élevée attendue).
+
+**Checkpoint** : « espece » trouve « espèce » ; Explorer servi par `/api/v1/feed` avec cache/offline intacts ; la recherche vit dans son module (feed-only vs search-only) ; commentaires de code sans références méta ; gates vertes des deux côtés ; `sdk/` byte-identique.

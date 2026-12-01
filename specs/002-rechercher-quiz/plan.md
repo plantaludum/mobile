@@ -109,15 +109,15 @@ quiz/src/test/kotlin/org/plantaludum/base/quiz/adapter/out/persistence/QuizPersi
 1. **ChangeSet `quiz-3-pg-trgm-extension`** (`quiz/src/main/resources/db/changelog/quiz/db.changelog-quiz.yaml`) :
    `sql: CREATE EXTENSION IF NOT EXISTS pg_trgm;` — rollback `DROP EXTENSION IF EXISTS pg_trgm;`. Idempotent ; exécuté par la commande existante (`mvn -N liquibase:update`), jamais au boot ; les tests Testcontainers l'appliquent comme le reste du changelog (l'utilisateur du conteneur en a le droit).
 2. **ChangeSet `quiz-4-quiz-name-trgm-index`** (postérieur, fichier séparé si le style du changelog le demande) :
-   `CREATE INDEX idx_quiz_name_trgm ON quiz USING gin (lower(name) gin_trgm_ops);` — rollback `DROP INDEX idx_quiz_name_trgm;`.
-3. **Alignement de l'expression** : le prédicat est rendu par Spring Data JDBC (`ignoreCase` → vraisemblablement `LOWER(name) LIKE LOWER(?)`). L'index porte donc sur **`lower(name)`**. Le SQL réellement émis est **vérifié** à l'implémentation (log/trace) et l'expression ajustée si le rendu diffère — l'alignement est une exigence (spec API FR-004), pas une supposition.
+   `CREATE INDEX idx_quiz_name_trgm ON quiz USING gin (upper(name) gin_trgm_ops);` — rollback `DROP INDEX idx_quiz_name_trgm;`. *(Flow-back : le plan initial supposait `lower(name)` ; la trace du prepared statement a donné `UPPER("quiz"."name") LIKE UPPER(?)` — l'index est sur `upper(name)`, cf. `api/specs/EXP-02A-rechercher-quiz/tasks.md` §Implémentation.)*
+3. **Alignement de l'expression** : le prédicat est rendu par Spring Data JDBC (`ignoreCase`) — **tracé à l'implémentation : `UPPER(name) LIKE UPPER(?)`**, donc l'index porte sur `upper(name)`. Le SQL réellement émis a été **vérifié** (log/trace) et l'expression ajustée — l'alignement est une exigence (spec API FR-004), pas une supposition. *(Correctif post-revue T102 : l'expression devient `plantaludum_unaccent(upper(name))`, réalignée avec le prédicat en pré-requête.)*
 4. **Ordre des rollbacks** : index supprimé **avant** l'extension (Liquibase inverse l'ordre des changeSets) → jamais de `DROP EXTENSION … CASCADE`.
 5. **Privilèges** : dev/Testcontainers — l'utilisateur est superuser (conteneur `postgres:17`) → OK ; `pg_trgm` est de toute façon une extension **de confiance** depuis PostgreSQL 13 (le propriétaire de base suffit). Production : si `CREATE EXTENSION` est refusé, **repli explicite** — échappement conservé, changeSets extension/index non appliqués, parcours séquentiel assumé au volume MVP ; la tranche ne doit jamais bloquer un déploiement pour un index.
 6. **Tests** : dans `QuizPersistenceAdapterArrowContractTest`, un test vérifie après migrations que `pg_extension` contient `pg_trgm` et que l'index `idx_quiz_name_trgm` existe (le test applique déjà le changelog sur un conteneur réel).
 
 ### C. Vérification de performance (EXPLAIN) — et sa limite connue
 
-1. Sur la base dev peuplée (seed + volume), capturer `EXPLAIN` de la requête paramétrée réelle (`LOWER(name) LIKE LOWER(?)`) et consigner le plan (index utilisé ou parcours séquentiel assumé à petit volume — sur une petite table, le seq scan est un choix normal du planner, pas un échec).
+1. Sur la base dev peuplée (seed + volume), capturer `EXPLAIN` de la requête paramétrée réelle (`UPPER(name) LIKE UPPER(?)` ; après le correctif `unaccent` : `plantaludum_unaccent(upper(name)) LIKE …`) et consigner le plan (index utilisé ou parcours séquentiel assumé à petit volume — sur une petite table, le seq scan est un choix normal du planner, pas un échec). *Mesure faite (2026-12-01, 200 000 lignes) : terme sélectif → index trigram utilisé, y compris en plan générique forcé ; décision = acceptation au volume MVP.*
 2. **Limite documentée** : un motif `LIKE` **paramétré** ne permet l'extraction des trigrammes qu'en plan **custom** ; après bascule du prepared statement en plan **générique**, le planner peut perdre l'index. Mitigation au choix, tranchée sur la base de l'EXPLAIN et consignée en flow-back : (a) **accepter** au volume MVP (recommandé par défaut — la table est petite et le seq scan y est le bon plan), ou (b) `SET LOCAL plan_cache_mode = force_custom_plan` autour de la recherche (transaction locale), uniquement si la mesure montre une dégradation réelle.
 3. Aucun index n'est ajouté sur `taxon`/`taxon_vernacular_name` : Q1=B limite la recherche au titre (EXP-02B étendra le cas échéant).
 
@@ -168,7 +168,7 @@ Nouvelles clés `search_*` (placeholder, invitation, saisie insuffisante, aucun 
 |---|---|---|
 | Tranche `api` dans une feature « mobile-only » (Q1=B) | La note utilisateur exige un support indexé et la dette des jokers doit être corrigée ; le contrat ne bouge pas, donc la tranche reste additive et indépendante | Ignorer la note utilisateur ; ou traiter `pg_trgm` comme un changement de contrat (faux : sémantique inchangée) |
 | Échappement des jokers = changement de comportement d'un paramètre publié | `%`/`_` étaient des jokers SQL (défaut, jamais spécifié) ; les traiter littéralement est la correction minimale | Laisser le défaut : un terme contenant `%` fausse les résultats |
-| Index sur **expression** `lower(name)` (pas une simple colonne) | Le prédicat rendu par Spring Data (`ignoreCase`) porte sur `LOWER(name)` ; l'expression doit matcher pour que l'index soit utilisable | Index sur `name` seul : jamais utilisé par `LOWER(name) LIKE …` |
+| Index sur **expression** `upper(name)` (pas une simple colonne ; `plantaludum_unaccent(upper(name))` après le correctif) | Le prédicat rendu par Spring Data (`ignoreCase`) porte sur `UPPER(name)` (tracé) ; l'expression doit matcher pour que l'index soit utilisable | Index sur `name` seul : jamais candidat pour `UPPER(name) LIKE …` |
 | Recherche « réseau uniquement » alors que le repo du feed sert le cache | Servir le cache feed comme résultats afficherait des résultats dépendants de l'historique de consultation (trompeur) ; Q5=A l'exclut | Réutiliser `getQuizzes` : écraserait le cache Explorer (US4 mobile violée) |
 | Segments Espèces/Personnes visibles mais inertes | La maquette `522:8880` les montre ; les cacher changerait l'écran ; les activer promettrait une fonctionnalité absente | Les activer sans fonction (mensonge) ; les retirer (écart de maquette non décidé) |
 
@@ -208,13 +208,41 @@ Nouvelles clés `search_*` (placeholder, invitation, saisie insuffisante, aucun 
 
 ## Ordre d'exécution
 
+**Implémenté (2026-12-01)** :
+
 1. **API — A** : échappement des jokers (helper + tests) — livrable seul, corrige la dette avant que la validation mobile n'envoie de `%`.
 2. **API — B** : changeSets `pg_trgm` + index (migrations + tests de présence).
-3. **API — C** : vérification `EXPLAIN` + décision plans génériques consignée ; **D** : preuve de non-régression de contrat (`sdk/` intact) ; `mvn test`.
+3. **API — C** : vérification `EXPLAIN` + décision plans génériques consignée ; **D** : preuve de non-régression de contrat (`sdk/` intact) ; `mvn clean test`.
 4. **Mobile — data** : `searchQuizzes` repository (réseau-only) + `name` au remote + tests d'isolation du cache.
 5. **Mobile — US1/US2** : `SearchState`/`SearchAction`/`SearchViewModel` (debounce, seuil, annulation, pagination) + `SearchScreen` (barre, segments, résultats, états) + wiring `AppShell`/DI + i18n.
 6. **Mobile — US3/US4** : états (invitation/aucun résultat/erreur) et preuve que Explorer reste intact (régression feed).
-7. **Gates** mobiles + validation `quickstart.md` V1–V11 ; **flow-back** (checklist cochée, `analyze` re-run).
+7. **Gates** mobiles (68 tests shared, iOS filtré 24, `assembleDebug`) ; flow-back consigné (T092/V1–V11 restent à exécuter sur appareil).
+
+**Correctifs post-revue utilisateur (2026-12-01, T100+ — à implémenter)** :
+
+8. **API — E (unaccent)** : extension `unaccent` + wrapper IMMUTABLE + prédicat en pré-requête + index réaligné (`plantaludum_unaccent(upper(name))`) — détail dans `api/specs/EXP-02A-rechercher-quiz/plan.md` §Design E ; T100–T107.
+9. **Mobile — feed dédié** : l'Explorer consomme `GET /api/v1/feed` (`FeedApi.getFeed`, FR-018) ; le data source du feed redevient feed-only.
+10. **Mobile — module search dédié** : data source + repository de recherche déménagent dans `features/search` (FR-019) ; résolveur de métadonnées taxon partagé ; `SearchViewModel` injecte le repository de recherche.
+11. **Mobile — hygiène des commentaires** : retrait des références méta (specs/questions) du code, contenu technique conservé.
+12. **Gates** : tests Explorer non régressés (fakes adaptés, assertions intactes), tests search, `mvn clean test` api ; re-validation quickstart V1–V12.
+
+## Correctifs post-revue (détail d'exécution mobile, T120+)
+
+> Décisions de plan **contestables à la relecture** ; état vérifié du code dans `~/.claude-mem/deliverables/plantaludum/exp02a-fix-plan.md`.
+
+1. **Feed dédié (item 2 de la revue)** — état vérifié : `DefaultQuizRepository.getQuizzes` appelle `quizRemoteDataSource.searchQuizzes(page, size)` (`GET /api/v1/quizzes/search` sans filtre, héritage EXP-01) ; le SDK 0.2.0 expose déjà `apiClient.feed.getFeed(page, size, includeTaxon, includeTaxonPreview): HttpResponse<FeedPageDtoOut>` (`FeedItemDtoOut { type: QUIZ|SPECIES, quiz: QuizDtoOut? }`) ; le serveur trie `CREATED_AT DESC` (`GetFeedUseCase`) et le contrat est celui d'EXP-01.
+   - `QuizRemoteDataSource` (explore) : interface **feed-only**, méthode renommée `getFeed(page, size)` (plus de `name`) ; `PlantaludumQuizRemoteDataSource` appelle `apiClient.feed.getFeed(page, size, includeTaxon = true, includeTaxonPreview = true)` et mappe `FeedPageDtoOut` → `QuizPageDto` (`items = envelope.items.mapNotNull { it.quiz }` — le feed v1 n'émet que des items `QUIZ` ; un item non-quiz éventuel est ignoré, comportement documenté ; `totalElements`/`totalPages` relayés tels quels).
+   - `QuizPageDto` : KDoc généralisé (« une page de quiz, en termes SDK », alimentée par `/feed` ou `/quizzes/search`) — pas de nouveau DTO (une seule définition du miroir SDK).
+   - `DefaultQuizRepository.getQuizzes` : même logique de cache (accumulation, TTL, repli hors ligne) — seul l'appel remote change ; **aucune assertion de test modifiée** (les fakes suivent la signature).
+   - Flow-back EXP-01 : consigner le changement d'endpoint dans `specs/001-parcourir-quiz-disponibles/plan.md` (section flow-back, addition datée) — fait dans ce plan de fix.
+2. **Module search dédié (item 3)** — état vérifié : la recherche passe aujourd'hui par `QuizRemoteDataSource.searchQuizzes(page, size, name)` (explore) + `QuizRepository.searchQuizzes` implémenté dans `DefaultQuizRepository`.
+   - Nouveau : `features/search/data/network/SearchQuizRemoteDataSource.kt` (+ interface), appelant `apiClient.quizzes.searchQuizzes(name = …, page, size, includeTaxon = true, includeTaxonPreview = true)` → `QuizPageDto`.
+   - Nouveau : `features/search/domain/SearchQuizRepository.kt` + `features/search/data/repository/DefaultSearchQuizRepository.kt` — réseau uniquement, **aucun** `replaceFeed`/`getCachedQuizzes`, métadonnées taxon via le **résolveur partagé**.
+   - Extraction : `TaxonMetadataResolver` (règle TTL/stale de `resolveTaxons`, utilisée par les deux repositories) — une seule définition de la règle de fusion cache+payload (décision de plan ; alternative rejetée : duplication de la règle).
+   - Retrait : `QuizRepository.searchQuizzes` (l'interface du feed redevient `getQuizzes` seul) ; `DefaultQuizRepository.searchQuizzes` supprimé ; `QuizRemoteDataSource` perd son paramètre `name`.
+   - ViewModel/DI : `SearchViewModel` injecte `SearchQuizRepository` ; `SearchModule` fournit data source + repository + ViewModel.
+   - Tests : `SearchRepositoryNoCacheTest` → teste `DefaultSearchQuizRepository` avec un fake du data source search (assertions inchangées) ; `QuizCacheTest.FakeRemoteDataSource` → `getFeed(page, size)` ; `FeedViewModelTest.FakeQuizRepository` → suppression de l'override `searchQuizzes` (l'interface ne l'a plus) ; `SearchViewModelTest` → fake `SearchQuizRepository` (assertions inchangées).
+3. **Hygiène des commentaires (item 4)** — état vérifié : ~56 références méta (`EXP-01`/`EXP-02A`/`Q…=A`/`NQ…`/`FR-…`/`SC-…`/`US…`) dans 25 fichiers de code mobile (sources + tests ; liste exacte dans le livrable de fix). Balayage complet demandé par l'utilisateur (« toutes ») : chaque commentaire garde son **contenu technique** (pourquoi, comportement, limite) sans l'identifiant de spec/décision ; les dossiers `specs/` ne sont pas touchés ; mobile uniquement (pas l'api). Décision contestable : inclusion des marqueurs hérités d'EXP-01 dans des fichiers non touchés par la branche (`QuizCard`, `FeedScreen`, `DatabaseMigrations`, `QuizDao`, `TaxonEntity`…) — si le lead préfère limiter aux fichiers de la branche, le filtre se réduit sans rien casser.
 
 ## Décisions produit (clarify 2026-12-01, définitives)
 
@@ -225,3 +253,4 @@ Nouvelles clés `search_*` (placeholder, invitation, saisie insuffisante, aucun 
 - **Q5=A** : réseau uniquement + « Réessayer » ; cache Explorer intact.
 - **Q6=A** : texte seul, tri `CREATED_AT DESC` fixe, aucun filtre (icône inerte).
 - **Note utilisateur (pg_trgm)** : tranche API sans contrat — extension + index trigram + échappement, sémantique inchangée (pas de `tsvector`).
+- **Correctifs post-revue (2026-12-01)** : (1) « Utiliser unaccent dans la recherche » → filtre insensible aux accents (tranche api T100+, FR-008) ; (2) « Utiliser le /api/v1/feed » pour l'Explorer (FR-018) ; (3) data source + repository de recherche dédiés dans le module search (FR-019) ; (4) hygiène des commentaires du code mobile (références méta retirées, contenu technique conservé).

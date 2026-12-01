@@ -35,7 +35,7 @@
 
 - **Q1=B** tranche : la recherche porte sur le **titre seul** via le paramètre `name` existant (SDK 0.2.0). Aucun changement de contrat, aucune republication SDK ; le draft API « paramètre `query` + taxon-api + SDK 0.3.0 » du kickoff est **obsolète et remplacé** par une tranche d'optimisation serveur (`pg_trgm` + index + échappement des jokers), sans changement de contrat, dans `api/specs/EXP-02A-rechercher-quiz/`.
 - **Note utilisateur** (« Utiliser Postgres FTS… pg_trgm… index optimisé ») : intégrée comme tranche `api` avec interprétation explicite (sémantique inchangée, pas de `tsvector`) — visible dans la spec mobile (§Contexte, §Assumptions, §Clarifications) et dans le plan API (§Design A).
-- Conséquences assumées de Q1=B : un terme qui ne matche que le nom d'une espèce ne retourne rien (EXP-02B) ; les accents ne sont pas normalisés (limitation documentée) ; le placeholder existant « un quiz, une plante… » est trompeur et sera corrigé dans le plan.
+- Conséquences assumées de Q1=B : un terme qui ne matche que le nom d'une espèce ne retourne rien (EXP-02B) ; ~~les accents ne sont pas normalisés (limitation)~~ **corrigé par la revue** : le filtre devient insensible aux accents via la tranche api `unaccent` (T100+, FR-008) ; le placeholder existant « un quiz, une plante… » a été remplacé par un placeholder limité au quiz (fait).
 - Les recommandations du kickoff (Q1=A) n'ont **pas** été retenues par l'utilisateur ; la spec reflète les réponses définitives, pas la recommandation.
 - Chaîne : `specify` → `clarify` (résolu) → `plan` → `tasks` → auto-`analyze` (2026-12-01) ; `implement` **non lancé**.
 
@@ -49,3 +49,15 @@
 - [x] T093 : décisions consignées (`SearchBar` → repli `OutlinedTextField`, isolation du cache, token d'obsolescence) dans `tasks.md` §Flow-back.
 - [ ] T092 : validation device V1–V11 (appareil + API locale) — à faire par l'utilisateur.
 - [ ] Volets `api` (EXPLAIN / plans génériques / repli privilèges) : session parallèle `api`.
+
+## Correctifs post-revue utilisateur (2026-12-01 — plan d'exécution, non implémentés)
+
+L'utilisateur a revu l'implémentation et refusé le merge temporairement ; quatre correctifs sont planifiés (tâches T100+ dans `tasks.md`, détail dans `plan.md` §« Correctifs post-revue » et `~/.claude-mem/deliverables/plantaludum/exp02a-fix-plan.md`) :
+
+- [ ] **Item 1 (api)** — « Utiliser unaccent dans la recherche » : filtre `name` insensible aux accents — **FR-008 réécrite** (comportement attendu, plus une limitation) ; miroir api FR-012..FR-018 ; changeSets additifs `quiz-5..7` ; contrat HTTP inchangé ; T100–T107 [api].
+- [ ] **Item 2 (mobile)** — « Utiliser le /api/v1/feed » pour l'Explorer : vérifié, l'Explorer appelle aujourd'hui `searchQuizzes` sans filtre → **FR-018 ajoutée** ; cache/TTL/offline et tests Explorer intacts (fakes adaptés, assertions inchangées) ; T120–T124.
+- [ ] **Item 3 (mobile)** — data source + repository de recherche dédiés dans le module search : **FR-019 ajoutée** ; le data source du feed redevient feed-only ; résolveur de métadonnées taxon partagé ; T125–T128.
+- [ ] **Item 4 (mobile)** — hygiène des commentaires : retrait des références méta du code mobile (contenu technique conservé, dossiers `specs/` intouchés) ; T129.
+- [ ] T130–T132 : gates des deux dépôts (`mvn clean test` api), validation quickstart **V12** (« espece » → « Espèces ») et **V13** (Explorer via `/feed`), flow-back des deux checklists.
+
+Décisions de plan **contestables à la relecture** : repository de recherche déplacé dans `features/search` (vs méthode gardée sur le repository du feed) ; résolveur taxon extrait et partagé (vs duplication) ; réutilisation de `QuizPageDto` pour les deux endpoints ; balayage des commentaires étendu aux marqueurs hérités d'EXP-01 dans des fichiers non touchés par la branche ; wrapper IMMUTABLE + dictionnaire qualifié côté api ; pré-requête `id IN` pour le prédicat `name`.
