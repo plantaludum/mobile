@@ -1,0 +1,211 @@
+# Feature Specification: EXP-02A — Rechercher un quiz
+
+**Feature Branch**: `feat/exp-02a-rechercher-quiz` (branche non créée — draft)
+
+**Produit (ID stable)**: `EXP-02A` (réutilisé dans les dépôts `api`/`mobile`, Notion et claude-mem)
+
+**Created**: 2026-12-01
+
+**Status**: Draft — **clarify résolu (Q1=B, Q2–Q6=A, + note serveur pg_trgm)** ; plan et tâches écrits, `implement` non lancé (attente validation lead).
+
+**Input**: User description: « EXP-02A — Rechercher un quiz : depuis l'onglet Rechercher, un visiteur ou un utilisateur connecté saisit un terme et retrouve les quiz accessibles dont le titre correspond ; gérer le terme vide, l'absence de résultat, l'erreur, l'annulation des requêtes et la pagination, avec le tri par défaut cohérent avec EXP-01/EXP-03. La recherche porte sur tout le catalogue accessible, pas seulement sur les pages déjà chargées. Référence design : Figma `0:1`, écran Research `522:8880` (récent) ; `469:4552` est l'ancienne version, non normative. Exclure les filtres/tri (EXP-03), la recherche d'espèce (EXP-02B), la recherche de personnes, le détail (EXP-04) et les favoris (EXP-05). »
+
+**Contexte**: EXP-02A est la deuxième US du sprint **S2 Explorer**, après EXP-01 (parcourir, landée sur `main`). Elle réutilise le contrat paginé, les permissions de visibilité, la carte quiz et les états d'écran d'EXP-01. L'onglet Rechercher existe déjà comme destination de la barre de navigation (`SearchRoute`) mais affiche un écran placeholder : EXP-02A est la première US qui le remplit.
+
+**Décisions clarify (2026-12-01, définitives)** :
+
+| # | Décision |
+|---|---|
+| **Q1** | **B** — recherche sur le **titre seul**, via le filtre `name` existant ; **mobile-only côté contrat** (aucun nouveau paramètre, aucune régénération/publication SDK ; 0.2.0 reste la référence). |
+| **Q2** | **A** — onglet Rechercher dédié (`SearchRoute`), segments Quiz / Espèces / Personnes avec **Quiz actif**, les autres inertes en v1. |
+| **Q3** | **A** — déclenchement direct serveur : debounce 300 ms, minimum 2 caractères, annulation des requêtes en vol, défilement infini sur les résultats. |
+| **Q4** | **A** — état initial = invitation sans requête avant le seuil ; « aucun résultat » explicite après une recherche. |
+| **Q5** | **A** — réseau uniquement + « Réessayer » ; le cache Explorer reste intact. |
+| **Q6** | **A** — texte seul, tri `CREATED_AT DESC` fixe, aucun filtre (l'icône de filtre de la maquette reste inerte). |
+
+**Note utilisateur (directive technique, tranche `api`)** : « Utiliser Postgres FTS pour mettre en place la recherche. Utilise pg_trgm. Utilise un index optimisé. » — interprétation retenue avec Q1=B : **le contrat ne change pas** ; le support serveur du filtrage `name` est optimisé (extension `pg_trgm` + index GIN trigram sur la colonne de titre, **sémantique inchangée** : sous-chaîne insensible à la casse, pas de bascule `tsvector`) + échappement des jokers `%`/`_`. Détail dans `api/specs/EXP-02A-rechercher-quiz/` (tranche sans changement de contrat, indépendante du mobile).
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Retrouver un quiz par son titre (Priority: P1)
+
+Un visiteur ou un utilisateur connecté ouvre l'onglet Rechercher et saisit un mot du titre d'un quiz. Les quiz accessibles dont le titre contient ce mot s'affichent sous forme de cartes, afin qu'il puisse identifier le bon quiz sans parcourir tout Explorer.
+
+**Why this priority**: Sans recherche, un catalogue qui grandit devient impossible à explorer ; c'est la valeur centrale d'EXP-02A et la raison d'être de l'onglet Rechercher.
+
+**Independent Test**: Ouvrir Rechercher, saisir un terme présent dans le titre d'un quiz accessible, vérifier que le quiz apparaît ; saisir un terme absent de tous les titres accessibles, vérifier l'état « aucun résultat ».
+
+**Acceptance Scenarios**:
+
+1. **Given** un quiz accessible dont le titre contient le terme saisi (casse ignorée), **When** la recherche aboutit, **Then** ce quiz apparaît dans les résultats.
+2. **Given** un terme qui ne correspond au titre d'aucun quiz accessible, **When** la recherche aboutit, **Then** un état « aucun résultat » explicite est affiché, jamais une page blanche.
+3. **Given** un terme qui correspond au nom d'une espèce d'un quiz mais à aucun titre, **When** la recherche aboutit, **Then** aucun résultat n'est affiché (la recherche porte sur le titre seul, Q1=B ; la recherche de plante est EXP-02B).
+4. **Given** un visiteur non connecté, **When** il recherche un terme, **Then** seuls les quiz de visibilité GLOBAL peuvent apparaître, jamais un quiz privé, « amis » ou par lien direct d'un autre utilisateur.
+5. **Given** un utilisateur connecté, **When** il recherche un terme, **Then** les résultats respectent exactement les mêmes permissions que la liste Explorer d'EXP-01 (GLOBAL + ses quiz + quiz « amis » de ses amis acceptés).
+6. **Given** deux quiz accessibles dont le titre contient le terme, **When** les résultats arrivent, **Then** ils sont triés du plus récent au plus ancien (date de création décroissante), comme Explorer.
+
+---
+
+### User Story 2 - Une recherche fluide, sans perdre le fil (Priority: P1)
+
+L'utilisateur tape sa recherche et voit les résultats se mettre à jour après une courte pause, sans devoir valider. S'il continue à faire défiler, les résultats suivants se chargent automatiquement ; s'il modifie sa recherche, les anciens résultats et l'ancienne position de défilement sont remplacés proprement.
+
+**Why this priority**: Une recherche qui exige un bouton, qui mélange les résultats de deux termes ou qui recharge tout à chaque frappe rend l'onglet inutilisable ; la fluidité est indissociable de la fonction.
+
+**Independent Test**: Saisir un terme, attendre la pause, vérifier l'affichage ; modifier le terme pendant une requête en cours et vérifier qu'aucun résultat de l'ancien terme ne s'affiche ; faire défiler une recherche de plus d'une page et vérifier le chargement de la page suivante sans doublon.
+
+**Acceptance Scenarios**:
+
+1. **Given** une saisie en cours, **When** l'utilisateur s'arrête de taper, **Then** la recherche part après un court délai de frappe (debounce) sans action de validation supplémentaire.
+2. **Given** une requête précédente encore en cours, **When** le terme change, **Then** la requête précédente est annulée ou ignorée et seuls les résultats du terme courant peuvent s'afficher.
+3. **Given** plus d'une page de résultats, **When** l'utilisateur atteint le bas des résultats chargés, **Then** la page suivante se charge automatiquement (défilement infini) et les doublons sont écartés.
+4. **Given** un échec de chargement de la page suivante, **When** l'erreur survient, **Then** les résultats déjà affichés restent visibles et une action « Réessayer » permet de reprendre sans perdre la recherche.
+5. **Given** la dernière page atteinte, **When** l'utilisateur continue à faire défiler, **Then** aucun chargement supplémentaire n'est déclenché.
+6. **Given** un terme modifié, **When** les nouveaux résultats arrivent, **Then** la liste et la position de défilement repartent du début pour ce terme.
+
+---
+
+### User Story 3 - Comprendre l'état de la recherche (Priority: P2)
+
+À tout moment, l'utilisateur sait ce qui se passe : il n'a pas encore cherché, la recherche est en cours, aucun titre ne correspond, ou le chargement a échoué et il peut réessayer.
+
+**Why this priority**: Sans états explicites, un écran vide après une recherche est indistinguable d'un bug ou d'une absence de résultat, et une erreur réseau laisse l'utilisateur sans recours.
+
+**Independent Test**: Ouvrir Rechercher sans saisie (état initial), lancer une recherche (chargement), chercher un terme absent (aucun résultat), couper le réseau puis chercher (erreur + « Réessayer »), rétablir le réseau et réessayer.
+
+**Acceptance Scenarios**:
+
+1. **Given** l'onglet Rechercher ouvert sans terme, **When** aucun terme significatif n'est saisi, **Then** un état initial avec une indication de recherche est affiché et aucune requête n'est émise.
+2. **Given** une saisie de moins de deux caractères significatifs, **When** l'utilisateur s'arrête de taper, **Then** l'invitation à saisir davantage est affichée et aucune requête n'est émise.
+3. **Given** une recherche en cours sans résultat encore affiché, **When** la requête est en vol, **Then** un indicateur de chargement est affiché.
+4. **Given** une recherche aboutie sans correspondance, **When** les résultats arrivent vides, **Then** un message « aucun résultat » explicite est affiché, distinct de l'état initial.
+5. **Given** une erreur réseau ou serveur, **When** la recherche échoue, **Then** un message d'erreur avec une action « Réessayer » est affiché et relance la même recherche.
+6. **Given** un échec de page suivante, **When** l'utilisateur réessaie, **Then** le chargement reprend à la page suivante sans réinitialiser les résultats.
+
+---
+
+### User Story 4 - Ne pas perturber Explorer (Priority: P2)
+
+L'utilisateur peut revenir à Explorer après une recherche et retrouver la liste telle qu'il l'a laissée ; une recherche, un terme sans résultat ou une erreur de recherche ne modifie ni le cache local ni l'état hors ligne de la liste Explorer.
+
+**Why this priority**: EXP-01 a établi un cache local best-effort pour les quiz et les métadonnées taxon ; une recherche ne doit pas l'écraser avec des résultats partiels et faire croire à un catalogue tronqué.
+
+**Independent Test**: Charger Explorer, noter les quiz affichés et l'état hors ligne, effectuer plusieurs recherches (dont une sans résultat et une en erreur), revenir à Explorer et vérifier que la liste et le comportement hors ligne sont inchangés.
+
+**Acceptance Scenarios**:
+
+1. **Given** une liste Explorer chargée et mise en cache, **When** l'utilisateur effectue une recherche, **Then** le cache de la liste Explorer n'est ni remplacé ni tronqué par les résultats de recherche.
+2. **Given** une recherche effectuée hors ligne, **When** le réseau est absent, **Then** la recherche affiche une erreur avec « Réessayer » et ne présente pas le cache Explorer comme des résultats de recherche.
+3. **Given** un retour de Rechercher vers Explorer, **When** l'onglet Explorer est rouvert, **Then** la liste et la position déjà chargées restent cohérentes avec l'état d'EXP-01.
+
+---
+
+### Edge Cases
+
+- **Terme vide ou composé uniquement d'espaces** : état initial, aucune requête.
+- **Terme d'un seul caractère** : pas de requête ; une indication demande au moins deux caractères.
+- **Terme très long** : borné côté client (100 caractères), aucun comportement imprévisible.
+- **Casse** : « Flore » et « flore » donnent les mêmes résultats (sémantique du filtre `name`).
+- **Accents** : la casse est ignorée mais **les accents ne sont pas normalisés** (sémantique inchangée du filtre) : « espèce » saisie « espece » ne trouve pas le titre accentué — limitation documentée, reprise avec la recherche de plante (EXP-02B) si décision produit.
+- **Caractères spéciaux** (`%`, `_`, `\`) : traités comme du texte littéral côté serveur (échappement `LIKE`, tranche API) ; jamais comme des jokers.
+- **Terme correspondant seulement à un nom d'espèce** : aucun résultat ; comportement attendu (Q1=B), pas un bug ; EXP-02B porte la recherche de plante.
+- **Frappe très rapide** : une seule requête utile par pause, pas une requête par caractère.
+- **Changement de terme pendant une requête** : aucun résultat périmé ne s'affiche.
+- **Erreur réseau avec cache Explorer non vide** : la recherche n'utilise pas ce cache comme résultats ; erreur + « Réessayer ».
+- **Déconnexion pendant une recherche** : les résultats de la session précédente ne restent pas affichés au nom du nouvel état de session.
+- **Quiz `SYSTEM_GENERATED`** : non listables dans le contrat actuel ; ne pas les attendre.
+- **Retour arrière / changement d'onglet** : la recherche en cours est annulée proprement ; aucun crash ni requête orpheline.
+- **Écran non connecté** : la recherche fonctionne sans jeton et reste bornée aux quiz GLOBAL.
+- **Aucune espèce avec vernaculaire** : sans impact — la recherche ne porte que sur le titre ; la carte conserve son repli scientifique.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: L'onglet Rechercher DOIT proposer une barre de recherche et le segment **Quiz** actif ; les segments **Espèces** et **Personnes** restent visibles mais inertes (respectivement EXP-02B et hors périmètre).
+- **FR-002**: Le système DOIT lancer la recherche après un délai de frappe de **300 ms**, sans exiger de validation explicite.
+- **FR-003**: Le système DOIT annuler ou ignorer toute requête devenue obsolète quand le terme change, et ne DOIT jamais afficher un résultat d'un terme qui n'est plus courant.
+- **FR-004**: Un terme vide ou blanc NE DOIT PAS déclencher de requête ; l'état initial est affiché.
+- **FR-005**: Un terme de moins de **deux caractères significatifs** (après suppression des espaces de bord) NE DOIT PAS déclencher de requête ; une indication invite à saisir davantage.
+- **FR-006**: La recherche DOIT porter sur **tout le catalogue accessible** côté serveur, pas seulement sur les pages ou le cache déjà chargés côté mobile.
+- **FR-007**: La recherche DOIT correspondre au **titre du quiz uniquement** (Q1=B), via le paramètre `name` existant de `GET /api/v1/quizzes/search` (sous-chaîne insensible à la casse) ; elle NE DOIT PAS chercher dans les noms d'espèces.
+- **FR-008**: La correspondance DOIT être insensible à la casse ; les accents ne sont PAS normalisés (sémantique inchangée) — limitation documentée.
+- **FR-009**: Les résultats DOIVENT être triés par défaut du plus récent au plus ancien (date de création décroissante) avec un critère secondaire stable, comme Explorer (EXP-01) ; aucun contrôle de tri n'est exposé.
+- **FR-010**: Les résultats DOIVENT être paginés (taille par défaut 20) et chargés en défilement infini, avec arrêt propre en fin de liste et déduplication.
+- **FR-011**: Chaque résultat DOIT réutiliser la carte quiz d'EXP-01 (nom, nombre de plantes, image de couverture avec attribution, nom scientifique et vernaculaire avec repli) et NE DOIT PAS introduire de navigation vers le détail (EXP-04), ni de favori/partage (EXP-05).
+- **FR-012**: Le système DOIT afficher les états suivants : initial (aucun terme), chargement, résultats, aucun résultat, erreur de première page avec « Réessayer », erreur de page suivante non bloquante avec reprise.
+- **FR-013**: Les permissions DOIVENT être identiques à EXP-01 : anonyme = quiz GLOBAL uniquement ; connecté = GLOBAL + ses propres quiz + quiz FRIEND de ses amis acceptés ; aucun résultat ne DOIT divulguer un quiz non accessible.
+- **FR-014**: La recherche NE DOIT PAS lire ni écrire le cache local de la liste Explorer ; une recherche hors ligne affiche une erreur avec « Réessayer » et ne présente jamais le cache Explorer comme résultats.
+- **FR-015**: Toute chaîne utilisateur DOIT être définie dans `composeResources` et synchronisée entre `values`, `values-en` et `values-fr` ; la barre de recherche et les états DOIVENT porter des libellés d'accessibilité.
+- **FR-016**: EXP-02A NE DOIT PAS inclure de filtres, de tri contrôlable, de recherche d'espèce, de recherche de personnes, de suggestions ou d'historique de recherche ; l'icône de filtre de la maquette reste visible mais inerte (EXP-03).
+- **FR-017**: EXP-02A est **mobile-only côté contrat** : le mobile consomme le paramètre `name` déjà exposé par le SDK **0.2.0** ; AUCUN changement d'OpenAPI, AUCUNE régénération/publication SDK. La tranche `api` (pg_trgm + index + échappement des jokers, `api/specs/EXP-02A-rechercher-quiz/`) est une optimisation serveur **sans changement de contrat** ; le mobile n'en dépend pas fonctionnellement.
+
+### Key Entities *(include if feature involves data)*
+
+- **Terme de recherche** : texte saisi par l'utilisateur, normalisé (espaces de bord retirés, longueur bornée à 100 caractères, seuil de 2 caractères significatifs), envoyé comme paramètre `name`.
+- **Résultat de recherche** : un quiz accessible dont le titre correspond, présenté par la carte quiz d'EXP-01 ; identifié de façon unique par l'identifiant du quiz.
+- **Segment de recherche** : portée visible de l'onglet Rechercher — Quiz (EXP-02A, actif), Espèces (EXP-02B, inerte), Personnes (hors MVP, inerte).
+- **État de recherche** : initial, saisie insuffisante, chargement, résultats, aucun résultat, erreur première page, erreur page suivante.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: Un utilisateur qui connaît un mot du titre d'un quiz accessible le retrouve en moins de 15 secondes après l'ouverture de l'onglet Rechercher.
+- **SC-002**: 95 % des recherches affichent leur premier jeu de résultats dans la seconde qui suit la fin de la frappe, hors réseau dégradé.
+- **SC-003**: 100 % des résultats affichés respectent les permissions d'EXP-01 : aucun quiz non accessible n'apparaît, y compris en recherche anonyme.
+- **SC-004**: Une recherche de plus d'une page est entièrement accessible par défilement, sans doublon et sans action supplémentaire de l'utilisateur.
+- **SC-005**: Une recherche (y compris sans résultat ou en erreur) ne modifie jamais la liste Explorer ni son cache ; le retour à Explorer est cohérent avec EXP-01.
+- **SC-006**: Aucun état (initial, saisie insuffisante, chargement, vide, erreur, page suivante en erreur) ne se présente comme une page blanche ou un écran figé.
+- **SC-007**: 100 % des chaînes visibles existent en `values`, `values-en` et `values-fr`, et les contrôles interactifs ont un libellé d'accessibilité.
+
+## Assumptions
+
+- **Recherche serveur, pas filtrage du cache** : les résultats portent sur tout le catalogue accessible. Un filtrage client des pages déjà chargées est rejeté (incomplet, faux négatifs, incompatible avec la pagination).
+- **Q1=B (titre seul)** : le paramètre `name` du SDK 0.2.0 suffit ; aucun changement de contrat, aucune republication SDK. La recherche par nom d'espèce est explicitement hors périmètre et fera l'objet d'EXP-02B.
+- **Q2=A (onglet dédié)** : la destination `SearchRoute` (placeholder dans `AppShell`) devient l'écran Rechercher ; les segments Espèces/Personnes sont visibles mais inertes, conformément à la maquette `522:8880`.
+- **Q3=A (exécution)** : debounce 300 ms, seuil de 2 caractères significatifs, annulation de la requête précédente, pagination par défilement infini (20/page). Les valeurs exactes (300 ms, 2 caractères) sont des défauts raisonnables, ajustables dans le plan sans nouvelle question.
+- **Q4=A (état initial)** : écran d'invitation sans requête avant le seuil ; pas de feed complet pré-affiché, pas d'historique de recherche.
+- **Q5=A (hors ligne)** : la recherche est réseau uniquement ; le cache Room d'EXP-01 (quiz + métadonnées taxon) reste dédié à Explorer et aux cartes, pas aux résultats de recherche. Pas de cache de recherche dans EXP-02A.
+- **Q6=A (frontière EXP-03)** : texte seul, tri `CREATED_AT DESC` fixe ; l'icône de filtre de la maquette reste visible mais inerte.
+- **Note utilisateur (pg_trgm)** : le support serveur du filtrage `name` est optimisé en parallèle (extension `pg_trgm`, index GIN trigram sur le titre, échappement des jokers `%`/`_`), **sémantique inchangée**, sans changement de contrat — tranche `api` indépendante (`api/specs/EXP-02A-rechercher-quiz/`). Le mobile ne dépend pas de cette tranche pour fonctionner.
+- **Accents non normalisés** : le filtre `name` reste « sous-chaîne, casse ignorée » ; aucune normalisation d'accents n'est ajoutée (Q1=B : la sémantique ne change pas). Limitation documentée côté utilisateur (état vide, pas d'erreur).
+- **Placeholder existant trompeur** : la chaîne `feed_search_placeholder` (« Rechercher un quiz, une plante… ») promet une recherche de plante que Q1=B ne livre pas ; le plan la remplace par un placeholder limité au quiz (EXP-02B la révisera).
+- **Carte réutilisée** : la carte quiz d'EXP-01 est réutilisée pour la cohérence visuelle ; son tap reste sans effet jusqu'à EXP-04 et aucun favori n'est ajouté.
+- **Pas de temps réel** : les résultats reflètent l'état du catalogue au moment de la requête ; pas de mise à jour poussée.
+- **Quiz `SYSTEM_GENERATED`** : non listables dans le contrat actuel ; ne pas les attendre côté mobile.
+
+## Clarifications
+
+### Session 2026-12-01 — réponses utilisateur (définitives)
+
+- Q: Sur quels champs la recherche Quiz doit-elle porter ? → **B : titre du quiz uniquement**, via le filtre `name` existant — mobile-only côté contrat, aucun changement API/SDK.
+- Q: Où vit la recherche dans l'interface ? → **A : onglet Rechercher dédié** (`SearchRoute`), segments Quiz/Espèces/Personnes, Quiz seul actif.
+- Q: Comment la recherche est-elle déclenchée et paginée ? → **A : serveur en direct**, debounce 300 ms, minimum 2 caractères, annulation, défilement infini.
+- Q: Que montrer avant la première saisie et en l'absence de résultat ? → **A : état d'invitation** sans requête avant le seuil ; « aucun résultat » explicite.
+- Q: Quel comportement hors ligne / cache pour les résultats ? → **A : réseau uniquement**, erreur + « Réessayer », cache Explorer intact.
+- Q: Où s'arrête EXP-02A face à EXP-03 (filtres/tri) ? → **A : texte seul**, tri `CREATED_AT DESC` fixe, aucun filtre.
+
+**Note technique associée (utilisateur)** : « Utiliser Postgres FTS… Utilise pg_trgm. Utilise un index optimisé. » — retenue comme **tranche `api` d'optimisation sans changement de contrat** : `pg_trgm` + index GIN trigram sur la colonne de titre + échappement des jokers, sémantique de filtrage inchangée (pas de `tsvector`). Interprétation explicite dans `api/specs/EXP-02A-rechercher-quiz/plan.md` (§Prérequis API) pour relecture.
+
+## Out of Scope
+
+- Recherche d'espèce et segment Espèces (EXP-02B) ; normalisation d'accents.
+- Filtres, tri contrôlable, combinaison recherche + filtres (EXP-03).
+- Détail d'un quiz au tap (EXP-04) ; favoris et partage (EXP-05).
+- Recherche de personnes / profils publics (hors MVP).
+- Historique de recherche, suggestions, tendances, autocomplétion.
+- Mode hors ligne complet et cache dédié aux résultats de recherche.
+- Changement de contrat API/OpenAPI/SDK (rejeté par Q1=B) : ni nouveau paramètre `query`, ni recherche multi-champs, ni republication SDK.
+- Classement, gamification, quiz `SYSTEM_GENERATED` listables.
+- Toute implémentation jusqu'à validation du lead (`implement` non lancé).
+
+## Traceability
+
+- Backlog : `~/.claude-mem/deliverables/plantaludum/plan-adoption-speckit.md` §4.2, ligne **EXP-02A — Rechercher un quiz**.
+- Spec de référence EXP-01 : `specs/001-parcourir-quiz-disponibles/spec.md` (permissions, tri, pagination, carte, cache, états).
+- Contrat de référence EXP-01 : `specs/001-parcourir-quiz-disponibles/contracts/api-contract.md` ; contrat EXP-02A : `contracts/api-contract.md` (présent fichier : **inchangé**).
+- Tranche API associée (sans contrat) : `api/specs/EXP-02A-rechercher-quiz/spec.md`.
+- Design : Figma `0:1`, Research `522:8880` (normatif après validation du doublon) ; `469:4552` ancienne version, non normative.
+- Code lu (lecture seule) : `features/explore/...` (carte, ViewModel, repository, Room), `app/shell/AppShell.kt` (`SearchRoute` placeholder), `api/quiz/.../QuizController.kt` (filtre `name`), `api/sdk` (`searchQuizzes(name=…)`).
+- Constitution mobile : `.specify/memory/constitution.md` (chaîne Spec Kit, flow-back, i18n, états, Figma, gates).
