@@ -3,7 +3,7 @@ package org.plantaludum.mobileapp.features.search.presentation.search
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
 
 /**
- * Everything the Search screen renders (EXP-02A).
+ * Everything the Search screen renders.
  *
  * Distinct flags rather than one enum so the UI can show the list, the footer spinner and an
  * error footer at the same time. [error] only covers the first page; [loadMoreError] is a
@@ -32,11 +32,11 @@ data class SearchState(
     val normalizedQuery: String
         get() = query.trim()
 
-    /** Nothing significant typed: invitation state, no request (FR-004). */
+    /** Nothing significant typed: invitation state, no request. */
     val isInvitation: Boolean
         get() = normalizedQuery.isEmpty()
 
-    /** One character: ask for more, no request (FR-005). */
+    /** One character: ask for more, no request. */
     val isTooShort: Boolean
         get() = normalizedQuery.length in 1 until MIN_TERM_LENGTH
 
@@ -49,13 +49,13 @@ data class SearchState(
         get() = isLoading && quizzes.isEmpty()
 
     companion object {
-        /** Significant characters required before a request is sent (Q3=A). */
+        /** Significant characters required before a request is sent. */
         const val MIN_TERM_LENGTH = 2
 
         /** Client-side bound on the typed term (spec edge case: very long term). */
         const val MAX_QUERY_LENGTH = 100
 
-        /** Pause after the last keystroke before searching (Q3=A). */
+        /** Pause after the last keystroke before searching. */
         const val DEBOUNCE_MILLIS = 300L
     }
 }

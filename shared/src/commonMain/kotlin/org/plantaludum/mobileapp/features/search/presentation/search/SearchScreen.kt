@@ -91,7 +91,7 @@ fun SearchScreenRoot(
 }
 
 /**
- * EXP-02A search tab: search field, scope segments (Quiz active, Species/People inert) and the
+ * Search tab: search field, scope segments (Quiz active, Species/People inert) and the
  * result list reusing the Explorer [QuizCard].
  *
  * Implementation note (plan, T093): Material3's `SearchBar` in 1.11.0-alpha07 is an expanding
@@ -108,7 +108,7 @@ fun SearchScreen(
 ) {
     val listState = rememberLazyListState()
 
-    // A new term replaces the list and restarts it at the top for that term (US2 #6).
+    // A new term replaces the list and restarts it at the top for that term.
     LaunchedEffect(state.term) {
         if (state.term != null) listState.scrollToItem(0)
     }
@@ -235,7 +235,7 @@ private fun SearchField(
             shape = RoundedCornerShape(28.dp),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         )
-        // The mock's filter icon stays visible but inert: filters are EXP-03 (Q6=A).
+        // The mock's filter icon stays visible but inert: filters are out of scope here.
         IconButton(onClick = {}, enabled = false) {
             Icon(
                 imageVector = Lucide.Filter,
@@ -248,8 +248,8 @@ private fun SearchField(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SearchScopeSegments() {
-    // Quiz is the only scope EXP-02A delivers; Species (EXP-02B) and People (out of MVP)
-    // are visible but inert, as on the Figma screen 522:8880.
+    // Quiz is the only shipped scope; Species and People are visible but inert, as on the
+    // Figma screen 522:8880.
     val options: List<Pair<StringResource, Boolean>> = listOf(
         Res.string.search_segment_quiz to true,
         Res.string.search_segment_species to false,
