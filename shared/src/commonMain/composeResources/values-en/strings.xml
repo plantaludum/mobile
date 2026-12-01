@@ -7,7 +7,6 @@
     <string name="onboarding_welcome_button_login">Login</string>
     <string name="onboarding_welcome_button_without_account">Continue without account</string>
 
-    <string name="feed_search_placeholder">Search a quiz, a plant…</string>
     <string name="feed_section_quiz">Quiz</string>
     <string name="feed_quiz_species_count">%1$d plants</string>
     <string name="feed_action_play">Play</string>
@@ -34,4 +33,21 @@
     <string name="feed_offline">Offline — showing saved quizzes.</string>
     <string name="feed_image_attribution">Photo: %1$s</string>
     <string name="feed_image_unavailable">Image unavailable</string>
+
+    <!-- EXP-02A — Search tab (title-only quiz search) -->
+    <string name="search_placeholder">Search a quiz by title…</string>
+    <string name="search_invitation">Search a quiz by its title.</string>
+    <string name="search_too_short">Type at least 2 characters.</string>
+    <string name="search_no_result">No quiz matches “%1$s”.</string>
+    <string name="search_loading">Searching…</string>
+    <string name="search_error">The search could not be completed.</string>
+    <string name="search_error_network">No internet connection. Check your connection and try again.</string>
+    <string name="search_error_timeout">The server took too long to answer. Please try again.</string>
+    <string name="search_retry">Retry</string>
+    <string name="search_cd_bar">Search a quiz by title</string>
+    <string name="search_cd_clear">Clear the search</string>
+    <string name="search_cd_filter">Filters (not available yet)</string>
+    <string name="search_segment_quiz">Quiz</string>
+    <string name="search_segment_species">Species</string>
+    <string name="search_segment_people">People</string>
 </resources>

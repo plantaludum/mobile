@@ -7,7 +7,6 @@
     <string name="onboarding_welcome_button_login">Se connecter</string>
     <string name="onboarding_welcome_button_without_account">Continuer sans compte</string>
 
-    <string name="feed_search_placeholder">Rechercher un quiz, une plante…</string>
     <string name="feed_section_quiz">Quiz</string>
     <string name="feed_quiz_species_count">%1$d plantes</string>
     <string name="feed_action_play">Jouer</string>
@@ -34,4 +33,21 @@
     <string name="feed_offline">Hors ligne — quiz enregistrés affichés.</string>
     <string name="feed_image_attribution">Photo : %1$s</string>
     <string name="feed_image_unavailable">Image indisponible</string>
+
+    <!-- EXP-02A — onglet Rechercher (recherche par titre) -->
+    <string name="search_placeholder">Rechercher un quiz par titre…</string>
+    <string name="search_invitation">Recherchez un quiz par son titre.</string>
+    <string name="search_too_short">Saisissez au moins 2 caractères.</string>
+    <string name="search_no_result">Aucun quiz ne correspond à « %1$s ».</string>
+    <string name="search_loading">Recherche en cours…</string>
+    <string name="search_error">La recherche n’a pas abouti.</string>
+    <string name="search_error_network">Pas de connexion internet. Vérifiez votre connexion et réessayez.</string>
+    <string name="search_error_timeout">Le serveur met trop de temps à répondre. Réessayez.</string>
+    <string name="search_retry">Réessayer</string>
+    <string name="search_cd_bar">Rechercher un quiz par titre</string>
+    <string name="search_cd_clear">Effacer la recherche</string>
+    <string name="search_cd_filter">Filtres (bientôt disponible)</string>
+    <string name="search_segment_quiz">Quiz</string>
+    <string name="search_segment_species">Espèces</string>
+    <string name="search_segment_people">Personnes</string>
 </resources>
