@@ -230,27 +230,63 @@
 
 ### B. [mobile] Explorer sur l'endpoint feed dédié (item 2 de la revue)
 
-- [ ] T120 [US1-fix] [mobile] `shared/.../features/explore/data/network/QuizRemoteDataSource.kt` : interface **feed-only**, méthode `getFeed(page, size)` (le paramètre `name` disparaît de ce chemin) ; KDoc de `QuizPageDto` généralisé (« une page de quiz, en termes SDK »).
-- [ ] T121 [US1-fix] [mobile] `PlantaludumQuizRemoteDataSource` : appeler `apiClient.feed.getFeed(page, size, includeTaxon = true, includeTaxonPreview = true)` et mapper `FeedPageDtoOut` → `QuizPageDto` (`items = envelope.items.mapNotNull { it.quiz }` — feed v1 = items `QUIZ` seulement, un éventuel item non-quiz est ignoré, comportement documenté).
-- [ ] T122 [US1-fix] [mobile] `DefaultQuizRepository.getQuizzes` : basculer sur `getFeed(page, size)` — cache Room (accumulation page 0+), TTL, repli hors ligne et états **inchangés** (FR-014/EXP-01) ; supprimer `searchQuizzes` de l'implémentation et de l'interface `QuizRepository` (feed redevient feed-only).
-- [ ] T123 [US1-fix] [mobile] Extraction du **résolveur de métadonnées taxon** (`TaxonMetadataResolver`) à partir de `resolveTaxons` — une seule règle TTL/stale, partagée feed + recherche.
-- [ ] T124 [US1-fix] [mobile] Flow-back EXP-01 : consigner dans `specs/001-parcourir-quiz-disponibles/plan.md` (section flow-back, addition datée) le passage de l'Explorer à `GET /api/v1/feed` — fait dans ce plan de fix, à relire.
+- [x] T120 [US1-fix] [mobile] `shared/.../features/explore/data/network/QuizRemoteDataSource.kt` : interface **feed-only**, méthode `getFeed(page, size)` (le paramètre `name` disparaît de ce chemin) ; KDoc de `QuizPageDto` généralisé (« une page de quiz, en termes SDK »).
+- [x] T121 [US1-fix] [mobile] `PlantaludumQuizRemoteDataSource` : appeler `apiClient.feed.getFeed(page, size, includeTaxon = true, includeTaxonPreview = true)` et mapper `FeedPageDtoOut` → `QuizPageDto` (`items = envelope.items.mapNotNull { it.quiz }` — feed v1 = items `QUIZ` seulement, un éventuel item non-quiz est ignoré, comportement documenté).
+- [x] T122 [US1-fix] [mobile] `DefaultQuizRepository.getQuizzes` : basculer sur `getFeed(page, size)` — cache Room (accumulation page 0+), TTL, repli hors ligne et états **inchangés** (FR-014/EXP-01) ; supprimer `searchQuizzes` de l'implémentation et de l'interface `QuizRepository` (feed redevient feed-only).
+- [x] T123 [US1-fix] [mobile] Extraction du **résolveur de métadonnées taxon** (`TaxonMetadataResolver`) à partir de `resolveTaxons` — une seule règle TTL/stale, partagée feed + recherche.
+- [x] T124 [US1-fix] [mobile] Flow-back EXP-01 : consigner dans `specs/001-parcourir-quiz-disponibles/plan.md` (section flow-back, addition datée) le passage de l'Explorer à `GET /api/v1/feed` — fait dans ce plan de fix, à relire.
 
 ### C. [mobile] Data source + repository dédiés dans le module search (item 3)
 
-- [ ] T125 [US1-fix] [mobile] Créer `shared/.../features/search/data/network/SearchQuizRemoteDataSource.kt` (+ interface) : `apiClient.quizzes.searchQuizzes(name = …, page, size, includeTaxon = true, includeTaxonPreview = true)` → `QuizPageDto` (réutilise le DTO miroir SDK, pas de duplication).
-- [ ] T126 [US1-fix] [mobile] Créer `features/search/domain/SearchQuizRepository.kt` + `features/search/data/repository/DefaultSearchQuizRepository.kt` : réseau uniquement, **aucun** `replaceFeed`/`getCachedQuizzes`, métadonnées taxon via le résolveur partagé (cache taxon en lecture).
-- [ ] T127 [US1-fix] [mobile] `SearchViewModel` : injecter `SearchQuizRepository` ; `SearchModule` : fournir data source + repository + ViewModel ; `exploreModule` reste feed-only.
-- [ ] T128 [US1-fix] [mobile] Tests adaptés **sans toucher aux assertions** : `SearchRepositoryNoCacheTest` → `DefaultSearchQuizRepository` + fake du data source search ; `QuizCacheTest.FakeRemoteDataSource` → `getFeed(page, size)` ; `FeedViewModelTest.FakeQuizRepository` → suppression de l'override `searchQuizzes` ; `SearchViewModelTest` → fake `SearchQuizRepository`. Les 20 tests Explorer restent verts.
+- [x] T125 [US1-fix] [mobile] Créer `shared/.../features/search/data/network/SearchQuizRemoteDataSource.kt` (+ interface) : `apiClient.quizzes.searchQuizzes(name = …, page, size, includeTaxon = true, includeTaxonPreview = true)` → `QuizPageDto` (réutilise le DTO miroir SDK, pas de duplication).
+- [x] T126 [US1-fix] [mobile] Créer `features/search/domain/SearchQuizRepository.kt` + `features/search/data/repository/DefaultSearchQuizRepository.kt` : réseau uniquement, **aucun** `replaceFeed`/`getCachedQuizzes`, métadonnées taxon via le résolveur partagé (cache taxon en lecture).
+- [x] T127 [US1-fix] [mobile] `SearchViewModel` : injecter `SearchQuizRepository` ; `SearchModule` : fournir data source + repository + ViewModel ; `exploreModule` reste feed-only.
+- [x] T128 [US1-fix] [mobile] Tests adaptés **sans toucher aux assertions** : `SearchRepositoryNoCacheTest` → `DefaultSearchQuizRepository` + fake du data source search ; `QuizCacheTest.FakeRemoteDataSource` → `getFeed(page, size)` ; `FeedViewModelTest.FakeQuizRepository` → suppression de l'override `searchQuizzes` ; `SearchViewModelTest` → fake `SearchQuizRepository`. Les 20 tests Explorer restent verts.
 
 ### D. [mobile] Hygiène des commentaires (item 4)
 
-- [ ] T129 [US1-fix] [mobile] Retirer des commentaires du **code mobile** (sources + tests, ~56 occurrences dans 25 fichiers — liste exacte dans le livrable de fix) toutes les références méta (`EXP-01`/`EXP-02A`/`Q…=A`/`NQ…`/`FR-…`/`SC-…`/`US…`), en **conservant le contenu technique** (pourquoi, comportement, limites) ; ne pas toucher aux dossiers `specs/` ; mobile uniquement. **Décision utilisateur (2026-12-01) : balayage LIMITÉ au périmètre de la branche** — seuls les fichiers de code ajoutés ou modifiés par `feat/exp-02a-rechercher-quiz` sont balayés (`features/search/**`, `features/explore/data/network/QuizRemoteDataSource.kt`, `PlantaludumQuizRemoteDataSource.kt`, `features/explore/data/repository/{DefaultQuizRepository,TaxonMetadataResolver}.kt`, `features/explore/domain/QuizRepository.kt`, `app/shell/AppShell.kt`, `core/di/initKoin.kt`, et les tests `features/search/*`, `FeedViewModelTest`, `QuizCacheTest`, `FeedRemoteDataSourceTest`). Les marqueurs hérités d'EXP-01 dans des fichiers **déjà sur `main` et non touchés par la branche** (`QuizCard`, `FeedScreen`, `SpeciesCard`, `QuizMapper`, `RoomQuizLocalDataSource`, `DatabaseMigrations`, `QuizDao`, `TaxonEntity`, `Modules.kt`, `App.kt`, …) **restent en place**. Preuve finale attendue : grep sur ce périmètre → 0 match.
+- [x] T129 [US1-fix] [mobile] Retirer des commentaires du **code mobile** (sources + tests, ~56 occurrences dans 25 fichiers — liste exacte dans le livrable de fix) toutes les références méta (`EXP-01`/`EXP-02A`/`Q…=A`/`NQ…`/`FR-…`/`SC-…`/`US…`), en **conservant le contenu technique** (pourquoi, comportement, limites) ; ne pas toucher aux dossiers `specs/` ; mobile uniquement. **Décision utilisateur (2026-12-01) : balayage LIMITÉ au périmètre de la branche** — seuls les fichiers de code ajoutés ou modifiés par `feat/exp-02a-rechercher-quiz` sont balayés (`features/search/**`, `features/explore/data/network/QuizRemoteDataSource.kt`, `PlantaludumQuizRemoteDataSource.kt`, `features/explore/data/repository/{DefaultQuizRepository,TaxonMetadataResolver}.kt`, `features/explore/domain/QuizRepository.kt`, `app/shell/AppShell.kt`, `core/di/initKoin.kt`, et les tests `features/search/*`, `FeedViewModelTest`, `QuizCacheTest`, `FeedRemoteDataSourceTest`). Les marqueurs hérités d'EXP-01 dans des fichiers **déjà sur `main` et non touchés par la branche** (`QuizCard`, `FeedScreen`, `SpeciesCard`, `QuizMapper`, `RoomQuizLocalDataSource`, `DatabaseMigrations`, `QuizDao`, `TaxonEntity`, `Modules.kt`, `App.kt`, …) **restent en place**. Preuve finale attendue : grep sur ce périmètre → 0 match.
 
 ### E. Gates et validation des correctifs
 
-- [ ] T130 [mobile+api] Gates : `./gradlew :shared:testAndroidHostTest`, `:shared:iosSimulatorArm64Test`, `:androidApp:assembleDebug` ; côté api `mvn -pl quiz -am test` puis **`mvn clean test`**.
+- [x] T130 [mobile+api] Gates : `./gradlew :shared:testAndroidHostTest`, `:shared:iosSimulatorArm64Test`, `:androidApp:assembleDebug` ; côté api `mvn -pl quiz -am test` puis **`mvn clean test`**. — volet mobile fait (72 tests Android, 48 iOS filtrés, APK OK) ; volet api laissé à la session parallèle.
 - [ ] T131 [mobile] Validation `quickstart.md` V1–**V12** sur appareil/émulateur avec l'api locale migrée (extension `unaccent` + index réaligné) : notamment **V12** — « espece » (sans accent) DOIT retrouver le quiz « Les fleurs des prés »/« Espèces… » ; Explorer chargé via `/feed` (V1–V3 inchangés côté UI).
-- [ ] T132 [api+mobile] Flow-back : cocher les checklists des deux dépôts ; consigner le rendu SQL final, l'`EXPLAIN` refait et les éventuels replis ; relecture manuelle spec ↔ plan ↔ tasks (0 divergence critique/élevée attendue).
+- [x] T132 [api+mobile] Flow-back : cocher les checklists des deux dépôts ; consigner le rendu SQL final, l'`EXPLAIN` refait et les éventuels replis ; relecture manuelle spec ↔ plan ↔ tasks (0 divergence critique/élevée attendue). — volet mobile consigné ci-dessous ; volet api (SQL/`EXPLAIN`) laissé à la session parallèle.
 
 **Checkpoint** : « espece » trouve « espèce » ; Explorer servi par `/api/v1/feed` avec cache/offline intacts ; la recherche vit dans son module (feed-only vs search-only) ; commentaires de code sans références méta ; gates vertes des deux côtés ; `sdk/` byte-identique.
+
+---
+
+## Flow-back correctifs post-revue — volet mobile (2026-12-01)
+
+**Commits** (empilés sur `1767413`, push **sans merge**) :
+
+1. `9d15adf docs(exp-02a): plan the post-review fixes (feed endpoint, search module, comment sweep)` — les 9 fichiers specs amendés (dont le flow-back EXP-01).
+2. `f555aaf refactor(search): give the quiz search its own data source and repository` — T125–T129 (data source + repository search, `TaxonMetadataResolver` partagé, `SearchViewModel`/`SearchModule`, tests adaptés, 1 nouveau test d'endpoint).
+3. `58564ca refactor(explore): serve the explorer from the dedicated feed endpoint` — T120–T124 (feed-only remote `getFeed`, mapping `FeedPageDtoOut`, retrait de `searchQuizzes` du repository du feed, 3 nouveaux tests d'endpoint).
+4. `chore(search): drop spec references from the code comments` — T129 (sweep des commentaires du périmètre de la branche).
+
+**Gates réelles (sorties Gradle de cette session, `clean` + `--rerun-tasks --no-build-cache`)** :
+
+| Gate | Résultat |
+|---|---|
+| `./gradlew :shared:testAndroidHostTest` | **72 tests, 0 échec, 0 erreur** — 68 précédents + 4 nouveaux (`FeedRemoteDataSourceTest` 3, `SearchRemoteDataSourceTest` 1) ; relancé sans cache après `clean`. |
+| `./gradlew :shared:iosSimulatorArm64Test --tests "features.search.*" --tests "features.explore.Feed*" --tests "…QuizCacheTest"` | **48 tests, 0 échec** (SearchViewModel 18, SearchRepositoryNoCache 6, SearchRemoteDataSource 1, FeedViewModel 6, FeedRemoteDataSource 3, QuizCache 14). |
+| `./gradlew :androidApp:assembleDebug` | **BUILD SUCCESSFUL** ; APK 26,5 Mo régénéré, classes `features.search` présentes dans 5 `.dex`. |
+
+Les 20 tests Explorer (FeedViewModel 6, QuizCache 14) restent verts avec les **assertions d'origine** : seuls les fakes ont suivi les signatures (`getFeed(page, size)` ; `FakeQuizRepository` sans override de recherche ; `DefaultQuizRepository` construit avec le résolveur).
+
+**Décisions et écarts d'implémentation**
+
+- **`TaxonMetadataResolver`** : `features/explore/data/repository/TaxonMetadataResolver.kt`, enregistré `singleOf` dans `exploreModule`, injecté dans les deux repositories (`DefaultQuizRepository`, `DefaultSearchQuizRepository`). La règle TTL/stale/fraîche n'existe plus qu'à un seul endroit ; la politique (`TaxonCachePolicy`) reste fournie par le conteneur.
+- **`DefaultQuizRepository`** : constructeur étendu d'un paramètre `taxonMetadataResolver` (Koin le résout ; le helper de `QuizCacheTest` a été adapté). `getQuizzes` change **uniquement** l'appel remote (`getFeed(page, size)`) ; accumulation de cache, TTL, repli hors ligne et `QuizPage.isFromCache` inchangés.
+- **`QuizPageDto`** : reste défini dans `features/explore/data/network/QuizRemoteDataSource.kt` avec un KDoc généralisé ; réutilisé tel quel par le data source search (aucune duplication du miroir SDK).
+- **Mapping feed** : `items.mapNotNull { it.quiz }` — le feed v1 n'émet que des items `QUIZ` ; un item non-quiz est ignoré (testé) et `totalElements`/`totalPages` sont relayés tels quels (donc `totalElements` peut compter un item non affichable si le feed en émettait un jour — limite documentée).
+- **Tests d'endpoint ajoutés** (non prévus explicitement, mais l'objet du correctif) : `FeedRemoteDataSourceTest` vérifie le chemin `/api/v1/feed` + les paramètres + le mapping et l'erreur serveur ; `SearchRemoteDataSourceTest` vérifie `/api/v1/quizzes/search` + `name`. Une régression d'endpoint était invisible aux tests de ViewModel/repository qui faussent le data source.
+- **T129 — périmètre** (décision utilisateur) : balayage limité aux fichiers de code ajoutés/modifiés par la branche. Preuve : grep `EXP-0|Q[0-9]=|NQ[0-9]|FR-0|SC-0|US[0-9]` sur ce périmètre → **0 match** ; les marqueurs hérités d'EXP-01 dans des fichiers non touchés par la branche restent en place (`QuizCard`, `FeedScreen`, `SpeciesCard`, `QuizMapper`, `RoomQuizLocalDataSource`, `DatabaseMigrations`, `QuizDao`, `TaxonEntity`, `Modules.kt`, `App.kt`, `ApiClientTest`, `WelcomeScreen`).
+- **Aucun** changement de contrat, de SDK (0.2.0), de migration Room ni du dépôt `api` (`git status --porcelain` vide côté api et `sdk/`).
+
+**Reste à faire**
+
+- **T131 / V12–V13** : validation device non exécutée ici (nécessite un appareil et l'API locale migrée avec `unaccent`). V12 exige la tranche api T100–T107 déployée ; V13 est vérifiable dès maintenant avec le SDK 0.2.0 (Explorer via `/feed`).
+- Volets `api` T100–T107 (unaccent, index, `EXPLAIN`) et T132 api : session parallèle.

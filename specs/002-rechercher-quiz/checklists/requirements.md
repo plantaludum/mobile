@@ -50,14 +50,16 @@
 - [ ] T092 : validation device V1–V11 (appareil + API locale) — à faire par l'utilisateur.
 - [ ] Volets `api` (EXPLAIN / plans génériques / repli privilèges) : session parallèle `api`.
 
-## Correctifs post-revue utilisateur (2026-12-01 — plan d'exécution, non implémentés)
+## Correctifs post-revue utilisateur (2026-12-01 — volet mobile implémenté)
 
 L'utilisateur a revu l'implémentation et refusé le merge temporairement ; quatre correctifs sont planifiés (tâches T100+ dans `tasks.md`, détail dans `plan.md` §« Correctifs post-revue » et `~/.claude-mem/deliverables/plantaludum/exp02a-fix-plan.md`) :
 
 - [ ] **Item 1 (api)** — « Utiliser unaccent dans la recherche » : filtre `name` insensible aux accents — **FR-008 réécrite** (comportement attendu, plus une limitation) ; miroir api FR-012..FR-018 ; changeSets additifs `quiz-5..7` ; contrat HTTP inchangé ; T100–T107 [api].
-- [ ] **Item 2 (mobile)** — « Utiliser le /api/v1/feed » pour l'Explorer : vérifié, l'Explorer appelle aujourd'hui `searchQuizzes` sans filtre → **FR-018 ajoutée** ; cache/TTL/offline et tests Explorer intacts (fakes adaptés, assertions inchangées) ; T120–T124.
-- [ ] **Item 3 (mobile)** — data source + repository de recherche dédiés dans le module search : **FR-019 ajoutée** ; le data source du feed redevient feed-only ; résolveur de métadonnées taxon partagé ; T125–T128.
-- [ ] **Item 4 (mobile)** — hygiène des commentaires : retrait des références méta du code mobile (contenu technique conservé, dossiers `specs/` intouchés) ; T129.
-- [ ] T130–T132 : gates des deux dépôts (`mvn clean test` api), validation quickstart **V12** (« espece » → « Espèces ») et **V13** (Explorer via `/feed`), flow-back des deux checklists.
+- [x] **Item 2 (mobile)** — « Utiliser le /api/v1/feed » pour l'Explorer : `QuizRemoteDataSource.getFeed` (feed-only) + mapping `FeedPageDtoOut` (`mapNotNull { it.quiz }`) ; cache/TTL/offline et tests Explorer intacts (fakes adaptés, assertions inchangées) — 72 tests shared verts ; T120–T124.
+- [x] **Item 3 (mobile)** — data source + repository de recherche dédiés dans le module search : `SearchQuizRemoteDataSource` + `DefaultSearchQuizRepository`, `TaxonMetadataResolver` partagé, `QuizRepository.searchQuizzes` retiré ; T125–T128.
+- [x] **Item 4 (mobile)** — hygiène des commentaires : références méta retirées du code **périmètre branche** (contenu technique conservé, dossiers `specs/` intouchés, marqueurs hérités d'EXP-01 dans les fichiers non touchés laissés en place) ; grep de périmètre → 0 match ; T129.
+- [x] T130 (mobile) : 72 tests `:shared:testAndroidHostTest`, 48 tests iOS filtrés, `:androidApp:assembleDebug` — après `clean` + `--rerun-tasks --no-build-cache`.
+- [ ] T131 : validation device **V12** (« espece » → « Espèces », exige l'api `unaccent`) et **V13** (Explorer via `/feed`) — à faire par l'utilisateur.
+- [x] T132 (mobile) : flow-back consigné dans `tasks.md` §Flow-back correctifs post-revue ; volets api (SQL final, `EXPLAIN`, `mvn clean test`) laissés à la session parallèle.
 
 Décisions de plan **contestables à la relecture** : repository de recherche déplacé dans `features/search` (vs méthode gardée sur le repository du feed) ; résolveur taxon extrait et partagé (vs duplication) ; réutilisation de `QuizPageDto` pour les deux endpoints ; balayage des commentaires étendu aux marqueurs hérités d'EXP-01 dans des fichiers non touchés par la branche ; wrapper IMMUTABLE + dictionnaire qualifié côté api ; pré-requête `id IN` pour le prédicat `name`.
