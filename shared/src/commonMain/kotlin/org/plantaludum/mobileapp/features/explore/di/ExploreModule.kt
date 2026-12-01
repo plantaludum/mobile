@@ -9,12 +9,14 @@ import org.plantaludum.mobileapp.features.explore.data.local.RoomQuizLocalDataSo
 import org.plantaludum.mobileapp.features.explore.data.network.PlantaludumQuizRemoteDataSource
 import org.plantaludum.mobileapp.features.explore.data.network.QuizRemoteDataSource
 import org.plantaludum.mobileapp.features.explore.data.repository.DefaultQuizRepository
+import org.plantaludum.mobileapp.features.explore.data.repository.TaxonMetadataResolver
 import org.plantaludum.mobileapp.features.explore.domain.QuizRepository
 import org.plantaludum.mobileapp.features.explore.presentation.feed.FeedViewModel
 
 val exploreModule = module {
     singleOf(::PlantaludumQuizRemoteDataSource).bind<QuizRemoteDataSource>()
     singleOf(::RoomQuizLocalDataSource).bind<QuizLocalDataSource>()
+    singleOf(::TaxonMetadataResolver)
     singleOf(::DefaultQuizRepository).bind<QuizRepository>()
     viewModelOf(::FeedViewModel)
 }

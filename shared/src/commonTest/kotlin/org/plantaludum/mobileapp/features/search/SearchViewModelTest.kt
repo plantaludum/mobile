@@ -16,6 +16,7 @@ import org.plantaludum.mobileapp.features.explore.domain.Quiz
 import org.plantaludum.mobileapp.features.explore.domain.QuizPage
 import org.plantaludum.mobileapp.features.explore.domain.QuizRepository
 import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
+import org.plantaludum.mobileapp.features.search.domain.SearchQuizRepository
 import org.plantaludum.mobileapp.features.search.presentation.search.SearchAction
 import org.plantaludum.mobileapp.features.search.presentation.search.SearchError
 import org.plantaludum.mobileapp.features.search.presentation.search.SearchState
@@ -53,15 +54,12 @@ class SearchViewModelTest {
 
     private data class Request(val name: String, val page: Int, val size: Int)
 
-    private class FakeSearchRepository : QuizRepository {
+    private class FakeSearchRepository : SearchQuizRepository {
         val requests = mutableListOf<Request>()
         val results = mutableMapOf<Pair<String, Int>, Result<QuizPage, DataError.Remote>>()
         /** When true each search call suspends on a fresh gate until the test completes it. */
         var gated = false
         val gates = mutableListOf<CompletableDeferred<Unit>>()
-
-        override suspend fun getQuizzes(page: Int, size: Int): Result<QuizPage, DataError.Remote> =
-            Result.Error(DataError.Remote.UNKNOWN)
 
         override suspend fun searchQuizzes(
             name: String,
@@ -92,7 +90,7 @@ class SearchViewModelTest {
         }
     }
 
-    // --- Initial states (FR-004, FR-005) ---
+    // --- Initial states ---
 
     @Test
     fun opensInTheInvitationStateWithoutQuerying() = runTest(dispatcher) {
@@ -116,7 +114,7 @@ class SearchViewModelTest {
 
         assertTrue(viewModel.state.value.isTooShort)
         assertFalse(viewModel.state.value.isInvitation)
-        assertTrue(repo.requests.isEmpty(), "1 character never queries (FR-005)")
+        assertTrue(repo.requests.isEmpty(), "1 character never queries")
     }
 
     @Test
@@ -144,7 +142,7 @@ class SearchViewModelTest {
         assertEquals(listOf("a"), viewModel.state.value.quizzes.map { it.id })
     }
 
-    // --- Debounce (FR-002) ---
+    // --- Debounce ---
 
     @Test
     fun oneRequestPerTypingPause() = runTest(dispatcher) {
@@ -198,7 +196,7 @@ class SearchViewModelTest {
         assertEquals(0, viewModel.state.value.page)
     }
 
-    // --- Results, ordering, empty state (FR-007/009/012) ---
+    // --- Results, ordering, empty state ---
 
     @Test
     fun validTermShowsTheServerResultsInServerOrder() = runTest(dispatcher) {
@@ -210,7 +208,7 @@ class SearchViewModelTest {
         advanceUntilIdle()
 
         val state = viewModel.state.value
-        assertEquals(listOf("b", "a"), state.quizzes.map { it.id }, "no client sorting (FR-009)")
+        assertEquals(listOf("b", "a"), state.quizzes.map { it.id }, "no client sorting")
         assertEquals("flore", state.term)
         assertTrue(state.hasLoaded)
         assertFalse(state.isLoading)
@@ -279,7 +277,7 @@ class SearchViewModelTest {
         assertEquals(SearchError.UNKNOWN, viewModel.state.value.error)
     }
 
-    // --- Obsolescence (FR-003) ---
+    // --- Obsolescence ---
 
     @Test
     fun aLateAnswerForThePreviousTermIsNeverApplied() = runTest(dispatcher) {
@@ -332,7 +330,7 @@ class SearchViewModelTest {
         assertFalse(viewModel.state.value.hasLoaded)
     }
 
-    // --- Infinite scroll (FR-010) ---
+    // --- Infinite scroll ---
 
     @Test
     fun loadMoreAppendsTheNextPageAndStopsAtTheEnd() = runTest(dispatcher) {
@@ -435,7 +433,7 @@ class SearchViewModelTest {
         assertEquals(
             listOf("a", "b", "c"),
             state.quizzes.map { it.id },
-            "permissions and visibility are enforced server-side (FR-013); the client keeps the page",
+            "permissions and visibility are enforced server-side; the client keeps the page",
         )
         assertEquals(1, repo.requests.size)
         assertNotNull(state.term)

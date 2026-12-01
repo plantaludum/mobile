@@ -10,12 +10,13 @@ import org.plantaludum.mobileapp.core.domain.Result
 import org.plantaludum.mobileapp.core.domain.TimeProvider
 import org.plantaludum.mobileapp.features.explore.data.local.QuizLocalDataSource
 import org.plantaludum.mobileapp.features.explore.data.network.QuizPageDto
-import org.plantaludum.mobileapp.features.explore.data.network.QuizRemoteDataSource
-import org.plantaludum.mobileapp.features.explore.data.repository.DefaultQuizRepository
+import org.plantaludum.mobileapp.features.explore.data.repository.TaxonMetadataResolver
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
 import org.plantaludum.mobileapp.features.explore.domain.QuizRepository
 import org.plantaludum.mobileapp.features.explore.domain.TaxonCachePolicy
 import org.plantaludum.mobileapp.features.explore.domain.TaxonMetadata
+import org.plantaludum.mobileapp.features.search.data.network.SearchQuizRemoteDataSource
+import org.plantaludum.mobileapp.features.search.data.repository.DefaultSearchQuizRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -62,15 +63,15 @@ private class RecordingRemote(
             totalPages = 1,
         )
     ),
-) : QuizRemoteDataSource {
-    data class Call(val page: Int, val size: Int, val name: String?)
+) : SearchQuizRemoteDataSource {
+    data class Call(val page: Int, val size: Int, val name: String)
 
     val calls = mutableListOf<Call>()
 
     override suspend fun searchQuizzes(
+        name: String,
         page: Int,
         size: Int,
-        name: String?,
     ): Result<QuizPageDto, DataError.Remote> {
         calls += Call(page, size, name)
         return result
@@ -78,8 +79,8 @@ private class RecordingRemote(
 }
 
 /**
- * Cache fake that fails loudly if the search path touches the Explorer feed cache
- * (FR-014): reading [getCachedQuizzes] or writing [replaceFeed] is forbidden on search.
+ * Cache fake that fails loudly if the search path touches the Explorer feed cache:
+ * reading [getCachedQuizzes] or writing [replaceFeed] is forbidden on search.
  */
 private class FeedCacheForbiddenLocal(
     val taxons: MutableMap<Long, TaxonMetadata> = mutableMapOf(),
@@ -108,9 +109,14 @@ private class FeedCacheForbiddenLocal(
 }
 
 private fun repository(
-    remote: QuizRemoteDataSource,
+    remote: SearchQuizRemoteDataSource,
     local: QuizLocalDataSource,
-) = DefaultQuizRepository(remote, local, TaxonCachePolicy(), TimeProvider { NOW })
+) = DefaultSearchQuizRepository(
+    searchQuizRemoteDataSource = remote,
+    taxonMetadataResolver = TaxonMetadataResolver(local),
+    taxonCachePolicy = TaxonCachePolicy(),
+    timeProvider = TimeProvider { NOW },
+)
 
 private fun taxonMeta(
     id: Long,
@@ -129,7 +135,7 @@ private fun taxonMeta(
 )
 
 /**
- * EXP-02A T042 — the search path is network only and isolated from the Explorer feed cache.
+ * The search path is network only and isolated from the Explorer feed cache.
  */
 class SearchRepositoryNoCacheTest {
 
@@ -158,7 +164,7 @@ class SearchRepositoryNoCacheTest {
         assertEquals(
             emptyList(),
             local.forbiddenCalls,
-            "search must not call getCachedQuizzes/replaceFeed (FR-014)",
+            "search must not call getCachedQuizzes/replaceFeed",
         )
     }
 
@@ -192,7 +198,7 @@ class SearchRepositoryNoCacheTest {
         val page = (repository(RecordingRemote(), FeedCacheForbiddenLocal()).searchQuizzes("flore") as Result.Success)
             .data
 
-        assertTrue(!page.isFromCache, "search results are always server data (Q5=A)")
+        assertTrue(!page.isFromCache, "search results are always server data")
         assertEquals(1, page.totalPages)
         assertEquals("La flore du printemps", page.quizzes.single().name)
     }
@@ -217,7 +223,7 @@ class SearchRepositoryNoCacheTest {
         val page = (repository(remote, FeedCacheForbiddenLocal()).searchQuizzes("flore", page = 2) as Result.Success)
             .data
 
-        assertEquals(listOf("b", "a"), page.quizzes.map { it.id }, "server order is kept (FR-009)")
+        assertEquals(listOf("b", "a"), page.quizzes.map { it.id }, "server order is kept")
         assertEquals(2, page.page)
         assertEquals(3, page.totalPages)
         assertEquals(listOf(RecordingRemote.Call(2, QuizRepository.DEFAULT_PAGE_SIZE, "flore")), remote.calls)

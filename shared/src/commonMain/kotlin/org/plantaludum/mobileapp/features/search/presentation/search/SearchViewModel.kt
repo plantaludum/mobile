@@ -14,21 +14,22 @@ import org.plantaludum.mobileapp.core.domain.onError
 import org.plantaludum.mobileapp.core.domain.onSuccess
 import org.plantaludum.mobileapp.features.explore.domain.QuizPage
 import org.plantaludum.mobileapp.features.explore.domain.QuizRepository
+import org.plantaludum.mobileapp.features.search.domain.SearchQuizRepository
 
 private val PAGE_SIZE = QuizRepository.DEFAULT_PAGE_SIZE
 
 /**
- * EXP-02A search state holder.
+ * Search state holder.
  *
  * - debounce: one request per typing pause ([SearchState.DEBOUNCE_MILLIS]);
  * - threshold: fewer than [SearchState.MIN_TERM_LENGTH] significant characters never query;
  * - obsolescence: every query change cancels the in-flight request and bumps [requestToken],
- *   so a late answer for an old term can never be applied (FR-003);
+ *   so a late answer for an old term can never be applied;
  * - server-driven only: no local filtering, no sorting, no access to the Explorer cache —
- *   permissions and ordering come from the API exactly like the feed (FR-007, FR-009, FR-013).
+ *   permissions and ordering come from the API exactly like the feed.
  */
 class SearchViewModel(
-    private val quizRepository: QuizRepository,
+    private val searchQuizRepository: SearchQuizRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SearchState())
@@ -63,7 +64,7 @@ class SearchViewModel(
 
         val term = query.trim()
         if (term.length < SearchState.MIN_TERM_LENGTH) {
-            // Empty (invitation) or one character (too short): drop results, no request (FR-004/5).
+            // Empty (invitation) or one character (too short): drop results, no request.
             _state.update {
                 it.copy(
                     query = query,
@@ -108,8 +109,8 @@ class SearchViewModel(
             )
         }
         searchJob = viewModelScope.launch {
-            val result = quizRepository.searchQuizzes(term, page = 0, size = PAGE_SIZE)
-            // Only the latest query may write state: an old answer is ignored (FR-003).
+            val result = searchQuizRepository.searchQuizzes(term, page = 0, size = PAGE_SIZE)
+            // Only the latest query may write state: an old answer is ignored.
             if (token != requestToken) return@launch
             result
                 .onSuccess { page -> applyFirstPage(page) }
@@ -146,7 +147,7 @@ class SearchViewModel(
         val token = requestToken
         searchJob = viewModelScope.launch {
             _state.update { it.copy(isLoadingMore = true) }
-            val result = quizRepository.searchQuizzes(term, page = current.page + 1, size = PAGE_SIZE)
+            val result = searchQuizRepository.searchQuizzes(term, page = current.page + 1, size = PAGE_SIZE)
             if (token != requestToken) return@launch
             result
                 .onSuccess { page -> applyNextPage(page) }
