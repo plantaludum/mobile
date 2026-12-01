@@ -38,3 +38,14 @@
 - Conséquences assumées de Q1=B : un terme qui ne matche que le nom d'une espèce ne retourne rien (EXP-02B) ; les accents ne sont pas normalisés (limitation documentée) ; le placeholder existant « un quiz, une plante… » est trompeur et sera corrigé dans le plan.
 - Les recommandations du kickoff (Q1=A) n'ont **pas** été retenues par l'utilisateur ; la spec reflète les réponses définitives, pas la recommandation.
 - Chaîne : `specify` → `clarify` (résolu) → `plan` → `tasks` → auto-`analyze` (2026-12-01) ; `implement` **non lancé**.
+
+## Flow-back implémentation mobile (2026-12-01)
+
+- [x] T040–T043 : chemin `searchQuizzes(name, page, size)` réseau uniquement, cache Explorer jamais lu/écrit (`SearchRepositoryNoCacheTest`).
+- [x] T050–T056, T060–T062 : écran Rechercher (champ, segments Quiz actif / Espèces / Personnes inertes, icône filtre inerte), debounce 300 ms, seuil 2 caractères, annulation + garde d'obsolétisme, défilement infini 20/page, états explicites.
+- [x] T070–T071 : invitation / saisie insuffisante / chargement / aucun résultat / erreur + « Réessayer » ; tous localisés dans les 3 locales.
+- [x] T080–T081 : régression Explorer (20 tests feed/cache verts, assertions inchangées) ; aucun partage du chemin `getQuizzes`/`replaceFeed` avec la recherche.
+- [x] T090 : libellés d'accessibilité barre / effacer / filtre / segments (`contentDescription`).
+- [x] T093 : décisions consignées (`SearchBar` → repli `OutlinedTextField`, isolation du cache, token d'obsolescence) dans `tasks.md` §Flow-back.
+- [ ] T092 : validation device V1–V11 (appareil + API locale) — à faire par l'utilisateur.
+- [ ] Volets `api` (EXPLAIN / plans génériques / repli privilèges) : session parallèle `api`.
