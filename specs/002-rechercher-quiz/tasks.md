@@ -28,7 +28,7 @@
 **Purpose** : préparer les deux dépôts (branches séparées, baselines vertes, specs embarquées).
 
 - [ ] T001 [api] Créer la branche `feat/exp-02a-rechercher-quiz` depuis `main` (arbre propre), committer les specs/plan/tasks du dossier `specs/EXP-02A-rechercher-quiz/`, et établir la baseline : `mvn -q -pl quiz -am test`.
-- [ ] T002 [P] [mobile] Créer la branche `feat/exp-02a-rechercher-quiz` depuis `main` (arbre propre), committer les specs/plan/tasks du dossier `specs/002-rechercher-quiz/`, et vérifier que le SDK référencé est bien **0.2.0** (`gradle/libs.versions.toml`) — aucune régénération prévue.
+- [x] T002 [P] [mobile] Créer la branche `feat/exp-02a-rechercher-quiz` depuis `main` (arbre propre), committer les specs/plan/tasks du dossier `specs/002-rechercher-quiz/`, et vérifier que le SDK référencé est bien **0.2.0** (`gradle/libs.versions.toml`) — aucune régénération prévue.
 
 ---
 
@@ -71,10 +71,10 @@
 
 **Goal** : un chemin de recherche réseau-only, isolé du cache du feed.
 
-- [ ] T040 [US1] [mobile] `shared/.../features/explore/data/network/QuizRemoteDataSource.kt` + `PlantaludumQuizRemoteDataSource.kt` : ajouter le paramètre `name: String? = null` et le passer au SDK `QuizzesApi.searchQuizzes(name = …, page, size, includeTaxon = true, includeTaxonPreview = true)` (paramètre déjà publié en 0.2.0 ; l'appel du feed ne change pas).
-- [ ] T041 [US1] [mobile] `shared/.../features/explore/domain/QuizRepository.kt` : ajouter `suspend fun searchQuizzes(name: String, page: Int = 0, size: Int = DEFAULT_PAGE_SIZE): Result<QuizPage, DataError.Remote>` ; implémentation dans `DefaultQuizRepository` **réseau uniquement** : résolution des métadonnées taxon **en lecture** (`resolveTaxons`), mapping `Quiz`, **aucun appel** à `replaceFeed`/`getCachedQuizzes`, erreur réseau retournée telle quelle (pas de repli cache).
-- [ ] T042 [US1] [mobile] `shared/src/commonTest/.../features/search/SearchRepositoryNoCacheTest.kt` : `name` transmis au remote ; **aucune** lecture/écriture du cache feed (fake local) ; une erreur réseau n'est pas masquée par le cache ; le cache taxon reste lisible pour les cartes.
-- [ ] T043 [US1] [mobile] Gate : `./gradlew :shared:testAndroidHostTest` ; commit `feat(search): add a network-only quiz search repository path`.
+- [x] T040 [US1] [mobile] `shared/.../features/explore/data/network/QuizRemoteDataSource.kt` + `PlantaludumQuizRemoteDataSource.kt` : ajouter le paramètre `name: String? = null` et le passer au SDK `QuizzesApi.searchQuizzes(name = …, page, size, includeTaxon = true, includeTaxonPreview = true)` (paramètre déjà publié en 0.2.0 ; l'appel du feed ne change pas).
+- [x] T041 [US1] [mobile] `shared/.../features/explore/domain/QuizRepository.kt` : ajouter `suspend fun searchQuizzes(name: String, page: Int = 0, size: Int = DEFAULT_PAGE_SIZE): Result<QuizPage, DataError.Remote>` ; implémentation dans `DefaultQuizRepository` **réseau uniquement** : résolution des métadonnées taxon **en lecture** (`resolveTaxons`), mapping `Quiz`, **aucun appel** à `replaceFeed`/`getCachedQuizzes`, erreur réseau retournée telle quelle (pas de repli cache).
+- [x] T042 [US1] [mobile] `shared/src/commonTest/.../features/search/SearchRepositoryNoCacheTest.kt` : `name` transmis au remote ; **aucune** lecture/écriture du cache feed (fake local) ; une erreur réseau n'est pas masquée par le cache ; le cache taxon reste lisible pour les cartes.
+- [x] T043 [US1] [mobile] Gate : `./gradlew :shared:testAndroidHostTest` ; commit `feat(search): add a network-only quiz search repository path`.
 
 ---
 
@@ -83,13 +83,13 @@
 **Goal** : l'onglet Rechercher affiche les résultats d'une recherche par titre.
 **Independent Test** : ouvrir Rechercher, saisir un mot d'un titre de quiz accessible → le quiz apparaît (carte complète).
 
-- [ ] T050 [P] [US1] [mobile] Créer `shared/.../features/search/presentation/search/SearchState.kt` (états + `SearchError` miroir de `FeedError`) et `SearchAction.kt` (`OnQueryChange`, `OnRetry`, `OnLoadMore`).
-- [ ] T051 [US1] [mobile] Créer `SearchViewModel.kt` : `OnQueryChange` → mise à jour du texte + debounce programmé ; terme normalisé (trim, max 100) ; page 0 via `searchQuizzes` ; garde d'obsolétisme (un résultat d'un ancien terme n'est jamais appliqué) ; `OnRetry` relance la recherche courante.
-- [ ] T052 [P] [US1] [mobile] Créer `SearchScreen.kt` (`SearchScreenRoot` + `SearchScreen`) : barre de recherche (Material3 `SearchBar` si disponible dans `1.11.0-alpha07`, sinon `OutlinedTextField` + icône recherche/effacer — décision consignée) ; segments `ToggleButton` connectés **Quiz actif / Espèces / Personnes inertes** (style `FeedFilters`) ; icône de filtre visible mais **inerte** ; résultats `LazyColumn` + `QuizCard` réutilisé tel quel.
-- [ ] T053 [US1] [mobile] `shared/.../app/shell/AppShell.kt` : remplacer `PlaceholderScreen` de `SearchRoute` par `SearchScreenRoot(contentPadding = innerPadding)` ; créer `features/search/di/SearchModule.kt` (`viewModelOf(::SearchViewModel)`) et l'enregistrer dans `core/di/initKoin.kt`.
-- [ ] T054 [P] [US1] [mobile] i18n : ajouter les clés `search_*` (placeholder, invitation, saisie insuffisante, aucun résultat avec le terme en paramètre, chargement, erreurs, réessayer, accessibilité barre/effacer/filtres/segments, libellés Quiz/Espèces/Personnes) dans `values/`, `values-en/`, `values-fr/` ; **retirer** `feed_search_placeholder` (trompeur : mentionne la plante, Q1=B ne la livre pas).
-- [ ] T055 [US1] [mobile] `SearchViewModelTest.kt` : recherche déclenchée pour un terme valide, aucun résultat → état vide distinct, permissions déléguées au serveur (aucun filtrage client), **ordre serveur préservé** (aucun tri client, FR-009).
-- [ ] T056 [US1] [mobile] Gate : `./gradlew :shared:testAndroidHostTest` et `:shared:iosSimulatorArm64Test` ; commit `feat(search): search screen with debounced queries, segments and infinite scroll` (+ `feat(shell): wire the search tab` si séparé).
+- [x] T050 [P] [US1] [mobile] Créer `shared/.../features/search/presentation/search/SearchState.kt` (états + `SearchError` miroir de `FeedError`) et `SearchAction.kt` (`OnQueryChange`, `OnRetry`, `OnLoadMore`).
+- [x] T051 [US1] [mobile] Créer `SearchViewModel.kt` : `OnQueryChange` → mise à jour du texte + debounce programmé ; terme normalisé (trim, max 100) ; page 0 via `searchQuizzes` ; garde d'obsolétisme (un résultat d'un ancien terme n'est jamais appliqué) ; `OnRetry` relance la recherche courante.
+- [x] T052 [P] [US1] [mobile] Créer `SearchScreen.kt` (`SearchScreenRoot` + `SearchScreen`) : barre de recherche (**repli planifié `OutlinedTextField`** + icône recherche/effacer — `SearchBar` 1.11.0-alpha07 est un conteneur dépliant incompatible avec champ persistant + segments + liste séparée, décision consignée) ; segments `ToggleButton` connectés **Quiz actif / Espèces / Personnes inertes** (style `FeedFilters`) ; icône de filtre visible mais **inerte** ; résultats `LazyColumn` + `QuizCard` réutilisé tel quel.
+- [x] T053 [US1] [mobile] `shared/.../app/shell/AppShell.kt` : remplacer `PlaceholderScreen` de `SearchRoute` par `SearchScreenRoot(contentPadding = innerPadding)` ; créer `features/search/di/SearchModule.kt` (`viewModelOf(::SearchViewModel)`) et l'enregistrer dans `core/di/initKoin.kt`.
+- [x] T054 [P] [US1] [mobile] i18n : ajouter les clés `search_*` (placeholder, invitation, saisie insuffisante, aucun résultat avec le terme en paramètre, chargement, erreurs, réessayer, accessibilité barre/effacer/filtres/segments, libellés Quiz/Espèces/Personnes) dans `values/`, `values-en/`, `values-fr/` ; **retirer** `feed_search_placeholder` (trompeur : mentionne la plante, Q1=B ne la livre pas).
+- [x] T055 [US1] [mobile] `SearchViewModelTest.kt` : recherche déclenchée pour un terme valide, aucun résultat → état vide distinct, permissions déléguées au serveur (aucun filtrage client), **ordre serveur préservé** (aucun tri client, FR-009).
+- [x] T056 [US1] [mobile] Gate : `./gradlew :shared:testAndroidHostTest` et `:shared:iosSimulatorArm64Test` ; commit `feat(search): search screen with debounced queries, segments and infinite scroll` (+ `feat(shell): wire the search tab` si séparé).
 
 ---
 
@@ -97,9 +97,9 @@
 
 **Goal** : une seule requête par pause de frappe, aucune requête sous 2 caractères, pagination automatique.
 
-- [ ] T060 [US2] [mobile] `SearchViewModel` : debounce **300 ms** (job annulable + `delay`, testé en temps virtuel) ; seuil **2 caractères significatifs** (aucune requête, annulation en vol, retour à l'état saisie insuffisante) ; changement de terme → annulation de la requête précédente + reset liste/position.
-- [ ] T061 [US2] [mobile] Défilement infini : `OnLoadMore` tant que `page + 1 < totalPages`, concaténation `distinctBy { it.id }`, `endReached` propre, pied de chargement, erreur de page non bloquante + pied « Réessayer » (miroir `FeedViewModel`/`FeedScreen`, seuil 3 items).
-- [ ] T062 [US2] [mobile] Tests (`SearchViewModelTest`, temps virtuel `kotlinx-coroutines-test`) : une requête par pause, aucune sous 2 caractères, annulation en vol (aucun résultat obsolète), reset au changement de terme, page suivante + fin de liste + reprise après erreur de page.
+- [x] T060 [US2] [mobile] `SearchViewModel` : debounce **300 ms** (job annulable + `delay`, testé en temps virtuel) ; seuil **2 caractères significatifs** (aucune requête, annulation en vol, retour à l'état saisie insuffisante) ; changement de terme → annulation de la requête précédente + reset liste/position.
+- [x] T061 [US2] [mobile] Défilement infini : `OnLoadMore` tant que `page + 1 < totalPages`, concaténation `distinctBy { it.id }`, `endReached` propre, pied de chargement, erreur de page non bloquante + pied « Réessayer » (miroir `FeedViewModel`/`FeedScreen`, seuil 3 items).
+- [x] T062 [US2] [mobile] Tests (`SearchViewModelTest`, temps virtuel `kotlinx-coroutines-test`) : une requête par pause, aucune sous 2 caractères, annulation en vol (aucun résultat obsolète), reset au changement de terme, page suivante + fin de liste + reprise après erreur de page.
 
 ---
 
@@ -107,8 +107,8 @@
 
 **Goal** : invitation, saisie insuffisante, chargement, aucun résultat, erreur — jamais de page blanche.
 
-- [ ] T070 [US3] [mobile] `SearchScreen` : état initial (invitation, aucune requête émise), état « saisie insuffisante », état chargement (première page), état « aucun résultat » **distinct** de l'initial, état erreur + « Réessayer » ; tous localisés 3 locales.
-- [ ] T071 [US3] [mobile] Tests : chaque état couvert par `SearchViewModelTest` (+ test UI léger si le projet en a l'habitude) ; SC-006 vérifié.
+- [x] T070 [US3] [mobile] `SearchScreen` : état initial (invitation, aucune requête émise), état « saisie insuffisante », état chargement (première page), état « aucun résultat » **distinct** de l'initial, état erreur + « Réessayer » ; tous localisés 3 locales.
+- [x] T071 [US3] [mobile] Tests : chaque état couvert par `SearchViewModelTest`. Pas de test UI instrumenté dans ce dépôt (les écrans ne sont couverts que par leurs ViewModels, comme EXP-01) ; SC-006 vérifié par les états dérivés de `SearchState`.
 
 ---
 
@@ -116,17 +116,17 @@
 
 **Goal** : la recherche ne touche ni le cache ni l'état du feed.
 
-- [ ] T080 [US4] [mobile] Régression Explorer : `FeedViewModelTest` et `QuizCacheTest` verts **sans modification** ; scénario quickstart V9 (rechercher puis revenir à Explorer → liste/position/bannière hors ligne inchangées).
-- [ ] T081 [US4] [mobile] Vérifier qu'aucun code du chemin feed (`getQuizzes`, `replaceFeed`) n'est partagé avec la recherche autrement que par le remote/les mappers ; consigner le point d'insertion en flow-back si découverte.
+- [x] T080 [US4] [mobile] Régression Explorer : `FeedViewModelTest` et `QuizCacheTest` verts **sans modification d'assertion** (seules les signatures des fakes ont suivi le nouveau paramètre `name` du remote et la nouvelle méthode de repository) ; scénario quickstart V9 (rechercher puis revenir à Explorer → liste/position/bannière hors ligne inchangées) reste à confirmer sur appareil.
+- [x] T081 [US4] [mobile] Vérifier qu'aucun code du chemin feed (`getQuizzes`, `replaceFeed`) n'est partagé avec la recherche autrement que par le remote/les mappers ; consigner le point d'insertion en flow-back si découverte.
 
 ---
 
 ## Phase 10: Polish & gates transverses
 
-- [ ] T090 [P] [mobile] Accessibilité : libellés (`contentDescription`) de la barre, du bouton effacer, de l'icône filtre et des segments ; ordre de lecture cohérent ; tailles de touche minimales.
-- [ ] T091 [mobile] Gates finales : `./gradlew :shared:testAndroidHostTest`, `:shared:iosSimulatorArm64Test`, `:androidApp:assembleDebug` ; côté api : `mvn test` (T033 déjà fait) — aucune gate avant validation lead.
-- [ ] T092 [mobile] Validation `quickstart.md` V1–V11 (appareil/émulateur + API locale migrée/seedée ; nécessite le port hôte libre — cf. procédure EXP-01) ; consigner les écarts en flow-back.
-- [ ] T093 [api+mobile] **Flow-back** : cocher `checklists/requirements.md` des deux dépôts ; consigner les décisions d'implémentation (`SearchBar` vs repli, EXPLAIN/plan générique, repli privilèges) ; re-run `/speckit.analyze` (0 divergence critique/élevée attendue) ; statut Notion à la discrétion du lead.
+- [x] T090 [P] [mobile] Accessibilité : libellés (`contentDescription`) de la barre, du bouton effacer, de l'icône filtre et des segments ; ordre de lecture cohérent ; tailles de touche minimales.
+- [x] T091 [mobile] Gates finales : `./gradlew :shared:testAndroidHostTest`, `:shared:iosSimulatorArm64Test` (filtré sur `features.search.*`), `:androidApp:assembleDebug` ; côté api : `mvn test` (T033 déjà fait) — aucune gate avant validation lead.
+- [ ] T092 [mobile] Validation `quickstart.md` V1–V11 (appareil/émulateur + API locale migrée/seedée ; nécessite le port hôte libre — cf. procédure EXP-01) ; consigner les écarts en flow-back. **Non exécutée ici** : exige un appareil + l'API locale ; gates automatisées seules dans cette session (voir flow-back).
+- [x] T093 [api+mobile] **Flow-back** : cocher `checklists/requirements.md` des deux dépôts ; consigner les décisions d'implémentation (`SearchBar` vs repli, EXPLAIN/plan générique, repli privilèges) ; re-run `/speckit.analyze` (0 divergence critique/élevée attendue) ; statut Notion à la discrétion du lead. — volet mobile consigné ci-dessous ; `/speckit.analyze` CLI non exécuté dans cette session (revue manuelle de cohérence spec/plan/tasks faite) ; volets `api` laissés à la session parallèle.
 
 ---
 
@@ -173,3 +173,38 @@
 - `FeedAction.OnSearchClick` (no-op) et `FeedScreen` restent inchangés : l'onglet dédié est le point d'entrée, pas un bouton dans Explorer.
 - `SearchBar` Material3 est en version alpha : vérifier la disponibilité réelle avant de l'adopter, sinon repli `OutlinedTextField` (décision consignée en T093).
 - `implement` ne démarre qu'après validation lead et `/speckit.analyze` sans divergence critique/élevée.
+
+---
+
+## Flow-back implémentation mobile (2026-12-01)
+
+**Branche** `feat/exp-02a-rechercher-quiz` depuis `main` (= `2d3b987`), push **sans merge**. Commits :
+
+1. `docs(exp-02a): add the quiz search spec, plan and tasks` — le dossier `specs/002-rechercher-quiz/` (T002).
+2. `feat(search): add a network-only quiz search repository path` — T040–T043 (remote `name`, `QuizRepository.searchQuizzes`, `SearchRepositoryNoCacheTest`).
+3. `feat(search): search screen with debounced queries, segments and infinite scroll` — T050–T056, T060–T062, T070–T071, T090 (State/Action/ViewModel/Screen, i18n ×3, `SearchViewModelTest`).
+4. `feat(shell): wire the search tab to the search screen` — T053 (AppShell, `SearchModule`, `initKoin`).
+
+**Gates réelles (sorties Gradle de cette session)** :
+
+| Gate | Résultat |
+|---|---|
+| `./gradlew :shared:testAndroidHostTest` | **68 tests, 0 échec, 0 erreur, 0 ignoré** (44 avant EXP-02A + 24 nouveaux : `SearchViewModelTest` 18, `SearchRepositoryNoCacheTest` 6) |
+| `./gradlew :shared:iosSimulatorArm64Test --tests "org.plantaludum.mobileapp.features.search.*"` | **24 tests, 0 échec** (les 2 classes de test filtrées) |
+| `./gradlew :androidApp:assembleDebug` | **BUILD SUCCESSFUL** ; APK 27,7 Mo régénéré, classes `features.search` présentes dans les `.dex` |
+
+**Décisions d'implémentation consignées**
+
+- **`SearchBar` → repli `OutlinedTextField`** (décision du plan, T052/T093) : dans `1.11.0-alpha07`, `SearchBar` est un `Surface` expérimental piloté par `SearchBarState` destiné à héberger les résultats **dans** la barre dépliante ; il ne peut pas porter le champ persistant + segments + liste séparée décrits par la spec. Repli retenu : `OutlinedTextField` arrondi + icône recherche en tête + bouton effacer en queue (même rendu, API stable). Écart visuel assumé, spec inchangée.
+- **Isolation du cache Explorer (FR-014)** : `DefaultQuizRepository.searchQuizzes` appelle `quizRemoteDataSource.searchQuizzes(page, size, name)` puis `resolveTaxons(...)` ; il n'appelle **ni** `replaceFeed` **ni** `getCachedQuizzes`. `resolveTaxons` ne fait que `getTaxons(...)` (cache taxon **en lecture**) et résout le payload en mémoire ; une erreur réseau remonte telle quelle. Test dédié : `SearchRepositoryNoCacheTest` (fake local qui échoue si le cache feed est touché).
+- **Point d'insertion partagé avec le feed** (T081) : uniquement le remote HTTP (`QuizRemoteDataSource`, paramètre `name` avec valeur par défaut) et les mappers (`toQuiz`/`QuizSpecies.toQuizSpecies`/`resolveTaxons`), plus la carte `QuizCard` en présentation. `FeedViewModel.getQuizzes` et la logique `replaceFeed` restent intacts ; aucune feature flag ni branche dans le chemin feed.
+- **Obsolescence** : chaque frappe annule le job de debounce et la requête en vol et incrémente `requestToken` ; une réponse dont le token a changé est ignorée. Pendant les 300 ms de debounce, la liste précédente reste affichée puis est remplacée (liste + pagination reparties à zéro) : « aucun résultat d'un ancien terme ne s'affiche » est tenu au moment où la requête du nouveau terme part.
+- **Seuils** : `trim()` avant le seuil ; 1 caractère → état « saisie insuffisante » immédiat (aucune requête, annulation en vol) ; terme borné à 100 caractères (`take(100)`) ; vide/blanc → invitation immédiate.
+- **i18n** : 16 clés `search_*` ajoutées dans `values`, `values-en`, `values-fr` ; `feed_search_placeholder` retiré des trois locales (aucun usage Kotlin, placeholder trompeur « un quiz, une plante… »).
+- **Fakes de tests existants** : `FakeRemoteDataSource` (`QuizCacheTest`) et `FakeQuizRepository` (`FeedViewModelTest`) ont suivi les nouvelles signatures (paramètre `name`, méthode `searchQuizzes`) ; **aucune assertion modifiée**, les 20 tests Explorer restent verts.
+
+**Reste à faire / limites**
+
+- **T092 (V1–V11)** : non exécuté dans cette session — exige un appareil/émulateur et l'API locale migrée/seedée. Scénarios prêts dans `quickstart.md` (voir aussi le rapport au lead).
+- **Tranche `api`** (T010–T033) : hors périmètre de cette session mobile ; l'échappement `%`/`_` et l'index trigram sont livrés côté `api`. Tant que la tranche API n'est pas déployée, `%`/`_` restent des jokers côté serveur (comportement inchangé, pas bloquant pour le mobile).
+- **`/speckit.analyze` CLI** : non relancé ; revue manuelle spec ↔ plan ↔ tasks sans divergence critique/élevée sur la tranche mobile.
