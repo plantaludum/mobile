@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
@@ -34,9 +36,14 @@ import plantaludum.shared.generated.resources.feed_image_unavailable
  * vernacular name when known (NQ1=A fallback is to show the scientific name only), the cover
  * image and its mandatory attribution (FR-009).
  *
- * The image area always keeps its height. It says "image unavailable" when the API has no
- * preview for the taxon (currently a data gap: not every taxon has ingested observations) or
- * when the download fails, so an empty box is never mistaken for a loading bug.
+ * The name block and the image area keep a constant height so the images line up from one card
+ * to the next (side by side in a carousel, and down the feed):
+ * - the vernacular line is always rendered, with a blank placeholder when the species has no
+ *   name, so a 2-line card is never followed by a 1-line one; its style line height follows
+ *   font scaling, and `maxLines = 1` stops a long name from growing the block again;
+ * - the image area always keeps its height. It says "image unavailable" when the API has no
+ *   preview for the taxon (currently a data gap: not every taxon has ingested observations) or
+ *   when the download fails, so an empty box is never mistaken for a loading bug.
  */
 @Composable
 fun QuizSpeciesCard(
@@ -59,13 +66,15 @@ fun QuizSpeciesCard(
                 fontStyle = FontStyle.Italic,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            if (vernacular != null) {
-                Text(
-                    text = vernacular,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Text(
+                text = vernacularLineText(vernacular),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                // One line max: a long vernacular must not make this card taller than its
+                // neighbours and push its image out of line.
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         Box(
             modifier = Modifier
@@ -109,17 +118,40 @@ private fun ImageUnavailable() {
     )
 }
 
+/**
+ * Text for the vernacular slot: the name, or a single space when there is none, so the line
+ * always occupies the style's line height and the image below starts at the same y on every
+ * card. A space (rather than an empty string) is what makes Text measure one line.
+ */
+internal fun vernacularLineText(vernacularName: String?): String =
+    vernacularName?.takeIf { it.isNotBlank() } ?: " "
+
 @Preview
 @Composable
 fun QuizSpeciesCardPreview() {
-    QuizSpeciesCard(
-        species = QuizSpecies(
-            taxonId = 1,
-            scientificName = "Papaver dubium L.",
-            vernacularName = "Petit coquelicot",
-            imageUrl = null,
-            attributionText = "GBIF",
-            licenseType = "CC BY 4.0",
-        ),
-    )
+    // Side by side on purpose: the two cards must show their image at the same height.
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        QuizSpeciesCard(
+            species = QuizSpecies(
+                taxonId = 1,
+                scientificName = "Papaver dubium L.",
+                vernacularName = "Petit coquelicot",
+                imageUrl = null,
+                attributionText = "GBIF",
+                licenseType = "CC BY 4.0",
+            ),
+            modifier = Modifier.weight(1f),
+        )
+        QuizSpeciesCard(
+            species = QuizSpecies(
+                taxonId = 2,
+                scientificName = "Veronica persica Poir.",
+                vernacularName = null,
+                imageUrl = null,
+                attributionText = "GBIF",
+                licenseType = "CC BY 4.0",
+            ),
+            modifier = Modifier.weight(1f),
+        )
+    }
 }
