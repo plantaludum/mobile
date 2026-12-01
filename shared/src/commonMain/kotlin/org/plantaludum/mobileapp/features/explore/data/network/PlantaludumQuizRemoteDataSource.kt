@@ -1,7 +1,7 @@
 package org.plantaludum.mobileapp.features.explore.data.network
 
 import com.plcoding.bookpedia.core.data.safeCall
-import org.plantaludum.api.sdk.model.QuizSearchPageDtoOut
+import org.plantaludum.api.sdk.model.FeedPageDtoOut
 import org.plantaludum.mobileapp.core.data.ApiClient
 import org.plantaludum.mobileapp.core.domain.DataError
 import org.plantaludum.mobileapp.core.domain.Result
@@ -11,14 +11,9 @@ class PlantaludumQuizRemoteDataSource(
     private val apiClient: ApiClient,
 ) : QuizRemoteDataSource {
 
-    override suspend fun searchQuizzes(
-        page: Int,
-        size: Int,
-        name: String?,
-    ): Result<QuizPageDto, DataError.Remote> =
-        safeCall<QuizSearchPageDtoOut> {
-            apiClient.quizzes.searchQuizzes(
-                name = name,
+    override suspend fun getFeed(page: Int, size: Int): Result<QuizPageDto, DataError.Remote> =
+        safeCall<FeedPageDtoOut> {
+            apiClient.feed.getFeed(
                 page = page,
                 size = size,
                 includeTaxon = true,
@@ -26,7 +21,8 @@ class PlantaludumQuizRemoteDataSource(
             ).response
         }.map { envelope ->
             QuizPageDto(
-                items = envelope.items,
+                // Feed v1 only emits QUIZ items; a future non-quiz item is ignored here.
+                items = envelope.items.mapNotNull { it.quiz },
                 page = envelope.page,
                 size = envelope.propertySize,
                 totalElements = envelope.totalElements,

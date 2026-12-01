@@ -21,6 +21,7 @@ import org.plantaludum.mobileapp.features.explore.data.local.toCache
 import org.plantaludum.mobileapp.features.explore.data.network.QuizPageDto
 import org.plantaludum.mobileapp.features.explore.data.network.QuizRemoteDataSource
 import org.plantaludum.mobileapp.features.explore.data.repository.DefaultQuizRepository
+import org.plantaludum.mobileapp.features.explore.data.repository.TaxonMetadataResolver
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
 import org.plantaludum.mobileapp.features.explore.domain.QuizPage
 import org.plantaludum.mobileapp.features.explore.domain.QuizRepository
@@ -107,11 +108,7 @@ private class FakeRemoteDataSource(
 ) : QuizRemoteDataSource {
     val requestedPages = mutableListOf<Int>()
 
-    override suspend fun searchQuizzes(
-        page: Int,
-        size: Int,
-        name: String?,
-    ): Result<QuizPageDto, DataError.Remote> {
+    override suspend fun getFeed(page: Int, size: Int): Result<QuizPageDto, DataError.Remote> {
         requestedPages += page
         return pages[page] ?: Result.Error(DataError.Remote.NO_INTERNET)
     }
@@ -222,7 +219,13 @@ private fun repository(
     local: QuizLocalDataSource,
     now: Long = NOW,
     policy: TaxonCachePolicy = TaxonCachePolicy(),
-) = DefaultQuizRepository(remote, local, policy, FixedTime(now))
+) = DefaultQuizRepository(
+    quizRemoteDataSource = remote,
+    quizLocalDataSource = local,
+    taxonMetadataResolver = TaxonMetadataResolver(local),
+    taxonCachePolicy = policy,
+    timeProvider = FixedTime(now),
+)
 
 class QuizCacheTest {
 
@@ -442,7 +445,7 @@ class QuizCacheTest {
         assertEquals(listOf("quiz", "taxon"), dao.clearedTables)
     }
 
-    // --- Vernacular fallback (NQ1=A) ---
+    // --- Vernacular fallback ---
 
     @Test
     fun missingVernacularFallsBackToScientificName() {
