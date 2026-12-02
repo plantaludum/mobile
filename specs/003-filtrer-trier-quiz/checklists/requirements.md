@@ -4,7 +4,7 @@
 **Created**: 2026-12-02
 **Updated**: 2026-12-02 (phase `speckit-tasks` — **écarts M résolus selon décisions lead 2026-12-02** : retouches chirurgicales de `spec.md`/`research.md`/`data-model.md`/`contracts/api-contract.md`/`plan.md` ; `tasks.md` (T180–T196) et `quickstart.md` (V1–V14) écrits) ; **même jour, raffinement round 2 sur l'analyze** (`analysis.md`, écarts M1–M6) : `tasks.md`/`plan.md`/`quickstart.md` ajustés selon décisions lead — traçabilité §6 ; **C-A1/A6 (question magasin) reste ouvert**
 **Feature**: [spec.md](../spec.md)
-**Statut**: **Approved** ; `research.md`, `data-model.md`, `contracts/api-contract.md`, `plan.md` écrits ; **`tasks.md`/`quickstart.md` écrits en phase tasks puis raffinés sur l'analyze (round 2, 2026-12-02)** ; `analysis.md` ajouté en phase analyze ; `implement` non lancé ; zéro code, zéro commit, zéro branche.
+**Statut**: **Approved** ; `research.md`, `data-model.md`, `contracts/api-contract.md`, `plan.md` écrits ; **`tasks.md`/`quickstart.md` écrits en phase tasks puis raffinés sur l'analyze (round 2, 2026-12-02)** ; `analysis.md` ajouté en phase analyze ; **phase implement mobile exécutée sur `feat/exp-02b-filtrer-trier-quiz` (non mergée, non publiée)** ; C-A1/A6 clos (voir §7).
 
 ## Content Quality
 
@@ -35,7 +35,7 @@
 - [x] User scenarios cover primary flows (filtre, tri, visibilité/reset, concurrence/hors ligne)
 - [x] Feature meets measurable outcomes defined in Success Criteria
 - [x] No implementation details leak into specification
-- [x] Dependencies resolved (décisions Q1..Q9, Q7 fusionnée dans Q6) — **restent ouverts côté livraison** : publication SDK 0.3.0 (**accord utilisateur + question magasin** — `release.sh minor` depuis `main`, tasks api T178, analyze A3), seeder enrichi (tasks api T172–T175) ; **choix C-M1..C-M6 adoptés** (décisions lead 2026-12-02 : M4, M13, M14 + tranches tasks T180–T191 — M12 résolu)
+- [x] Dependencies resolved (décisions Q1..Q9, Q7 fusionnée dans Q6) — **restent ouverts côté livraison** : publication SDK 0.3.0 (**accord utilisateur + go explicite** — `release.sh minor` depuis `main`, tasks api T178, analyze A3 ; **C-A1/A6 confirmé user 2026-12-02 : aucune version publiée, aucun store**), seeder enrichi (tasks api T172–T175) ; **choix C-M1..C-M6 adoptés** (décisions lead 2026-12-02 : M4, M13, M14 + tranches tasks T180–T191 — M12 résolu)
 
 ## Corrections clarify intégrées
 
@@ -144,10 +144,10 @@
 
 ## À cocher en phase implement / validation
 
-- [ ] SDK 0.3.0 publié avant validation (constitution) — **« publié » = tag `sdk-v0.3.0` servi par l'`includeBuild` existant** (décision lead M1-b, 2026-12-02) ; **C-A1/A6 (question magasin) reste ouvert** au go user
-- [ ] Gates mobile vertes (`:shared:testAndroidHostTest`, `:shared:iosSimulatorArm64Test`, `:androidApp:assembleDebug`)
-- [ ] Validation appareil V1..V14 (plan §Validation ; seeder enrichi + API migrée)
-- [ ] Flow-back : specs 001/002 + KDoc + checklist cochée
+- [ ] SDK 0.3.0 publié avant validation (constitution) — **« publié » = tag `sdk-v0.3.0` servi par l'`includeBuild` existant** (décision lead M1-b, 2026-12-02) ; **dev prouvé le 2026-12-02** : `dependencyInsight` → `plantaludum-api-kotlin-sdk:0.3.0 -> project :sdk (by composite build)` ; **C-A1/A6 confirmé user 2026-12-02 : aucune version publiée** (aucun store) ⇒ pas de fenêtre de montée coordonnée imposée ; publication et tag restent sous **go explicite** de l'utilisateur
+- [x] Gates mobile exécutées (`:shared:testAndroidHostTest` 109/109, `:androidApp:assembleDebug` OK, `:shared:iosSimulatorArm64Test` 109 tests avec **1 échec pré-existant** `SharedCommonTest.gbifOccurrenceTest` — certificat GBIF production, reproduit sur `main` : environnemental, hors périmètre ; aucun test de la tranche en échec)
+- [ ] Validation appareil V1..V14 (plan §Validation ; seeder enrichi + API migrée) — **non exécutée dans la tranche** : aucun émulateur/appareil attaché, instance 8081 de l'utilisateur intacte ; scénario prêt dans `quickstart.md`
+- [ ] Flow-back : specs 001/002 + KDoc + checklist cochée — **KDoc « substring » supprimé** et libellés EXP-02A « par son titre » harmonisés (3 dossiers) ; flow-back 001/002/EXP-02A au converge
 
 ### 6. Raffinement `tasks.md` round 2 — analyze (2026-12-02), décisions lead appliquées
 
@@ -163,10 +163,18 @@ Lecture préalable : `analysis.md` (écarts M1–M6 + §9). Traçabilité des aj
 | M6/§9 | `MessageState`/`ErrorState` étendus d'un slot d'action ; nommage `QuizFilter*` vs `FeedFilters` existant ; premier `<plurals>` ; arbre non propre ⇒ **lecture préalable obligatoire de `analysis.md`** | T189, préalable de tranche (`tasks.md`) |
 | Couplage api | Publication SDK = `release.sh minor` **depuis `main`** (analyze A3 api), accord explicite + question magasin préalables | T196 ; `quickstart.md` ; ligne « Dependencies » ci-dessus |
 
-**C-A1/A6 (question magasin) RESTE OUVERT** — aucune décision ci-dessus ne le clôt.
+**C-A1/A6 (question magasin) — CLOS le 2026-12-02** : confirmé par l'utilisateur, **aucune version publiée** ; voir §7. Merge, tag et publication restent sous go explicite.
 
 ## Notes
 
 - Vérification faite par lecture croisée de `spec.md`, `research.md`, `data-model.md`, `contracts/api-contract.md`, `plan.md` et des checklists EXP-01/EXP-02A ; faits de code recoupés (SDK 0.2.0 `sort = CREATED_AT` par défaut, `FeedViewModel` sans jeton, icône filtre de Rechercher inerte, 3 dossiers de ressources).
 - Aucun fichier non commité de l'utilisateur touché (`mobile/shared/build.gradle.kts`).
-- M1..M10, M12, M13 et M14 **résolus (décisions lead 2026-12-02)** ; M11 reste ouvert (perte au process = V13 uniquement) ; X2 informationnel (renvoi au plan API assumé). **Round 2 (analyze, 2026-12-02)** : écarts `analysis.md` M1–M6 tranchés et appliqués (§6 ci-dessus) ; **C-A1/A6 (question magasin) reste ouvert**.
+- M1..M10, M12, M13 et M14 **résolus (décisions lead 2026-12-02)** ; M11 reste ouvert (perte au process = V13 uniquement) ; X2 informationnel (renvoi au plan API assumé). **Round 2 (analyze, 2026-12-02)** : écarts `analysis.md` M1–M6 tranchés et appliqués (§6 ci-dessus). **Implémentation mobile (2026-12-02)** : C-A1/A6 clos (aucune version publiée), T180–T191 exécutées sur branche non mergée, gates et preuve SDK consignées §7.
+
+### 7. Implémentation mobile (2026-12-02) — décisions et gates
+
+- **C-A1/A6 — question magasin : CLOS** — confirmé user 2026-12-02 : **aucune version publiée, aucun store** (ni 0.2.0 ni autre). Conséquences : aucune fenêtre de montée coordonnée n'est imposée par une version installée ; la montée coordonnée API → SDK → mobile reste la règle de versionnement. Merge API, tag `sdk-v0.3.0`, `release.sh minor` et publication **restent sous go explicite de l'utilisateur** — non exécutés par la tranche.
+- **T180–T191** exécutées sur `feat/exp-02b-filtrer-trier-quiz` (mobile), **non mergée** ; `shared/build.gradle.kts` (fichier utilisateur) jamais indexé.
+- **Gates** : `:shared:testAndroidHostTest` **109/109** ; `:androidApp:assembleDebug` **OK** ; `:shared:iosSimulatorArm64Test` **1 échec pré-existant** (`SharedCommonTest.gbifOccurrenceTest`, certificat GBIF production) reproduit sur `main` ⇒ environnemental, aucun test de la tranche en échec.
+- **SDK** : `dependencyInsight` → `plantaludum-api-kotlin-sdk:0.3.0 -> project :sdk (by composite build)` ; `EDITORIAL`, `POPULARITY`, `PLANT_COUNT` et `sort` nullable compilés et couverts par `QuizSearchRemoteDataSourceTest`.
+- **T193/T194** (validation appareil V1–V14) et **T195** (flow-back inter-dépôts) restent à jouer au converge ; scénario prêt dans `quickstart.md`.

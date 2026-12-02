@@ -96,3 +96,10 @@ cd plantaludum/mobile
 - **Hors ligne en vue par défaut** : inchangé (EXP-01 : cache + bannière) ; seules les vues filtrées sont réseau-only (FR-009).
 - **`shared/build.gradle.kts`** : fichier non commité de l'utilisateur — jamais indexé, `git add` par chemins explicites uniquement.
 - Ne pas lancer `implement` avant `/speckit.analyze` sans divergence critique/élevée + validation lead.
+
+## État de la tranche mobile (2026-12-02, phase implement)
+
+- **Implémenté** sur `feat/exp-02b-filtrer-trier-quiz` (non mergée) : domaine `QuizFilters`, data source de recherche généralisé, repositories filtré/recherche réseau-only, ViewModels à jeton d'annulation (reset `isLoadingMore`/`loadMoreError`, échec ⇒ liste vidée + erreur), feuille M3 avec groupes radio, pastille comptée, reset hors feuille, états vides/erreur filtrés, i18n (3 dossiers, `<plurals>`), navigation « Voir tous les quiz » Rechercher → Explorer.
+- **Gates exécutées** : `:shared:testAndroidHostTest` → 109/109 ; `:androidApp:assembleDebug` → OK ; `:shared:iosSimulatorArm64Test` → 109 tests dont **1 échec pré-existant** (`SharedCommonTest.gbifOccurrenceTest`, certificat GBIF production, reproduit sur `main`) : relancer avec un simulateur/réseau sain avant de conclure.
+- **SDK** : `./gradlew :shared:dependencyInsight --dependency plantaludum-api-kotlin-sdk --configuration androidCompileClasspath` → `0.3.0 -> project :sdk (by composite build)`. La version interne de `api/sdk` reste `0.2.0` jusqu'à `release.sh minor` (tag `sdk-v0.3.0`) : sans effet sur la substitution, mais c'est le tag qui fait foi pour la validation finale.
+- **Restant à jouer par l'utilisateur** : V1–V14 sur appareil (aucun émulateur attaché à la tranche) et revalidation V1+V10 au tag. L'instance 8081 existante n'a **pas** été relancée (ancien code, 500 sur `EDITORIAL`) : lancer l'API de la branche sur un port scratch, puis pointer le build dev dessus.
