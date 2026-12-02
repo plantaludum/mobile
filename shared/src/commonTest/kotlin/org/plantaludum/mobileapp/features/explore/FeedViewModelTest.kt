@@ -15,7 +15,9 @@ import org.plantaludum.mobileapp.core.auth.service.ProfileSource
 import org.plantaludum.mobileapp.core.domain.DataError
 import org.plantaludum.mobileapp.core.domain.Result
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
+import org.plantaludum.mobileapp.features.explore.domain.QuizFilters
 import org.plantaludum.mobileapp.features.explore.domain.QuizPage
+import org.plantaludum.mobileapp.features.explore.domain.FilteredQuizRepository
 import org.plantaludum.mobileapp.features.explore.domain.QuizRepository
 import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
 import org.plantaludum.mobileapp.features.explore.presentation.feed.FeedAction
@@ -61,6 +63,24 @@ class FeedViewModelTest {
         }
     }
 
+    private class FakeFilteredRepository(
+        val pages: MutableMap<Int, Result<QuizPage, DataError.Remote>> = mutableMapOf(),
+    ) : FilteredQuizRepository {
+        val requestedPages = mutableListOf<Int>()
+        var gate: CompletableDeferred<Unit>? = null
+
+        override suspend fun getQuizzes(
+            filters: QuizFilters,
+            authorId: String?,
+            page: Int,
+            size: Int,
+        ): Result<QuizPage, DataError.Remote> {
+            requestedPages += page
+            gate?.await()
+            return pages[page] ?: Result.Error(DataError.Remote.NO_INTERNET)
+        }
+    }
+
     private fun quiz(id: String) = Quiz(
         id = id,
         name = "Quiz $id",
@@ -75,7 +95,7 @@ class FeedViewModelTest {
     fun startsInLoadingThenShowsTheList() = runTest(dispatcher) {
         val gate = CompletableDeferred<Unit>()
         val repo = FakeQuizRepository(mutableMapOf(0 to page("a"))).apply { this.gate = gate }
-        val viewModel = FeedViewModel(repo, FakeProfileSource())
+        val viewModel = FeedViewModel(repo, FakeFilteredRepository(), FakeProfileSource())
 
         runCurrent()
         assertTrue(viewModel.state.value.isLoading)
@@ -94,7 +114,7 @@ class FeedViewModelTest {
     @Test
     fun emptyCatalogueShowsTheEmptyState() = runTest(dispatcher) {
         val repo = FakeQuizRepository(mutableMapOf(0 to Result.Success(QuizPage(emptyList(), 0, 0))))
-        val viewModel = FeedViewModel(repo, FakeProfileSource())
+        val viewModel = FeedViewModel(repo, FakeFilteredRepository(), FakeProfileSource())
 
         advanceUntilIdle()
 
@@ -106,7 +126,7 @@ class FeedViewModelTest {
     @Test
     fun errorThenRetryRecovers() = runTest(dispatcher) {
         val repo = FakeQuizRepository(mutableMapOf(0 to Result.Error(DataError.Remote.NO_INTERNET)))
-        val viewModel = FeedViewModel(repo, FakeProfileSource())
+        val viewModel = FeedViewModel(repo, FakeFilteredRepository(), FakeProfileSource())
 
         advanceUntilIdle()
         assertEquals(FeedError.NO_INTERNET, viewModel.state.value.error)
@@ -128,7 +148,7 @@ class FeedViewModelTest {
                 1 to page("b", page = 1, totalPages = 2),
             )
         )
-        val viewModel = FeedViewModel(repo, FakeProfileSource())
+        val viewModel = FeedViewModel(repo, FakeFilteredRepository(), FakeProfileSource())
         advanceUntilIdle()
         assertFalse(viewModel.state.value.endReached)
 
@@ -151,7 +171,7 @@ class FeedViewModelTest {
                 1 to Result.Error(DataError.Remote.SERVER),
             )
         )
-        val viewModel = FeedViewModel(repo, FakeProfileSource())
+        val viewModel = FeedViewModel(repo, FakeFilteredRepository(), FakeProfileSource())
         advanceUntilIdle()
 
         viewModel.onAction(FeedAction.OnLoadMore)
@@ -175,7 +195,7 @@ class FeedViewModelTest {
         val repo = FakeQuizRepository(
             mutableMapOf(0 to page("a", fromCache = true))
         )
-        val viewModel = FeedViewModel(repo, FakeProfileSource())
+        val viewModel = FeedViewModel(repo, FakeFilteredRepository(), FakeProfileSource())
 
         advanceUntilIdle()
 

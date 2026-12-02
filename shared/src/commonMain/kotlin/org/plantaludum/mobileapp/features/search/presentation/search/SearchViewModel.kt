@@ -5,13 +5,20 @@ import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.plantaludum.mobileapp.core.auth.service.ProfileSource
 import org.plantaludum.mobileapp.core.domain.DataError
 import org.plantaludum.mobileapp.core.domain.onError
 import org.plantaludum.mobileapp.core.domain.onSuccess
+import org.plantaludum.mobileapp.features.explore.domain.QuizFilters
+import org.plantaludum.mobileapp.features.explore.domain.QuizOrigin
 import org.plantaludum.mobileapp.features.explore.domain.QuizPage
 import org.plantaludum.mobileapp.features.explore.domain.QuizRepository
 import org.plantaludum.mobileapp.features.search.domain.SearchQuizRepository
@@ -25,15 +32,22 @@ private val PAGE_SIZE = QuizRepository.DEFAULT_PAGE_SIZE
  * - threshold: fewer than [SearchState.MIN_TERM_LENGTH] significant characters never query;
  * - obsolescence: every query change cancels the in-flight request and bumps [requestToken],
  *   so a late answer for an old term can never be applied;
+ * - filters: a filter or sort change bypasses the debounce and restarts immediately; the typed
+ *   term is never reset by a filter change, and "Reset" keeps it (FR-007);
  * - server-driven only: no local filtering, no sorting, no access to the Explorer cache —
  *   permissions and ordering come from the API exactly like the feed.
  */
 class SearchViewModel(
     private val searchQuizRepository: SearchQuizRepository,
+    private val profileSource: ProfileSource,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SearchState())
     val state = _state.asStateFlow()
+
+    /** One-shot "the list restarted": the screen scrolls back to the first result. */
+    private val _scrollToTopEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val scrollToTopEvents = _scrollToTopEvents.asSharedFlow()
 
     private var debounceJob: Job? = null
     private var searchJob: Job? = null
@@ -44,11 +58,57 @@ class SearchViewModel(
      */
     private var requestToken = 0
 
+    /** Subject seen on the previous profile emission, to react to logout/account changes only. */
+    private var lastSubject: String? = null
+
+    /** Current signed-in subject, the only profile field Search needs (`MINE`). */
+    private var profileSubject: String? = null
+
+    init {
+        observeProfile()
+    }
+
     fun onAction(action: SearchAction) {
         when (action) {
             is SearchAction.OnQueryChange -> onQueryChange(action.query)
             SearchAction.OnRetry -> retry()
             SearchAction.OnLoadMore -> loadNextPage()
+            SearchAction.OnOpenFilters -> _state.update { it.copy(isFilterSheetOpen = true) }
+            SearchAction.OnDismissFilters -> _state.update { it.copy(isFilterSheetOpen = false) }
+            is SearchAction.OnOriginChange -> changeOrigin(action.origin)
+            is SearchAction.OnSortChange -> applyFilters(_state.value.filters.copy(sort = action.sort))
+            SearchAction.OnResetFilters -> applyFilters(QuizFilters.SearchDefault)
+        }
+    }
+
+    private fun changeOrigin(origin: QuizOrigin) {
+        // "My quizzes" is only meaningful for an identifiable user; the sheet already hides it.
+        if (origin == QuizOrigin.MINE && !_state.value.canFilterMine) return
+        applyFilters(_state.value.filters.copy(origin = origin))
+    }
+
+    /**
+     * Applies a filter set and restarts immediately when a term is valid: the debounce only
+     * covers typing. With a too-short term the choice is remembered, no request is sent.
+     */
+    private fun applyFilters(filters: QuizFilters) {
+        if (filters == _state.value.filters) return
+
+        // Whatever was in flight belongs to the previous filter set.
+        debounceJob?.cancel()
+        debounceJob = null
+        searchJob?.cancel()
+        searchJob = null
+
+        _state.update { it.copy(filters = filters) }
+        _scrollToTopEvents.tryEmit(Unit)
+
+        val term = _state.value.normalizedQuery
+        if (term.length >= SearchState.MIN_TERM_LENGTH) {
+            searchFirstPage(term)
+        } else {
+            // Nothing to query, but a late answer for the old set must still be ignored.
+            requestToken++
         }
     }
 
@@ -65,6 +125,7 @@ class SearchViewModel(
         val term = query.trim()
         if (term.length < SearchState.MIN_TERM_LENGTH) {
             // Empty (invitation) or one character (too short): drop results, no request.
+            // Filters are deliberately untouched (D3).
             _state.update {
                 it.copy(
                     query = query,
@@ -94,6 +155,8 @@ class SearchViewModel(
     private fun searchFirstPage(term: String) {
         debounceJob = null
         val token = ++requestToken
+        val filters = _state.value.filters
+        val authorId = authorIdFor(filters)
         _state.update {
             it.copy(
                 term = term,
@@ -109,7 +172,13 @@ class SearchViewModel(
             )
         }
         searchJob = viewModelScope.launch {
-            val result = searchQuizRepository.searchQuizzes(term, page = 0, size = PAGE_SIZE)
+            val result = searchQuizRepository.searchQuizzes(
+                name = term,
+                filters = filters,
+                authorId = authorId,
+                page = 0,
+                size = PAGE_SIZE,
+            )
             // Only the latest query may write state: an old answer is ignored.
             if (token != requestToken) return@launch
             result
@@ -145,9 +214,17 @@ class SearchViewModel(
         if (current.quizzes.isEmpty()) return
 
         val token = requestToken
+        val filters = current.filters
+        val authorId = authorIdFor(filters)
         searchJob = viewModelScope.launch {
             _state.update { it.copy(isLoadingMore = true) }
-            val result = searchQuizRepository.searchQuizzes(term, page = current.page + 1, size = PAGE_SIZE)
+            val result = searchQuizRepository.searchQuizzes(
+                name = term,
+                filters = filters,
+                authorId = authorId,
+                page = current.page + 1,
+                size = PAGE_SIZE,
+            )
             if (token != requestToken) return@launch
             result
                 .onSuccess { page -> applyNextPage(page) }
@@ -183,6 +260,32 @@ class SearchViewModel(
         val term = current.term ?: return
         searchFirstPage(term)
     }
+
+    private fun authorIdFor(filters: QuizFilters): String? =
+        if (filters.origin == QuizOrigin.MINE) profileSubject else null
+
+    private fun observeProfile() = profileSource.profile
+        .onEach { profile ->
+            val subject = profile?.subject
+            val previousSubject = lastSubject
+            profileSubject = subject
+            _state.update { it.copy(canFilterMine = subject != null) }
+
+            // "My quizzes" active and the signed-in user is lost or swapped: fall back to
+            // "All" and rerun the current term. Only this transition triggers a request.
+            if (_state.value.filters.origin == QuizOrigin.MINE && subject != previousSubject) {
+                _state.update { it.copy(filters = it.filters.copy(origin = QuizOrigin.ALL)) }
+                _scrollToTopEvents.tryEmit(Unit)
+                val term = _state.value.normalizedQuery
+                if (term.length >= SearchState.MIN_TERM_LENGTH) {
+                    searchFirstPage(term)
+                } else {
+                    requestToken++
+                }
+            }
+            lastSubject = subject
+        }
+        .launchIn(viewModelScope)
 }
 
 private fun DataError.Remote.toSearchError(): SearchError = when (this) {

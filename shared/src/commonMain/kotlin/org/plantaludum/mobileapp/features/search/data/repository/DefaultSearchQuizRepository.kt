@@ -6,15 +6,16 @@ import org.plantaludum.mobileapp.core.domain.DataError
 import org.plantaludum.mobileapp.core.domain.Result
 import org.plantaludum.mobileapp.core.domain.TimeProvider
 import org.plantaludum.mobileapp.features.explore.data.mappers.toQuiz
+import org.plantaludum.mobileapp.features.explore.data.network.QuizSearchRemoteDataSource
 import org.plantaludum.mobileapp.features.explore.data.repository.TaxonMetadataResolver
+import org.plantaludum.mobileapp.features.explore.domain.QuizFilters
 import org.plantaludum.mobileapp.features.explore.domain.QuizPage
 import org.plantaludum.mobileapp.features.explore.domain.TaxonCachePolicy
-import org.plantaludum.mobileapp.features.search.data.network.SearchQuizRemoteDataSource
 import org.plantaludum.mobileapp.features.search.domain.SearchQuizRepository
 
 @OptIn(ExperimentalTime::class)
 class DefaultSearchQuizRepository(
-    private val searchQuizRemoteDataSource: SearchQuizRemoteDataSource,
+    private val quizSearchRemoteDataSource: QuizSearchRemoteDataSource,
     private val taxonMetadataResolver: TaxonMetadataResolver,
     private val taxonCachePolicy: TaxonCachePolicy = TaxonCachePolicy(),
     private val timeProvider: TimeProvider = TimeProvider { Clock.System.now().toEpochMilliseconds() },
@@ -27,10 +28,20 @@ class DefaultSearchQuizRepository(
      */
     override suspend fun searchQuizzes(
         name: String,
+        filters: QuizFilters,
+        authorId: String?,
         page: Int,
         size: Int,
     ): Result<QuizPage, DataError.Remote> =
-        when (val remote = searchQuizRemoteDataSource.searchQuizzes(name, page, size)) {
+        when (
+            val remote = quizSearchRemoteDataSource.searchQuizzes(
+                name = name,
+                filters = filters,
+                authorId = authorId,
+                page = page,
+                size = size,
+            )
+        ) {
             is Result.Success -> {
                 val taxons = taxonMetadataResolver.resolve(
                     species = remote.data.items.flatMap { it.species },

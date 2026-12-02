@@ -47,7 +47,12 @@ fun AppShell() {
             }
             composable<RankingRoute> { PlaceholderScreen(Res.string.feed_tab_ranking, innerPadding) }
             composable<SearchRoute> {
-                SearchScreenRoot(contentPadding = innerPadding)
+                SearchScreenRoot(
+                    contentPadding = innerPadding,
+                    // FR-010 (M1): "See all quizzes" from an offline filtered search opens the
+                    // Explorer tab; Search keeps its term and filters (saveState/restoreState).
+                    onShowAllQuizzes = { nestedNav.navigateToTab(ExploreRoute) },
+                )
             }
             composable<SpeciesRoute> { PlaceholderScreen(Res.string.feed_tab_species, innerPadding) }
             composable<ProfileRoute> { DebugProfileScreenRoot(contentPadding = innerPadding) }

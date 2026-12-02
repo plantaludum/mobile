@@ -1,6 +1,7 @@
 package org.plantaludum.mobileapp.features.search.presentation.search
 
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
+import org.plantaludum.mobileapp.features.explore.domain.QuizFilters
 
 /**
  * Everything the Search screen renders.
@@ -27,6 +28,11 @@ data class SearchState(
     val page: Int = 0,
     val totalPages: Int = 0,
     val endReached: Boolean = false,
+    /** Origin + sort chosen on this tab; relevance and all origins by default (EXP-02A). */
+    val filters: QuizFilters = QuizFilters.SearchDefault,
+    val isFilterSheetOpen: Boolean = false,
+    /** True when the signed-in profile carries a subject (`MINE` can be offered). */
+    val canFilterMine: Boolean = false,
 ) {
     /** Trimmed query — the only form ever sent to the server (`name` filter). */
     val normalizedQuery: String
@@ -47,6 +53,14 @@ data class SearchState(
     /** First page in flight with nothing on screen yet. */
     val isFirstPageLoading: Boolean
         get() = isLoading && quizzes.isEmpty()
+
+    /** Any origin/sort choice other than the Search default. */
+    val isFiltered: Boolean
+        get() = filters != QuizFilters.SearchDefault
+
+    /** Number of active choices, shown on the filter button badge. */
+    val activeFilterCount: Int
+        get() = filters.activeCount(QuizFilters.SearchDefault)
 
     companion object {
         /** Significant characters required before a request is sent. */

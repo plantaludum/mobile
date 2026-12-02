@@ -10,12 +10,13 @@ import org.plantaludum.mobileapp.core.domain.Result
 import org.plantaludum.mobileapp.core.domain.TimeProvider
 import org.plantaludum.mobileapp.features.explore.data.local.QuizLocalDataSource
 import org.plantaludum.mobileapp.features.explore.data.network.QuizPageDto
+import org.plantaludum.mobileapp.features.explore.data.network.QuizSearchRemoteDataSource
 import org.plantaludum.mobileapp.features.explore.data.repository.TaxonMetadataResolver
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
+import org.plantaludum.mobileapp.features.explore.domain.QuizFilters
 import org.plantaludum.mobileapp.features.explore.domain.QuizRepository
 import org.plantaludum.mobileapp.features.explore.domain.TaxonCachePolicy
 import org.plantaludum.mobileapp.features.explore.domain.TaxonMetadata
-import org.plantaludum.mobileapp.features.search.data.network.SearchQuizRemoteDataSource
 import org.plantaludum.mobileapp.features.search.data.repository.DefaultSearchQuizRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -63,17 +64,19 @@ private class RecordingRemote(
             totalPages = 1,
         )
     ),
-) : SearchQuizRemoteDataSource {
+) : QuizSearchRemoteDataSource {
     data class Call(val page: Int, val size: Int, val name: String)
 
     val calls = mutableListOf<Call>()
 
     override suspend fun searchQuizzes(
-        name: String,
+        name: String?,
+        filters: QuizFilters,
+        authorId: String?,
         page: Int,
         size: Int,
     ): Result<QuizPageDto, DataError.Remote> {
-        calls += Call(page, size, name)
+        calls += Call(page, size, name.orEmpty())
         return result
     }
 }
@@ -109,10 +112,10 @@ private class FeedCacheForbiddenLocal(
 }
 
 private fun repository(
-    remote: SearchQuizRemoteDataSource,
+    remote: QuizSearchRemoteDataSource,
     local: QuizLocalDataSource,
 ) = DefaultSearchQuizRepository(
-    searchQuizRemoteDataSource = remote,
+    quizSearchRemoteDataSource = remote,
     taxonMetadataResolver = TaxonMetadataResolver(local),
     taxonCachePolicy = TaxonCachePolicy(),
     timeProvider = TimeProvider { NOW },

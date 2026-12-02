@@ -10,7 +10,8 @@ import io.ktor.utils.io.ByteReadChannel
 import kotlinx.coroutines.test.runTest
 import org.plantaludum.mobileapp.core.data.ApiClient
 import org.plantaludum.mobileapp.core.domain.Result
-import org.plantaludum.mobileapp.features.search.data.network.PlantaludumSearchQuizRemoteDataSource
+import org.plantaludum.mobileapp.features.explore.data.network.PlantaludumQuizSearchRemoteDataSource
+import org.plantaludum.mobileapp.features.explore.domain.QuizFilters
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -52,7 +53,13 @@ class SearchRemoteDataSourceTest {
         val engine = engine()
         val client = ApiClient(engine) { null }
 
-        val result = PlantaludumSearchQuizRemoteDataSource(client).searchQuizzes("pres", 0, 20)
+        val result = PlantaludumQuizSearchRemoteDataSource(client).searchQuizzes(
+            name = "pres",
+            filters = QuizFilters.SearchDefault,
+            authorId = null,
+            page = 0,
+            size = 20,
+        )
 
         val request = engine.requestHistory.single()
         assertEquals("/api/v1/quizzes/search", request.url.encodedPath)

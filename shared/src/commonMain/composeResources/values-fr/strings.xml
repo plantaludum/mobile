@@ -34,9 +34,9 @@
     <string name="feed_image_attribution">Photo : %1$s</string>
     <string name="feed_image_unavailable">Image indisponible</string>
 
-    <!-- EXP-02A — onglet Rechercher (recherche par titre) -->
-    <string name="search_placeholder">Rechercher un quiz par titre…</string>
-    <string name="search_invitation">Recherchez un quiz par son titre.</string>
+    <!-- EXP-02A — onglet Rechercher (recherche plein texte) -->
+    <string name="search_placeholder">Rechercher un quiz…</string>
+    <string name="search_invitation">Recherchez un quiz.</string>
     <string name="search_too_short">Saisissez au moins 2 caractères.</string>
     <string name="search_no_result">Aucun quiz ne correspond à « %1$s ».</string>
     <string name="search_loading">Recherche en cours…</string>
@@ -44,10 +44,31 @@
     <string name="search_error_network">Pas de connexion internet. Vérifiez votre connexion et réessayez.</string>
     <string name="search_error_timeout">Le serveur met trop de temps à répondre. Réessayez.</string>
     <string name="search_retry">Réessayer</string>
-    <string name="search_cd_bar">Rechercher un quiz par titre</string>
+    <string name="search_cd_bar">Rechercher un quiz</string>
     <string name="search_cd_clear">Effacer la recherche</string>
-    <string name="search_cd_filter">Filtres (bientôt disponible)</string>
     <string name="search_segment_quiz">Quiz</string>
     <string name="search_segment_species">Espèces</string>
     <string name="search_segment_people">Personnes</string>
+
+    <!-- EXP-02B — filtrer et trier les quiz -->
+    <string name="filters_title">Filtres et tri</string>
+    <string name="filters_section_origin">Origine</string>
+    <string name="filters_section_sort">Trier par</string>
+    <string name="filters_origin_all">Tous</string>
+    <string name="filters_origin_official">Officiels</string>
+    <string name="filters_origin_community">Communautaires</string>
+    <string name="filters_origin_mine">Mes quiz</string>
+    <string name="filters_sort_newest">Plus récents</string>
+    <string name="filters_sort_relevance">Pertinence</string>
+    <string name="filters_sort_popular">Populaires</string>
+    <string name="filters_sort_plant_count">Nombre de plantes</string>
+    <string name="filters_reset">Réinitialiser</string>
+    <string name="filters_show_all">Voir tous les quiz</string>
+    <string name="filters_cd_button">Filtres et tri : %1$s, %2$s</string>
+    <plurals name="filters_cd_active_count">
+        <item quantity="one">%d actif</item>
+        <item quantity="other">%d actifs</item>
+    </plurals>
+    <string name="feed_filtered_empty">Aucun quiz ne correspond à ces filtres.</string>
+    <string name="search_filtered_empty">Aucun quiz ne correspond à « %1$s » avec ces filtres.</string>
 </resources>

@@ -3,6 +3,7 @@ package org.plantaludum.mobileapp.features.search
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -10,9 +11,12 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.plantaludum.mobileapp.core.auth.model.UserProfile
+import org.plantaludum.mobileapp.core.auth.service.ProfileSource
 import org.plantaludum.mobileapp.core.domain.DataError
 import org.plantaludum.mobileapp.core.domain.Result
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
+import org.plantaludum.mobileapp.features.explore.domain.QuizFilters
 import org.plantaludum.mobileapp.features.explore.domain.QuizPage
 import org.plantaludum.mobileapp.features.explore.domain.QuizRepository
 import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
@@ -54,6 +58,10 @@ class SearchViewModelTest {
 
     private data class Request(val name: String, val page: Int, val size: Int)
 
+    private class FakeProfileSource : ProfileSource {
+        override val profile = MutableStateFlow<UserProfile?>(null)
+    }
+
     private class FakeSearchRepository : SearchQuizRepository {
         val requests = mutableListOf<Request>()
         val results = mutableMapOf<Pair<String, Int>, Result<QuizPage, DataError.Remote>>()
@@ -63,6 +71,8 @@ class SearchViewModelTest {
 
         override suspend fun searchQuizzes(
             name: String,
+            filters: QuizFilters,
+            authorId: String?,
             page: Int,
             size: Int,
         ): Result<QuizPage, DataError.Remote> {
@@ -95,7 +105,7 @@ class SearchViewModelTest {
     @Test
     fun opensInTheInvitationStateWithoutQuerying() = runTest(dispatcher) {
         val repo = FakeSearchRepository()
-        val viewModel = SearchViewModel(repo)
+        val viewModel = SearchViewModel(repo, FakeProfileSource())
 
         advanceUntilIdle()
 
@@ -107,7 +117,7 @@ class SearchViewModelTest {
     @Test
     fun oneCharacterShowsTheTooShortStateWithoutQuerying() = runTest(dispatcher) {
         val repo = FakeSearchRepository()
-        val viewModel = SearchViewModel(repo)
+        val viewModel = SearchViewModel(repo, FakeProfileSource())
 
         viewModel.onAction(SearchAction.OnQueryChange("f"))
         advanceUntilIdle()
@@ -120,7 +130,7 @@ class SearchViewModelTest {
     @Test
     fun blankQueryStaysOnTheInvitationWithoutQuerying() = runTest(dispatcher) {
         val repo = FakeSearchRepository()
-        val viewModel = SearchViewModel(repo)
+        val viewModel = SearchViewModel(repo, FakeProfileSource())
 
         viewModel.onAction(SearchAction.OnQueryChange("   "))
         advanceUntilIdle()
@@ -133,7 +143,7 @@ class SearchViewModelTest {
     fun thresholdIsMeasuredAfterTrimming() = runTest(dispatcher) {
         val repo = FakeSearchRepository()
         repo.succeed("fl", page = 0, "a")
-        val viewModel = SearchViewModel(repo)
+        val viewModel = SearchViewModel(repo, FakeProfileSource())
 
         viewModel.onAction(SearchAction.OnQueryChange("  fl  "))
         advanceUntilIdle()
@@ -148,7 +158,7 @@ class SearchViewModelTest {
     fun oneRequestPerTypingPause() = runTest(dispatcher) {
         val repo = FakeSearchRepository()
         repo.succeed("flor", page = 0, "a")
-        val viewModel = SearchViewModel(repo)
+        val viewModel = SearchViewModel(repo, FakeProfileSource())
 
         viewModel.onAction(SearchAction.OnQueryChange("fl"))
         viewModel.onAction(SearchAction.OnQueryChange("flo"))
@@ -171,7 +181,7 @@ class SearchViewModelTest {
         val repo = FakeSearchRepository()
         repo.succeed("flore", page = 0, "a", "b")
         repo.succeed("papa", page = 0, "c")
-        val viewModel = SearchViewModel(repo)
+        val viewModel = SearchViewModel(repo, FakeProfileSource())
 
         viewModel.onAction(SearchAction.OnQueryChange("flore"))
         advanceUntilIdle()
@@ -202,7 +212,7 @@ class SearchViewModelTest {
     fun validTermShowsTheServerResultsInServerOrder() = runTest(dispatcher) {
         val repo = FakeSearchRepository()
         repo.succeed("flore", page = 0, "b", "a")
-        val viewModel = SearchViewModel(repo)
+        val viewModel = SearchViewModel(repo, FakeProfileSource())
 
         viewModel.onAction(SearchAction.OnQueryChange("flore"))
         advanceUntilIdle()
@@ -221,7 +231,7 @@ class SearchViewModelTest {
     fun emptyResultShowsAnExplicitEmptyStateDistinctFromTheInvitation() = runTest(dispatcher) {
         val repo = FakeSearchRepository()
         repo.results["zzz" to 0] = Result.Success(QuizPage(emptyList(), page = 0, totalPages = 0))
-        val viewModel = SearchViewModel(repo)
+        val viewModel = SearchViewModel(repo, FakeProfileSource())
 
         viewModel.onAction(SearchAction.OnQueryChange("zzz"))
         advanceUntilIdle()
@@ -238,7 +248,7 @@ class SearchViewModelTest {
     fun firstPageErrorIsRetryable() = runTest(dispatcher) {
         val repo = FakeSearchRepository()
         repo.fail("flore", page = 0, DataError.Remote.NO_INTERNET)
-        val viewModel = SearchViewModel(repo)
+        val viewModel = SearchViewModel(repo, FakeProfileSource())
 
         viewModel.onAction(SearchAction.OnQueryChange("flore"))
         advanceUntilIdle()
@@ -262,7 +272,7 @@ class SearchViewModelTest {
         repo.fail("a1", page = 0, DataError.Remote.REQUEST_TIMEOUT)
         repo.fail("a2", page = 0, DataError.Remote.SERVER)
         repo.fail("a3", page = 0, DataError.Remote.SERIALIZATION)
-        val viewModel = SearchViewModel(repo)
+        val viewModel = SearchViewModel(repo, FakeProfileSource())
 
         viewModel.onAction(SearchAction.OnQueryChange("a1"))
         advanceUntilIdle()
@@ -284,7 +294,7 @@ class SearchViewModelTest {
         val repo = FakeSearchRepository().apply { gated = true }
         repo.succeed("flore", page = 0, "old")
         repo.succeed("papa", page = 0, "new")
-        val viewModel = SearchViewModel(repo)
+        val viewModel = SearchViewModel(repo, FakeProfileSource())
 
         viewModel.onAction(SearchAction.OnQueryChange("flore"))
         advanceTimeBy(SearchState.DEBOUNCE_MILLIS)
@@ -312,7 +322,7 @@ class SearchViewModelTest {
     fun goingBelowTheThresholdCancelsTheInFlightSearch() = runTest(dispatcher) {
         val repo = FakeSearchRepository().apply { gated = true }
         repo.succeed("flore", page = 0, "a")
-        val viewModel = SearchViewModel(repo)
+        val viewModel = SearchViewModel(repo, FakeProfileSource())
 
         viewModel.onAction(SearchAction.OnQueryChange("flore"))
         advanceTimeBy(SearchState.DEBOUNCE_MILLIS)
@@ -337,7 +347,7 @@ class SearchViewModelTest {
         val repo = FakeSearchRepository()
         repo.succeed("flore", page = 0, "a", totalPages = 2)
         repo.succeed("flore", page = 1, "b", totalPages = 2)
-        val viewModel = SearchViewModel(repo)
+        val viewModel = SearchViewModel(repo, FakeProfileSource())
 
         viewModel.onAction(SearchAction.OnQueryChange("flore"))
         advanceUntilIdle()
@@ -359,7 +369,7 @@ class SearchViewModelTest {
         val repo = FakeSearchRepository()
         repo.succeed("flore", page = 0, "a", totalPages = 2)
         repo.succeed("flore", page = 1, "a", "b", totalPages = 2)
-        val viewModel = SearchViewModel(repo)
+        val viewModel = SearchViewModel(repo, FakeProfileSource())
 
         viewModel.onAction(SearchAction.OnQueryChange("flore"))
         advanceUntilIdle()
@@ -374,7 +384,7 @@ class SearchViewModelTest {
         val repo = FakeSearchRepository()
         repo.succeed("flore", page = 0, "a", totalPages = 2)
         repo.fail("flore", page = 1, DataError.Remote.SERVER)
-        val viewModel = SearchViewModel(repo)
+        val viewModel = SearchViewModel(repo, FakeProfileSource())
 
         viewModel.onAction(SearchAction.OnQueryChange("flore"))
         advanceUntilIdle()
@@ -398,7 +408,7 @@ class SearchViewModelTest {
     @Test
     fun loadMoreIsIgnoredWithoutAResultOnScreen() = runTest(dispatcher) {
         val repo = FakeSearchRepository()
-        val viewModel = SearchViewModel(repo)
+        val viewModel = SearchViewModel(repo, FakeProfileSource())
 
         viewModel.onAction(SearchAction.OnLoadMore)
         advanceUntilIdle()
@@ -411,7 +421,7 @@ class SearchViewModelTest {
     @Test
     fun theTermIsBoundedToTheMaximumLength() = runTest(dispatcher) {
         val repo = FakeSearchRepository()
-        val viewModel = SearchViewModel(repo)
+        val viewModel = SearchViewModel(repo, FakeProfileSource())
 
         viewModel.onAction(SearchAction.OnQueryChange("x".repeat(150)))
         advanceUntilIdle()
@@ -424,7 +434,7 @@ class SearchViewModelTest {
     fun resultsAreShownUntouchedAsTheServerReturnedThem() = runTest(dispatcher) {
         val repo = FakeSearchRepository()
         repo.succeed("flore", page = 0, "a", "b", "c")
-        val viewModel = SearchViewModel(repo)
+        val viewModel = SearchViewModel(repo, FakeProfileSource())
 
         viewModel.onAction(SearchAction.OnQueryChange("flore"))
         advanceUntilIdle()

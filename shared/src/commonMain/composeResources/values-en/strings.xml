@@ -34,9 +34,9 @@
     <string name="feed_image_attribution">Photo: %1$s</string>
     <string name="feed_image_unavailable">Image unavailable</string>
 
-    <!-- EXP-02A — Search tab (title-only quiz search) -->
-    <string name="search_placeholder">Search a quiz by title…</string>
-    <string name="search_invitation">Search a quiz by its title.</string>
+    <!-- EXP-02A — Search tab (native full-text quiz search) -->
+    <string name="search_placeholder">Search for a quiz…</string>
+    <string name="search_invitation">Search for a quiz.</string>
     <string name="search_too_short">Type at least 2 characters.</string>
     <string name="search_no_result">No quiz matches “%1$s”.</string>
     <string name="search_loading">Searching…</string>
@@ -44,10 +44,31 @@
     <string name="search_error_network">No internet connection. Check your connection and try again.</string>
     <string name="search_error_timeout">The server took too long to answer. Please try again.</string>
     <string name="search_retry">Retry</string>
-    <string name="search_cd_bar">Search a quiz by title</string>
+    <string name="search_cd_bar">Search for a quiz</string>
     <string name="search_cd_clear">Clear the search</string>
-    <string name="search_cd_filter">Filters (not available yet)</string>
     <string name="search_segment_quiz">Quiz</string>
     <string name="search_segment_species">Species</string>
     <string name="search_segment_people">People</string>
+
+    <!-- EXP-02B — filter and sort quizzes -->
+    <string name="filters_title">Filters and sort</string>
+    <string name="filters_section_origin">Origin</string>
+    <string name="filters_section_sort">Sort by</string>
+    <string name="filters_origin_all">All</string>
+    <string name="filters_origin_official">Official</string>
+    <string name="filters_origin_community">Community</string>
+    <string name="filters_origin_mine">My quizzes</string>
+    <string name="filters_sort_newest">Newest</string>
+    <string name="filters_sort_relevance">Relevance</string>
+    <string name="filters_sort_popular">Popular</string>
+    <string name="filters_sort_plant_count">Plant count</string>
+    <string name="filters_reset">Reset</string>
+    <string name="filters_show_all">See all quizzes</string>
+    <string name="filters_cd_button">Filters and sort: %1$s, %2$s</string>
+    <plurals name="filters_cd_active_count">
+        <item quantity="one">%d active</item>
+        <item quantity="other">%d active</item>
+    </plurals>
+    <string name="feed_filtered_empty">No quiz matches these filters.</string>
+    <string name="search_filtered_empty">No quiz matches “%1$s” with these filters.</string>
 </resources>

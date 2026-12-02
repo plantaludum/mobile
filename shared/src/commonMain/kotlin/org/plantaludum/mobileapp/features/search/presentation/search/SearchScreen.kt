@@ -26,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,24 +46,33 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.Filter
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.X
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
+import org.plantaludum.mobileapp.features.explore.domain.QuizFilters
 import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
+import org.plantaludum.mobileapp.features.explore.domain.QuizTab
 import org.plantaludum.mobileapp.features.explore.presentation.feed.components.QuizCard
+import org.plantaludum.mobileapp.features.explore.presentation.filters.QuizFilterButton
+import org.plantaludum.mobileapp.features.explore.presentation.filters.QuizFilterResetAction
+import org.plantaludum.mobileapp.features.explore.presentation.filters.QuizFilterSheet
+import org.plantaludum.mobileapp.features.explore.presentation.filters.label
 import plantaludum.shared.generated.resources.Res
+import plantaludum.shared.generated.resources.filters_reset
+import plantaludum.shared.generated.resources.filters_show_all
 import plantaludum.shared.generated.resources.search_cd_bar
 import plantaludum.shared.generated.resources.search_cd_clear
-import plantaludum.shared.generated.resources.search_cd_filter
 import plantaludum.shared.generated.resources.search_error
 import plantaludum.shared.generated.resources.search_error_network
 import plantaludum.shared.generated.resources.search_error_timeout
+import plantaludum.shared.generated.resources.search_filtered_empty
 import plantaludum.shared.generated.resources.search_invitation
 import plantaludum.shared.generated.resources.search_loading
 import plantaludum.shared.generated.resources.search_no_result
@@ -79,6 +89,7 @@ private const val LOAD_MORE_THRESHOLD = 3
 @Composable
 fun SearchScreenRoot(
     contentPadding: PaddingValues = PaddingValues(),
+    onShowAllQuizzes: () -> Unit = {},
     viewModel: SearchViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -87,6 +98,8 @@ fun SearchScreenRoot(
         state = state,
         onAction = viewModel::onAction,
         contentPadding = contentPadding,
+        onShowAllQuizzes = onShowAllQuizzes,
+        scrollToTopEvents = viewModel.scrollToTopEvents,
     )
 }
 
@@ -105,12 +118,19 @@ fun SearchScreen(
     state: SearchState,
     onAction: (SearchAction) -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
+    onShowAllQuizzes: () -> Unit = {},
+    scrollToTopEvents: Flow<Unit> = emptyFlow(),
 ) {
     val listState = rememberLazyListState()
 
     // A new term replaces the list and restarts it at the top for that term.
     LaunchedEffect(state.term) {
         if (state.term != null) listState.scrollToItem(0)
+    }
+
+    // A filter/tri change restarts the list too (the term is unchanged).
+    LaunchedEffect(scrollToTopEvents) {
+        scrollToTopEvents.collect { listState.scrollToItem(0) }
     }
 
     // Infinite scroll: ask for the next page shortly before the end of the loaded list.
@@ -141,8 +161,22 @@ fun SearchScreen(
             SearchField(
                 query = state.query,
                 onQueryChange = { onAction(SearchAction.OnQueryChange(it)) },
+                activeFilterCount = state.activeFilterCount,
+                sortLabel = state.filters.sort.label(),
+                onFilterClick = { onAction(SearchAction.OnOpenFilters) },
             )
-            SearchScopeSegments()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SearchScopeSegments(modifier = Modifier.weight(1f))
+                // Reset lives outside the list, so it stays reachable while scrolling (D13).
+                if (state.isFiltered) {
+                    QuizFilterResetAction(
+                        onClick = { onAction(SearchAction.OnResetFilters) },
+                    )
+                }
+            }
         }
 
         Box(Modifier.fillMaxSize()) {
@@ -157,7 +191,22 @@ fun SearchScreen(
                     ErrorState(
                         message = searchErrorMessage(state.error),
                         onRetry = { onAction(SearchAction.OnRetry) },
+                        actionLabel = if (state.isFiltered) {
+                            stringResource(Res.string.filters_show_all)
+                        } else {
+                            null
+                        },
+                        onAction = onShowAllQuizzes,
                     )
+
+                state.isEmpty && state.isFiltered -> MessageState(
+                    message = stringResource(
+                        Res.string.search_filtered_empty,
+                        state.term ?: state.normalizedQuery,
+                    ),
+                    actionLabel = stringResource(Res.string.filters_reset),
+                    onAction = { onAction(SearchAction.OnResetFilters) },
+                )
 
                 state.isEmpty -> MessageState(
                     stringResource(Res.string.search_no_result, state.term ?: state.normalizedQuery)
@@ -192,12 +241,28 @@ fun SearchScreen(
             }
         }
     }
+
+    if (state.isFilterSheetOpen) {
+        QuizFilterSheet(
+            filters = state.filters,
+            defaultFilters = QuizFilters.SearchDefault,
+            availableSorts = QuizFilters.availableSorts(QuizTab.SEARCH),
+            canFilterMine = state.canFilterMine,
+            onOriginChange = { onAction(SearchAction.OnOriginChange(it)) },
+            onSortChange = { onAction(SearchAction.OnSortChange(it)) },
+            onReset = { onAction(SearchAction.OnResetFilters) },
+            onDismiss = { onAction(SearchAction.OnDismissFilters) },
+        )
+    }
 }
 
 @Composable
 private fun SearchField(
     query: String,
     onQueryChange: (String) -> Unit,
+    activeFilterCount: Int,
+    sortLabel: String,
+    onFilterClick: () -> Unit,
 ) {
     val barLabel = stringResource(Res.string.search_cd_bar)
     Row(
@@ -235,19 +300,17 @@ private fun SearchField(
             shape = RoundedCornerShape(28.dp),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         )
-        // The mock's filter icon stays visible but inert: filters are out of scope here.
-        IconButton(onClick = {}, enabled = false) {
-            Icon(
-                imageVector = Lucide.Filter,
-                contentDescription = stringResource(Res.string.search_cd_filter),
-            )
-        }
+        QuizFilterButton(
+            activeCount = activeFilterCount,
+            sortLabel = sortLabel,
+            onClick = onFilterClick,
+        )
     }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SearchScopeSegments() {
+private fun SearchScopeSegments(modifier: Modifier = Modifier) {
     // Quiz is the only shipped scope; Species and People are visible but inert, as on the
     // Figma screen 522:8880.
     val options: List<Pair<StringResource, Boolean>> = listOf(
@@ -257,7 +320,7 @@ private fun SearchScopeSegments() {
     )
 
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
         val modifiers = listOf(
@@ -303,22 +366,39 @@ private fun LoadingState() {
 }
 
 @Composable
-private fun MessageState(message: String) {
+private fun MessageState(
+    message: String,
+    actionLabel: String? = null,
+    onAction: () -> Unit = {},
+) {
     Box(
         modifier = Modifier.fillMaxSize().padding(32.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            if (actionLabel != null) {
+                Spacer(Modifier.height(12.dp))
+                Button(onClick = onAction) {
+                    Text(actionLabel)
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun ErrorState(message: String, onRetry: () -> Unit) {
+private fun ErrorState(
+    message: String,
+    onRetry: () -> Unit,
+    actionLabel: String? = null,
+    onAction: () -> Unit = {},
+) {
     Box(
         modifier = Modifier.fillMaxSize().padding(32.dp),
         contentAlignment = Alignment.Center,
@@ -333,6 +413,12 @@ private fun ErrorState(message: String, onRetry: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             Button(onClick = onRetry) {
                 Text(stringResource(Res.string.search_retry))
+            }
+            if (actionLabel != null) {
+                Spacer(Modifier.height(4.dp))
+                TextButton(onClick = onAction) {
+                    Text(actionLabel)
+                }
             }
         }
     }
