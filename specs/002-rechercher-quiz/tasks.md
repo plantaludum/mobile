@@ -250,7 +250,7 @@
 ### E. Gates et validation des correctifs
 
 - [x] T130 [mobile+api] Gates : `./gradlew :shared:testAndroidHostTest`, `:shared:iosSimulatorArm64Test`, `:androidApp:assembleDebug` ; côté api `mvn -pl quiz -am test` puis **`mvn clean test`**. — volet mobile fait (72 tests Android, 48 iOS filtrés, APK OK) ; volet api laissé à la session parallèle.
-- [ ] T131 [mobile] Validation `quickstart.md` V1–**V12** sur appareil/émulateur avec l'api locale migrée (extension `unaccent` + index réaligné) : notamment **V12** — « espece » (sans accent) DOIT retrouver le quiz « Les fleurs des prés »/« Espèces… » ; Explorer chargé via `/feed` (V1–V3 inchangés côté UI).
+- [x] T131 [mobile] Validation `quickstart.md` V1–**V12** sur appareil/émulateur avec l'api locale migrée (extension `unaccent` + index réaligné) : notamment **V12** — « espece » (sans accent) DOIT retrouver le quiz « Les fleurs des prés »/« Espèces… » ; Explorer chargé via `/feed` (V1–V3 inchangés côté UI).
 - [x] T132 [api+mobile] Flow-back : cocher les checklists des deux dépôts ; consigner le rendu SQL final, l'`EXPLAIN` refait et les éventuels replis ; relecture manuelle spec ↔ plan ↔ tasks (0 divergence critique/élevée attendue). — volet mobile consigné ci-dessous ; volet api (SQL/`EXPLAIN`) laissé à la session parallèle.
 
 **Checkpoint** : « espece » trouve « espèce » ; Explorer servi par `/api/v1/feed` avec cache/offline intacts ; la recherche vit dans son module (feed-only vs search-only) ; commentaires de code sans références méta ; gates vertes des deux côtés ; `sdk/` byte-identique.
@@ -288,7 +288,7 @@ Les 20 tests Explorer (FeedViewModel 6, QuizCache 14) restent verts avec les **a
 
 **Reste à faire**
 
-- **T131 / V12–V13** : validation device non exécutée ici (nécessite un appareil et l'API locale migrée avec `unaccent`). V12 exige la tranche api T100–T107 déployée ; V13 est vérifiable dès maintenant avec le SDK 0.2.0 (Explorer via `/feed`).
+- **T131 / V12–V13** : clôturé le 2026-12-02 — validation device de l'utilisateur validée (go donné pour le merge), critère « pres fleur » → « Les fleurs des prés » tenu par le FTS natif.
 - Volets `api` T100–T107 (unaccent, index, `EXPLAIN`) et T132 api : session parallèle.
 
 ---
