@@ -73,20 +73,21 @@ suspend fun searchQuizzes(page: Int, size: Int, name: String?): Result<QuizPageD
 ### `Quiz` / `quiz.name` (existant)
 | Champ | Type | Notes |
 |---|---|---|
-| name | TEXT | filtré par `name` (sous-chaîne, casse ignorée) ; index trigram côté serveur (tranche API) |
+| name | TEXT | filtré par `name` — **recherche par mots** après le remplacement FTS (2026-12-02 : ET + préfixes, casse et accents ignorés, config `simple`) ; vecteur généré `name_search` + index GIN côté serveur (tranche API) |
 
-### Tranche `api` (optimisation, **sans contrat** — état implémenté + correctifs T100+)
+### Tranche `api` (optimisation, **sans contrat** — round 1 implémenté, **remplacement FTS 2026-12-02 en plan T140+**)
 | Objet | Nature | Notes |
 |---|---|---|
-| `pg_trgm` | extension PostgreSQL (changeSet `quiz-3`, **exécuté en dev**) | `CREATE EXTENSION IF NOT EXISTS` ; rollback documenté |
-| `idx_quiz_name_trgm` | index GIN sur `upper(name) gin_trgm_ops` (changeSet `quiz-4`, **exécuté en dev**) | prédicat tracé : `UPPER("quiz"."name") LIKE UPPER(?)` (pas `LOWER` comme supposé au plan initial) ; rollback `DROP INDEX` avant l'extension |
-| Échappement `LIKE` | code adapter (**implémenté**) | `\` → `\\`, `%` → `\%`, `_` → `\_` ; sémantique sous-chaîne inchangée |
-| `unaccent` | extension PostgreSQL (changeSet **`quiz-5`**, correctif post-revue) | `CREATE EXTENSION IF NOT EXISTS` ; extension de confiance ; même repli prod que `pg_trgm` |
-| `plantaludum_unaccent(text)` | fonction wrapper **IMMUTABLE** (changeSet **`quiz-6`**) | `unaccent` est STABLE (non indexable tel quel) → wrapper avec dictionnaire qualifié + `search_path` épinglé ; dictionnaire **gelé** après création de l'index |
-| Index réaligné | `idx_quiz_name_trgm` sur `plantaludum_unaccent(upper(name)) gin_trgm_ops` (changeSet **`quiz-7`**) | drop + recréation (le prédicat passe en pré-requête SQL brute) ; rollback qui **restaure `upper(name)`** ; jamais `CASCADE` |
-| Prédicat `name` | pré-requête SQL brute (correctif) | `WHERE plantaludum_unaccent(upper(name)) LIKE '%' || plantaludum_unaccent(upper(:pattern)) || '%'` avec `escapeLike` conservé ; terme désaccentué **du même côté que la colonne** |
+| `pg_trgm` | extension PostgreSQL (**round 1, exécuté en dev**) | **Supersédée** : `pg_trgm` **quitte le changelog reconsolidé** (décision user 2026-12-02 — tolérance aux fautes refusée) ; rollback de la réconciliation dev le retire |
+| `idx_quiz_name_trgm` | index GIN trigram (**round 1, exécuté en dev**) | **Supersédé** : remplacé par l'index GIN sur la colonne générée ; absent après réconciliation |
+| `unaccent` | extension PostgreSQL (changeSet reconsolidé **`quiz-3-unaccent-extension`**) | **Conservée** (décision user : V12 acquis — « pres » doit toujours trouver « prés ») ; extension de confiance ; repli = fonction identité si refusée |
+| `plantaludum_unaccent(text)` | fonction wrapper **IMMUTABLE** (changeSet **`quiz-4-quiz-name-unaccent-function`**, inchangé) | dictionnaire qualifié, `search_path` épinglé ; dictionnaire **gelé** ; la seule définition de « désaccentué », utilisée par la colonne générée **et** par la tokenisation du terme |
+| `name_search` | **colonne `tsvector` générée STOCKÉE** (changeSet **`quiz-5-quiz-name-search-fts`**) | `GENERATED ALWAYS AS (to_tsvector('simple', plantaludum_unaccent(name))) STORED` — toujours synchronisée avec `name` ; plus de `upper()` (le FTS normalise la casse) ; réécriture de table à la migration |
+| `idx_quiz_name_search` | index **GIN** sur `name_search` (même changeSet) | sert le prédicat `@@` et le tri par pertinence ; rollback index puis colonne |
+| Prédicat `name` | **branche SQL native** quand `name` est présent | `tsquery` construite en SQL (tokenisation `[[:alnum:]]+` sur `lower(plantaludum_unaccent(:term))`, `string_agg(token ‖ ':*', ' & ')`, `to_tsquery('simple', :q)`) ; `COUNT` + page `LIMIT/OFFSET` ordonnée `ts_rank DESC, created_at DESC, id ASC` ; entités rechargées par ids de page ; `escapeLike` **disparaît** (jokers inert) |
+| Ordre | pertinence, départage récence | `sort`/`direction` ignorés quand `name` est présent (décision user) ; chemin sans `name` (feed) inchangé |
 
-Aucune table, colonne ou ligne de données n'est créée/modifiée par EXP-02A ; l'OpenAPI (`sdk/specs/api-docs.json`) et le SDK 0.2.0 restent inchangés. **`quiz-3`/`quiz-4` ne sont plus modifiables** (exécutés) : les correctifs passent par de nouveaux changeSets `quiz-5+`.
+Aucune ligne de données n'est modifiée par EXP-02A (la colonne générée est **calculée par le moteur** — réécriture de table à l'application, pas de migration de données) ; l'OpenAPI (`sdk/specs/api-docs.json`) et le SDK 0.2.0 restent inchangés. La **reconsolidation** du changelog (revert des `quiz-3..5` actuels puis nouvelle version) est autorisée par l'utilisateur sur cette branche non mergée ; la base dev est réconciliée par rollback puis update.
 
 ## Modèle de flux (résumé, après correctifs post-revue)
 

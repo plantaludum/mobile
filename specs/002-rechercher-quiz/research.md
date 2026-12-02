@@ -35,7 +35,7 @@
 - **Rationale** : servir le cache feed comme résultats donnerait des résultats dépendants de l'historique de consultation (trompeur) ; un cache de recherche est une fonctionnalité distincte non demandée. Distinguer « cache feed » (interdit) et « cache taxon en lecture » (autorisé, cf. data-model) évite de casser l'US4 mobile.
 
 ### R7 — Tri et frontière EXP-03 (Q6=A)
-- **Décision** : tri `CREATED_AT DESC` + `id ASC` (défaut du serveur, identique à Explorer), **aucun contrôle de tri**, aucun filtre ; l'icône de filtre de la maquette reste visible mais **inerte**.
+- **Décision** : tri `CREATED_AT DESC` + `id ASC` (défaut du serveur, identique à Explorer), **aucun contrôle de tri**, aucun filtre ; l'icône de filtre de la maquette reste visible mais **inerte**. *(Recherche : tri amendé le 2026-12-02 — pertinence puis récence, Addendum 2 ; le tri chronologique reste celui du feed.)*
 - **Rationale** : garde l'US livrable seule ; EXP-03 fixera les filtres réellement supportés.
 
 ### R8 — Placeholder existant trompeur
@@ -63,3 +63,9 @@ La revue d'implémentation par l'utilisateur a ordonné quatre correctifs (déta
 4. **Nouveau (hygiène)** : retrait des références méta (specs/questions) des commentaires de code mobile ; contenu technique conservé.
 
 R2 reste valable (`pg_trgm`, pas `tsvector`) ; son implémentation a tranché l'alignement : prédicat **`UPPER`** (pas `LOWER` comme supposé ici en phase 0), index `upper(name)` — puis `plantaludum_unaccent(upper(name))` après le correctif accents.
+
+---
+
+## Addendum 2 — remplacement par le FTS natif (2026-12-02, décision user)
+
+**R2 est supersédé sur la sémantique** : l'utilisateur a tranché « Utilise le FTS natif de PostgreSQL… Ne pas choisir de langue » — l'alternative (a) de R2 (`tsvector` + `to_tsquery`) devient **la solution retenue**, avec des décisions fixées : config **`simple`** (ni stemming ni mots vides — aucune langue) ; **ET strict** tous les mots + **préfixe par mot** ; ordre **pertinence** (`ts_rank` DESC) puis récence ; **tolérance aux fautes refusée** (`pg_trgm` et l'index trigram quittent le changelog consolidé) ; **`unaccent` conservé** (V12 acquis). Critère d'acceptation : **« pres fleur » retourne « Les fleurs des prés »** — le cas d'usage exact qui motivait le rejet de R2 (« mots ≠ sous-chaîne ») est désormais **voulu** par l'utilisateur. Détail : `plan.md` §« Correctifs post-revue round 2 », `tasks.md` Phase 12 (T140+, **zéro code mobile**), `api/specs/EXP-02A-rechercher-quiz/` §Design F, livrable `exp02a-fts-plan.md`.

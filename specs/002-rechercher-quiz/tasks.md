@@ -167,7 +167,7 @@
 ## Notes
 
 - Le contrat ne change pas : **aucune** régénération/publication SDK ; `api/sdk/` doit rester intact (T031).
-- La sémantique de `name` est inchangée (sous-chaîne, casse ignorée, accents non normalisés) ; seul le traitement des jokers est corrigé (T010).
+- La sémantique de `name` est inchangée (sous-chaîne, casse ignorée, accents non normalisés) ; seul le traitement des jokers est corrigé (T010). *(Historique round 1 — supersédé le 2026-12-02 par le remplacement FTS : sémantique **par mots** avec préfixes, accents ignorés, jokers inert ; voir Phase 12.)*
 - L'échappement vit dans l'adapter API ; le mobile n'échappe rien (il envoie le terme brut, encodé par le client HTTP).
 - Le cache Explorer ne doit **jamais** être écrit par la recherche : `replaceFeed`/`getCachedQuizzes` interdits sur le chemin `searchQuizzes` (T041/T042).
 - `FeedAction.OnSearchClick` (no-op) et `FeedScreen` restent inchangés : l'onglet dédié est le point d'entrée, pas un bouton dans Explorer.
@@ -290,3 +290,32 @@ Les 20 tests Explorer (FeedViewModel 6, QuizCache 14) restent verts avec les **a
 
 - **T131 / V12–V13** : validation device non exécutée ici (nécessite un appareil et l'API locale migrée avec `unaccent`). V12 exige la tranche api T100–T107 déployée ; V13 est vérifiable dès maintenant avec le SDK 0.2.0 (Explorer via `/feed`).
 - Volets `api` T100–T107 (unaccent, index, `EXPLAIN`) et T132 api : session parallèle.
+
+---
+
+## Phase 12: Remplacement par le FTS natif PostgreSQL (2026-12-02, décision user — T140+, à implémenter)
+
+**Contexte** : REVENu de décision user — « Utilise le FTS natif de PostgreSQL… Ne pas choisir de langue. » Critère d'acceptation : **« pres fleur » DOIT retourner « Les fleurs des prés »**. **AUCUN code mobile dans cette tranche** : le paramètre HTTP `name` et le SDK 0.2.0 sont inchangés ; seuls les documents `specs/002-rechercher-quiz/` changent (quickstart, contrat, data-model, spec/plan/tasks/checklist/research). Miroir exact de `api/specs/EXP-02A-rechercher-quiz/tasks.md` Phase 7 ; état vérifié + alternatives rejetées : `~/.claude-mem/deliverables/plantaludum/exp02a-fts-plan.md`.
+
+### A. [api] FTS natif (miroir)
+
+- [ ] T140 [US-api5] [api] Reconsolider le changelog : `quiz-3-unaccent-extension` (`pg_trgm` **supprimé**) + `quiz-4-quiz-name-unaccent-function` (inchangé) + **`quiz-5-quiz-name-search-fts`** (colonne générée `name_search` + index GIN `idx_quiz_name_search`) ; rollbacks index+colonne → fonction → extension, jamais `CASCADE`.
+- [ ] T141 [US-api5] [api] Réconcilier la base dev : rollback des 3 changeSets actuels puis `mvn -N liquibase:update` ; vérifs SQL (`pg_extension` = `unaccent` seul, plus d'index trigram, colonne et index FTS présents, lexèmes du critère user).
+- [ ] T142 [US-api5] [api] `QuizPersistenceAdapter` : branche SQL native quand `name` est présent — `tsquery` construite **en SQL** (tokenisation `[[:alnum:]]+` sur `lower(plantaludum_unaccent(:term))`, `string_agg(m[1] || ':*', ' & ')`, `to_tsquery('simple', :q)` lié) ; aucun mot valide → page vide documentée ; `COUNT` natif + page `ORDER BY ts_rank DESC, created_at DESC, id ASC LIMIT/OFFSET` ; entités rechargées par ids de page (authz en défense en profondeur) puis réordonnées ; `sort`/`direction` ignorés quand `name` est présent ; chemin sans `name` inchangé.
+- [ ] T143 [US-api5] [api] Retirer du chemin FTS la pré-requête `LIKE` et **`escapeLike`** (consigné : `%`/`_` deviennent inert par tokenisation, plus littéraux).
+- [ ] T144 [US-api5] [api] Tests : critère user « pres fleur » → « Les fleurs des prés » ; « pres » seul ; accents ; casse ; **ET strict** ; **préfixes** (« fleur »→« fleurs », « de »→« des ») ; aucun mot valide ; **ordre pertinence/récence/id** ; pagination stable ; authz × `name` ; `taxonId` + `name`. Remplacer les tests de l'ère LIKE (« 100% fleurs » trouvé par « 100 fleurs » **et** « 100% fleurs »).
+- [ ] T145 [US-api5] [api] Test de migration : `unaccent` **seul**, fonction, colonne générée, GIN — **aucun** `pg_trgm`/`idx_quiz_name_trgm` ; `EXPLAIN` FTS consigné (base de mesure ~200k, supprimée après).
+- [ ] T146 [US-api5] [api] Mettre à jour `docs/liquibase-notes.md` : dictionnaire gelé, **repli identité** si extension refusée, **FTS = noyau PostgreSQL** (aucune extension supplémentaire), colonne générée (réécriture de table), retrait des notes trigram.
+- [ ] T147 [US-api5] [api] Preuve de contrat intact : `git status --porcelain api/sdk/` vide ; tests web/use case verts sans modification d'assertions.
+- [ ] T148 [US-api5] [api] Gates : `mvn -pl quiz -am test` puis **`mvn clean test`** complet (piège `kotlin-ic`) ; commit `feat(quiz): replace the name filter with native postgres full-text search`.
+- [ ] T149 [US-api5] [api] Relance de validation de l'instance locale : **`mvn -DskipTests install`** puis relance + curl health AVANT tout scénario (leçon du `diagnostic-v12-unaccent.md`).
+
+### B. [mobile-docs] Documentation seule (aucun code mobile)
+
+- [x] T150 [US-api5] [mobile-docs] Quickstart `specs/002-rechercher-quiz/quickstart.md` (DOCS SEULEMENT) : **V12 réécrit sur le critère user** — « pres fleur » → « Les fleurs des prés » ; « pres » seul → toujours trouvé ; + **V12b** (préfixes, accents, casse, jokers inert) et **V14** (ordre pertinence) ; blocs SQL/curl mis à jour vers le FTS (`to_tsvector`, lexèmes, `EXPLAIN` GIN) ; **rappel de la procédure de relance 8081** (`mvn -DskipTests install`, cause du faux V12 précédent — diagnostic dans `api/specs/EXP-02A-rechercher-quiz/diagnostic-v12-unaccent.md`). *(Relu contre le code mobile le 2026-12-02 : lexèmes corrigés en `les`/`fleurs`/`des`/`pres` (config `simple` = pas de stemming), curls alignés sur le port 8081 de l'instance validée, commande de relance explicite, et précision ajoutée sur les paramètres réellement envoyés (`name` + pagination/décorations + défauts `sort`/`direction` du SDK, ignorés par le serveur). Les autres docs du dossier (spec, plan, contrat, data-model, research, checklist) sont amendées dans la même révision.)*
+
+### C. Flow-back
+
+- [ ] T151 [api+mobile] Flow-back : cocher les checklists des deux dépôts ; consigner le SQL final, l'`EXPLAIN` FTS, la réconciliation dev ; relecture manuelle spec ↔ plan ↔ tasks — plus aucune attente « sous-chaîne » ni « trigram » vivante côté mobile ou api.
+
+**Checkpoint** : « pres fleur » retourne « Les fleurs des prés » (critère user) ; `%`/`_` inert ; ordre pertinence + départage récence, pages stables ; `pg_trgm` absent du changelog et de la base ; `unaccent` seul ; `sdk/` byte-identique ; `mvn clean test` vert ; **zéro code mobile modifié**.
