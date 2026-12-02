@@ -6,9 +6,9 @@
 
 **Created**: 2026-12-01
 
-**Status**: **Implémentée** sur `feat/exp-02a-rechercher-quiz` (2026-12-01 : écran Rechercher, module search dédié, Explorer sur `/feed`, commentaires nettoyés ; correctifs post-revue round 1 livrés) ; **remplacement de la recherche par le FTS natif PostgreSQL côté api en plan d'exécution (décision user 2026-12-02, T140+ — aucun code mobile, seule la documentation change : quickstart, contrat, data-model, spec/plan/tasks)**. Clarify résolu (**Q1=B, Q2–Q6=A** + notes serveur successives `pg_trgm` puis FTS natif).
+**Status**: **Implémentée** sur `feat/exp-02a-rechercher-quiz` (2026-12-01 : écran Rechercher, module search dédié, Explorer sur `/feed`, commentaires nettoyés ; correctifs post-revue round 1 livrés) ; **remplacement de la recherche par le FTS natif PostgreSQL côté api en plan d'exécution (décision user 2026-12-02, T140+ — aucun code mobile, seule la documentation change : quickstart, contrat, data-model, spec/plan/tasks)**. Clarify résolu (**Q1=B, Q2–Q6=A** + notes serveur successives `pg_trgm` puis FTS natif). **Flow-back EXP-02B (041) (2026-12-02)** : filtres/tri livrés sur Rechercher, pertinence par défaut sans tri — voir §Flow-back EXP-02B (041).
 
-**Input**: User description: « EXP-02A — Rechercher un quiz : depuis l'onglet Rechercher, un visiteur ou un utilisateur connecté saisit un terme et retrouve les quiz accessibles dont le titre correspond ; gérer le terme vide, l'absence de résultat, l'erreur, l'annulation des requêtes et la pagination, avec le tri par défaut cohérent avec EXP-01/EXP-03. La recherche porte sur tout le catalogue accessible, pas seulement sur les pages déjà chargées. Référence design : Figma `0:1`, écran Research `522:8880` (récent) ; `469:4552` est l'ancienne version, non normative. Exclure les filtres/tri (EXP-03), la recherche d'espèce (EXP-02B), la recherche de personnes, le détail (EXP-04) et les favoris (EXP-05). »
+**Input**: User description: « EXP-02A — Rechercher un quiz : depuis l'onglet Rechercher, un visiteur ou un utilisateur connecté saisit un terme et retrouve les quiz accessibles dont le titre correspond ; gérer le terme vide, l'absence de résultat, l'erreur, l'annulation des requêtes et la pagination, avec le tri par défaut cohérent avec EXP-01/EXP-02B (041). La recherche porte sur tout le catalogue accessible, pas seulement sur les pages déjà chargées. Référence design : Figma `0:1`, écran Research `522:8880` (récent) ; `469:4552` est l'ancienne version, non normative. Exclure les filtres/tri (EXP-02B (041), livré depuis), la recherche d'espèce (non planifiée), la recherche de personnes, le détail (EXP-04) et les favoris (EXP-05). »
 
 **Contexte**: EXP-02A est la deuxième US du sprint **S2 Explorer**, après EXP-01 (parcourir, landée sur `main`). Elle réutilise le contrat paginé, les permissions de visibilité, la carte quiz et les états d'écran d'EXP-01. L'onglet Rechercher existe déjà comme destination de la barre de navigation (`SearchRoute`) mais affiche un écran placeholder : EXP-02A est la première US qui le remplit.
 
@@ -21,7 +21,7 @@
 | **Q3** | **A** — déclenchement direct serveur : debounce 300 ms, minimum 2 caractères, annulation des requêtes en vol, défilement infini sur les résultats. |
 | **Q4** | **A** — état initial = invitation sans requête avant le seuil ; « aucun résultat » explicite après une recherche. |
 | **Q5** | **A** — réseau uniquement + « Réessayer » ; le cache Explorer reste intact. |
-| **Q6** | **A** — texte seul, aucun filtre (l'icône de filtre de la maquette reste inerte). *(Tri : amendé le 2026-12-02 — la recherche est classée par **pertinence côté serveur** puis récence ; le tri `CREATED_AT DESC` reste celui du feed Explorer.)* |
+| **Q6** | **A** — texte seul, aucun filtre (l'icône de filtre de la maquette reste inerte). *(Tri : amendé le 2026-12-02 — la recherche est classée par **pertinence côté serveur** puis récence ; le tri `CREATED_AT DESC` reste celui du feed Explorer. Amendé le 2026-12-02 par EXP-02B (041) : l'onglet Rechercher offre désormais origine + tri, la pertinence restant le défaut sans tri.)* |
 
 **Note utilisateur (directive technique, tranche `api`)** : « Utiliser Postgres FTS pour mettre en place la recherche. Utilise pg_trgm. Utilise un index optimisé. » — interprétation retenue avec Q1=B : **le contrat ne change pas** ; le support serveur du filtrage `name` est optimisé (extension `pg_trgm` + index GIN trigram sur la colonne de titre, **sémantique inchangée** : sous-chaîne insensible à la casse, pas de bascule `tsvector`) + échappement des jokers `%`/`_`. Détail dans `api/specs/EXP-02A-rechercher-quiz/` (tranche sans changement de contrat, indépendante du mobile). *(Supersédée le 2026-12-02 : l'utilisateur a tranché pour le **FTS natif** — la sémantique devient par mots ; voir la session 2026-12-02 dans §Clarifications et `api/specs/EXP-02A-rechercher-quiz/` §Design F.)*
 
@@ -39,7 +39,7 @@ Un visiteur ou un utilisateur connecté ouvre l'onglet Rechercher et saisit un m
 
 1. **Given** un quiz accessible dont le titre contient le terme saisi (casse ignorée), **When** la recherche aboutit, **Then** ce quiz apparaît dans les résultats.
 2. **Given** un terme qui ne correspond au titre d'aucun quiz accessible, **When** la recherche aboutit, **Then** un état « aucun résultat » explicite est affiché, jamais une page blanche.
-3. **Given** un terme qui correspond au nom d'une espèce d'un quiz mais à aucun titre, **When** la recherche aboutit, **Then** aucun résultat n'est affiché (la recherche porte sur le titre seul, Q1=B ; la recherche de plante est EXP-02B).
+3. **Given** un terme qui correspond au nom d'une espèce d'un quiz mais à aucun titre, **When** la recherche aboutit, **Then** aucun résultat n'est affiché (la recherche porte sur le titre seul, Q1=B ; la recherche de plante n'est pas planifiée).
 4. **Given** un visiteur non connecté, **When** il recherche un terme, **Then** seuls les quiz de visibilité GLOBAL peuvent apparaître, jamais un quiz privé, « amis » ou par lien direct d'un autre utilisateur.
 5. **Given** un utilisateur connecté, **When** il recherche un terme, **Then** les résultats respectent exactement les mêmes permissions que la liste Explorer d'EXP-01 (GLOBAL + ses quiz + quiz « amis » de ses amis acceptés).
 6. **Given** (remplacement FTS 2026-12-02) un quiz accessible titré « Les fleurs des prés », **When** l'utilisateur saisit « pres fleur », **Then** le quiz apparaît — **critère d'acceptation user** : tous les mots du terme sont requis (ET), chacun en préfixe, casse et accents ignorés.
@@ -110,7 +110,7 @@ L'utilisateur peut revenir à Explorer après une recherche et retrouver la list
 - **Accents** : ignorés (décision user conservée) — « espece » trouve « espèce » et « pres » trouve « prés » (le serveur désaccentue colonne et terme via la même fonction).
 - **Mots multiples** : **tous** les mots du terme sont requis (ET strict) — un titre ne contenant qu'un des mots n'est PAS retourné ; chaque mot correspond en **préfixe** (« fleur » → « fleurs », « de » → « des » ; sans stemming ni mots vides : « de » reste recherchable).
 - **Caractères spéciaux** (`%`, `_`, `\`, ponctuation) : **inert** — éliminés par la tokenisation côté serveur, plus d'échappement ; un terme sans aucun mot valide renvoie l'état « aucun résultat », pas d'erreur.
-- **Terme correspondant seulement à un nom d'espèce** : aucun résultat ; comportement attendu (Q1=B), pas un bug ; EXP-02B porte la recherche de plante.
+- **Terme correspondant seulement à un nom d'espèce** : aucun résultat ; comportement attendu (Q1=B), pas un bug ; la recherche de plante n'est pas planifiée.
 - **Ordre** : pertinence d'abord (`ts_rank` décroissant), récence en départage — pas l'ordre chronologique pur d'Explorer.
 - **Frappe très rapide** : une seule requête utile par pause, pas une requête par caractère.
 - **Changement de terme pendant une requête** : aucun résultat périmé ne s'affiche.
@@ -125,7 +125,7 @@ L'utilisateur peut revenir à Explorer après une recherche et retrouver la list
 
 ### Functional Requirements
 
-- **FR-001**: L'onglet Rechercher DOIT proposer une barre de recherche et le segment **Quiz** actif ; les segments **Espèces** et **Personnes** restent visibles mais inertes (respectivement EXP-02B et hors périmètre).
+- **FR-001**: L'onglet Rechercher DOIT proposer une barre de recherche et le segment **Quiz** actif ; les segments **Espèces** et **Personnes** restent visibles mais inertes (respectivement recherche d'espèce non planifiée et hors périmètre).
 - **FR-002**: Le système DOIT lancer la recherche après un délai de frappe de **300 ms**, sans exiger de validation explicite.
 - **FR-003**: Le système DOIT annuler ou ignorer toute requête devenue obsolète quand le terme change, et ne DOIT jamais afficher un résultat d'un terme qui n'est plus courant.
 - **FR-004**: Un terme vide ou blanc NE DOIT PAS déclencher de requête ; l'état initial est affiché.
@@ -141,7 +141,7 @@ L'utilisateur peut revenir à Explorer après une recherche et retrouver la list
 - **FR-013**: Les permissions DOIVENT être identiques à EXP-01 : anonyme = quiz GLOBAL uniquement ; connecté = GLOBAL + ses propres quiz + quiz FRIEND de ses amis acceptés ; aucun résultat ne DOIT divulguer un quiz non accessible.
 - **FR-014**: La recherche NE DOIT PAS lire ni écrire le cache local de la liste Explorer ; une recherche hors ligne affiche une erreur avec « Réessayer » et ne présente jamais le cache Explorer comme résultats.
 - **FR-015**: Toute chaîne utilisateur DOIT être définie dans `composeResources` et synchronisée entre `values`, `values-en` et `values-fr` ; la barre de recherche et les états DOIVENT porter des libellés d'accessibilité.
-- **FR-016**: EXP-02A NE DOIT PAS inclure de filtres, de tri contrôlable, de recherche d'espèce, de recherche de personnes, de suggestions ou d'historique de recherche ; l'icône de filtre de la maquette reste visible mais inerte (EXP-03).
+- **FR-016**: EXP-02A NE DOIT PAS inclure de filtres, de tri contrôlable, de recherche d'espèce, de recherche de personnes, de suggestions ou d'historique de recherche ; l'icône de filtre de la maquette était visible mais inerte. *(Amendé le 2026-12-02 — EXP-02B (041) : l'icône ouvre désormais la feuille de filtres/tri ; cette exclusion ne vaut que pour le périmètre d'EXP-02A.)*
 - **FR-017**: EXP-02A est **mobile-only côté contrat** : le mobile consomme le paramètre `name` déjà exposé par le SDK **0.2.0** ; AUCUN changement d'OpenAPI, AUCUNE régénération/publication SDK. La tranche `api` (pg_trgm + index + échappement des jokers, `api/specs/EXP-02A-rechercher-quiz/`) est une optimisation serveur **sans changement de contrat** ; le mobile n'en dépend pas fonctionnellement.
 
 **Correctifs post-revue (2026-12-01) — chemin de données Explorer et module search**
@@ -153,7 +153,7 @@ L'utilisateur peut revenir à Explorer après une recherche et retrouver la list
 
 - **Terme de recherche** : texte saisi par l'utilisateur, normalisé (espaces de bord retirés, longueur bornée à 100 caractères, seuil de 2 caractères significatifs), envoyé comme paramètre `name`.
 - **Résultat de recherche** : un quiz accessible dont le titre correspond, présenté par la carte quiz d'EXP-01 ; identifié de façon unique par l'identifiant du quiz.
-- **Segment de recherche** : portée visible de l'onglet Rechercher — Quiz (EXP-02A, actif), Espèces (EXP-02B, inerte), Personnes (hors MVP, inerte).
+- **Segment de recherche** : portée visible de l'onglet Rechercher — Quiz (EXP-02A, actif), Espèces (recherche d'espèce non planifiée, inerte), Personnes (hors MVP, inerte).
 - **État de recherche** : initial, saisie insuffisante, chargement, résultats, aucun résultat, erreur première page, erreur page suivante.
 
 ## Success Criteria *(mandatory)*
@@ -172,15 +172,15 @@ L'utilisateur peut revenir à Explorer après une recherche et retrouver la list
 ## Assumptions
 
 - **Recherche serveur, pas filtrage du cache** : les résultats portent sur tout le catalogue accessible. Un filtrage client des pages déjà chargées est rejeté (incomplet, faux négatifs, incompatible avec la pagination).
-- **Q1=B (titre seul)** : le paramètre `name` du SDK 0.2.0 suffit ; aucun changement de contrat, aucune republication SDK. La recherche par nom d'espèce est explicitement hors périmètre et fera l'objet d'EXP-02B.
+- **Q1=B (titre seul)** : le paramètre `name` du SDK 0.2.0 suffit ; aucun changement de contrat, aucune republication SDK. La recherche par nom d'espèce est explicitement hors périmètre et n'est pas planifiée.
 - **Q2=A (onglet dédié)** : la destination `SearchRoute` (placeholder dans `AppShell`) devient l'écran Rechercher ; les segments Espèces/Personnes sont visibles mais inertes, conformément à la maquette `522:8880`.
 - **Q3=A (exécution)** : debounce 300 ms, seuil de 2 caractères significatifs, annulation de la requête précédente, pagination par défilement infini (20/page). Les valeurs exactes (300 ms, 2 caractères) sont des défauts raisonnables, ajustables dans le plan sans nouvelle question.
 - **Q4=A (état initial)** : écran d'invitation sans requête avant le seuil ; pas de feed complet pré-affiché, pas d'historique de recherche.
 - **Q5=A (hors ligne)** : la recherche est réseau uniquement ; le cache Room d'EXP-01 (quiz + métadonnées taxon) reste dédié à Explorer et aux cartes, pas aux résultats de recherche. Pas de cache de recherche dans EXP-02A.
-- **Q6=A (frontière EXP-03)** : texte seul, aucun filtre ; l'icône de filtre de la maquette reste visible mais inerte. *(Tri amendé le 2026-12-02 : la recherche est classée par pertinence puis récence ; `CREATED_AT DESC` reste le tri du feed Explorer — voir FR-009.)*
+- **Q6=A (frontière EXP-02B (041))** : texte seul, aucun filtre ; l'icône de filtre de la maquette était visible mais inerte en EXP-02A. *(Tri amendé le 2026-12-02 : la recherche est classée par pertinence puis récence ; `CREATED_AT DESC` reste le tri du feed Explorer — voir FR-009. Amendé par EXP-02B (041) : icône active, origine + tri, pertinence par défaut sans tri.)*
 - **Note utilisateur (pg_trgm)** : le support serveur du filtrage `name` est optimisé en parallèle (extension `pg_trgm`, index GIN trigram sur le titre, échappement des jokers `%`/`_`), **sémantique inchangée**, sans changement de contrat — tranche `api` indépendante (`api/specs/EXP-02A-rechercher-quiz/`). Le mobile ne dépend pas de cette tranche pour fonctionner.
 - **Accents non normalisés** : ~~limitation~~ **devenu un comportement attendu** par le correctif post-revue (« Utiliser unaccent dans la recherche », FR-008) : « espece » trouvera « espèce » une fois la tranche api `unaccent` déployée ; aucune normalisation n'est faite côté mobile (le serveur désaccentue colonne et terme dans le même SQL).
-- **Placeholder existant trompeur** : la chaîne `feed_search_placeholder` (« Rechercher un quiz, une plante… ») promet une recherche de plante que Q1=B ne livre pas ; le plan la remplace par un placeholder limité au quiz (EXP-02B la révisera).
+- **Placeholder existant trompeur** : la chaîne `feed_search_placeholder` (« Rechercher un quiz, une plante… ») promet une recherche de plante que Q1=B ne livre pas ; le plan la remplace par un placeholder limité au quiz (une extension future la révisera).
 - **Carte réutilisée** : la carte quiz d'EXP-01 est réutilisée pour la cohérence visuelle ; son tap reste sans effet jusqu'à EXP-04 et aucun favori n'est ajouté.
 - **Pas de temps réel** : les résultats reflètent l'état du catalogue au moment de la requête ; pas de mise à jour poussée.
 - **Quiz `SYSTEM_GENERATED`** : non listables dans le contrat actuel ; ne pas les attendre côté mobile.
@@ -197,7 +197,7 @@ L'utilisateur peut revenir à Explorer après une recherche et retrouver la list
 - Q: Comment la recherche est-elle déclenchée et paginée ? → **A : serveur en direct**, debounce 300 ms, minimum 2 caractères, annulation, défilement infini.
 - Q: Que montrer avant la première saisie et en l'absence de résultat ? → **A : état d'invitation** sans requête avant le seuil ; « aucun résultat » explicite.
 - Q: Quel comportement hors ligne / cache pour les résultats ? → **A : réseau uniquement**, erreur + « Réessayer », cache Explorer intact.
-- Q: Où s'arrête EXP-02A face à EXP-03 (filtres/tri) ? → **A : texte seul**, tri `CREATED_AT DESC` fixe, aucun filtre. *(Tri amendé le 2026-12-02 : pertinence puis récence pour la recherche — voir la session 2026-12-02 et FR-009.)*
+- Q: Où s'arrête EXP-02A face à EXP-02B (041) (filtres/tri) ? → **A : texte seul**, tri `CREATED_AT DESC` fixe, aucun filtre. *(Tri amendé le 2026-12-02 : pertinence puis récence pour la recherche — voir la session 2026-12-02 et FR-009. Amendé par EXP-02B (041) : filtres et tri exposés sur Rechercher.)*
 
 **Note technique associée (utilisateur)** : « Utiliser Postgres FTS… Utilise pg_trgm. Utilise un index optimisé. » — retenue comme **tranche `api` d'optimisation sans changement de contrat** : `pg_trgm` + index GIN trigram sur la colonne de titre + échappement des jokers, sémantique de filtrage inchangée (pas de `tsvector`). Interprétation explicite dans `api/specs/EXP-02A-rechercher-quiz/plan.md` (§Prérequis API) pour relecture.
 
@@ -217,10 +217,21 @@ L'utilisateur a revu l'implémentation (refus de merge temporaire) et a demandé
 - **Périmètre mobile : AUCUN code** — le paramètre HTTP `name` et le contrat SDK 0.2.0 sont inchangés ; seule la **documentation** (quickstart V12/V12b/V14, contrat, data-model) est mise à jour (T150 [mobile-docs]).
 - La note technique du 2026-12-01 (« `pg_trgm` sans `tsvector` ») est **supersédée** pour la sémantique de recherche ; l'interprétation complète (changelog reconsolidé, branche native, tests) vit dans `api/specs/EXP-02A-rechercher-quiz/`.
 
+## Flow-back EXP-02B (041) — filtres et tri (2026-12-02)
+
+La tâche Notion **041** « Filtrer et trier les quiz » (EXP-02B) est livrée sur la branche mobile `feat/exp-02b-filtrer-trier-quiz` (non mergée à la date de cette note). Conséquences pour EXP-02A, sans régression :
+
+- **La recherche accepte désormais un filtre d'origine** (Tous / Officiels / Communautaires / Mes quiz) **et un tri explicite** (Pertinence — défaut — / Plus récents / Populaires / Nombre de plantes). FR-016 et Q6=A décrivent l'état **EXP-02A** et sont amendés dans ce sens : ces exclusions ne valent plus pour l'onglet Rechercher après EXP-02B.
+- **Sans choix utilisateur, rien ne change** : pertinence par défaut, donc **aucun `sort` envoyé** (SDK 0.3.0 sans défaut) ; sémantique FTS, debounce, seuil de 2 caractères, pagination et états restent ceux d'EXP-02A.
+- **L'icône de filtre n'est plus inerte** : elle ouvre la feuille de filtres/tri (bottom sheet M3) et porte une pastille comptée ; « Réinitialiser » conserve le terme saisi et relance immédiatement.
+- **Réseau uniquement** : la vue filtrée de Rechercher ne lit ni n'écrit le cache Explorer (FR-014 inchangé).
+- **Hors ligne en vue filtrée** : « Voir tous les quiz » ouvre l'onglet Explorer **sans réinitialiser** terme et filtres de Rechercher (état conservé au retour).
+- **Références** : `specs/003-filtrer-trier-quiz/` (spec, plan, tasks T180–T196) ; contrat mobile SDK 0.3.0 dans `specs/003-filtrer-trier-quiz/contracts/api-contract.md`.
+
 ## Out of Scope
 
-- Recherche d'espèce et segment Espèces (EXP-02B).
-- Filtres, tri contrôlable, combinaison recherche + filtres (EXP-03).
+- Recherche d'espèce et segment Espèces (non planifiée).
+- Filtres, tri contrôlable, combinaison recherche + filtres — **hors périmètre EXP-02A ; livrés par EXP-02B (041) le 2026-12-02**.
 - Détail d'un quiz au tap (EXP-04) ; favoris et partage (EXP-05).
 - Recherche de personnes / profils publics (hors MVP).
 - Historique de recherche, suggestions, tendances, autocomplétion.
@@ -244,3 +255,4 @@ L'utilisateur a revu l'implémentation (refus de merge temporaire) et a demandé
 - Correctifs post-revue round 1 (2026-12-01) : `~/.claude-mem/deliverables/plantaludum/exp02a-fix-plan.md` ; **remplacement FTS round 2 (2026-12-02)** : `~/.claude-mem/deliverables/plantaludum/exp02a-fts-plan.md`.
 - Diagnostic V12 (instance 8081 périmée) : `api/specs/EXP-02A-rechercher-quiz/diagnostic-v12-unaccent.md`.
 - Flow-back EXP-01 : le passage de l'Explorer à `GET /api/v1/feed` (FR-018) est consigné dans `specs/001-parcourir-quiz-disponibles/plan.md` (section flow-back, addition datée).
+- Flow-back EXP-02B (041) — filtres et tri : ce dossier, §Flow-back EXP-02B (041) (2026-12-02) ; `specs/003-filtrer-trier-quiz/`.

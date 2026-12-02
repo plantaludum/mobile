@@ -8,7 +8,7 @@
 - **Décision** : la recherche Quiz porte sur le **titre du quiz uniquement**, via le paramètre `name` de `GET /api/v1/quizzes/search` — déjà exposé par le SDK **0.2.0** (`QuizzesApi.searchQuizzes(name = …)`).
 - **Rationale** : réponse utilisateur définitive (Q1=B) : aucune dépendance à un nouveau contrat, aucune régénération/publication SDK, livraison mobile non bloquée par l'API. Le filtrage client du cache est rejeté : il ne couvre que les pages chargées (faux négatifs), écraserait le cache Explorer et rendrait `totalElements` faux.
 - **Alternatives** : (a) `query` multi-champs serveur (recommandation kickoff, non retenue) ; (b) filtrage local du cache (rejeté : incomplet) ; (c) `tsvector` FTS (rejeté : change la sémantique de correspondance).
-- **Conséquence documentée** : un terme qui ne matche que le nom d'une espèce ne retourne **rien** ; la recherche de plante est reportée à EXP-02B. Les accents ne sont pas normalisés (`espèce` ≠ `espece`) : limitation assumée, état vide explicite, pas d'erreur.
+- **Conséquence documentée** : un terme qui ne matche que le nom d'une espèce ne retourne **rien** ; la recherche de plante n'est pas planifiée. Les accents ne sont pas normalisés (`espèce` ≠ `espece`) : limitation assumée, état vide explicite, pas d'erreur.
 
 ### R2 — Note utilisateur « Postgres FTS / pg_trgm / index optimisé » → tranche API sans contrat
 - **Décision** : interprétation retenue (avec Q1=B) : **le contrat ne change pas** ; le support serveur du filtrage `name` est optimisé — extension **`pg_trgm`** + index **GIN trigram sur `quiz.name`** (expression alignée au prédicat émis) + **échappement des jokers `%`/`_`** (dette confirmée). Pas de `tsvector` : une bascule FTS changerait la sémantique de correspondance du filtre existant.
@@ -17,7 +17,7 @@
 - **Alternatives** : (a) `tsvector` + `to_tsquery` (rejeté : mots/stemming ≠ sous-chaîne) ; (b) index btree sur `lower(name)` (inutile pour `%terme%`) ; (c) ne rien faire côté API (ignorerait la note utilisateur).
 
 ### R3 — Point d'entrée : onglet dédié (Q2=A)
-- **Décision** : l'écran Rechercher remplace le placeholder de `SearchRoute` (`AppShell.kt`), déjà présent dans la barre de navigation ; segments **Quiz / Espèces / Personnes** visibles, **Quiz seul actif**, les autres inertes (EXP-02B / hors MVP).
+- **Décision** : l'écran Rechercher remplace le placeholder de `SearchRoute` (`AppShell.kt`), déjà présent dans la barre de navigation ; segments **Quiz / Espèces / Personnes** visibles, **Quiz seul actif**, les autres inertes (recherche d'espèce non planifiée / hors MVP).
 - **Rationale** : la destination existe déjà dans le shell ; la maquette `522:8880` montre exactement cet écran (barre + segments + icône filtre). `469:4552` (ancienne version, non normative) sert uniquement à comprendre la carte de résultat.
 - **Alternatives** : barre de recherche dans Explorer (mélange exploration/recherche, hors maquette) ; plein écran depuis une icône (navigation inutile).
 
@@ -34,13 +34,13 @@
 - **Décision** : la recherche ne lit ni n'écrit le **cache de la liste Explorer** ; pas de cache dédié aux résultats. Hors ligne → erreur + « Réessayer ». Le cache **taxon** (métadonnées des cartes) reste lisible pour la cohérence des cartes (données de référence stables, TTL 30 j d'EXP-01), mais la recherche n'y **écrit** pas.
 - **Rationale** : servir le cache feed comme résultats donnerait des résultats dépendants de l'historique de consultation (trompeur) ; un cache de recherche est une fonctionnalité distincte non demandée. Distinguer « cache feed » (interdit) et « cache taxon en lecture » (autorisé, cf. data-model) évite de casser l'US4 mobile.
 
-### R7 — Tri et frontière EXP-03 (Q6=A)
+### R7 — Tri et frontière EXP-02B (041) (Q6=A)
 - **Décision** : tri `CREATED_AT DESC` + `id ASC` (défaut du serveur, identique à Explorer), **aucun contrôle de tri**, aucun filtre ; l'icône de filtre de la maquette reste visible mais **inerte**. *(Recherche : tri amendé le 2026-12-02 — pertinence puis récence, Addendum 2 ; le tri chronologique reste celui du feed.)*
-- **Rationale** : garde l'US livrable seule ; EXP-03 fixera les filtres réellement supportés.
+- **Rationale** : garde l'US livrable seule ; EXP-02B (041) a livré origine + tri (pertinence par défaut sans tri).
 
 ### R8 — Placeholder existant trompeur
 - **Décision** : la chaîne `feed_search_placeholder` (« Rechercher un quiz, une plante… ») promet une recherche de plante que Q1=B ne livre pas ; remplacée par un placeholder limité au quiz dans l'écran Rechercher.
-- **Rationale** : ne pas promettre une fonctionnalité absente (constitution : un écran ne remplace pas les règles fonctionnelles de la spec) ; EXP-02B révisera s'il ajoute la plante.
+- **Rationale** : ne pas promettre une fonctionnalité absente (constitution : un écran ne remplace pas les règles fonctionnelles de la spec) ; une extension future révisera si elle ajoute la plante.
 
 ## Points de vigilance (faits)
 

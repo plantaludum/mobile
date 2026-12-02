@@ -119,7 +119,7 @@ quiz/src/test/kotlin/org/plantaludum/base/quiz/adapter/out/persistence/QuizPersi
 
 1. Sur la base dev peuplée (seed + volume), capturer `EXPLAIN` de la requête paramétrée réelle (`UPPER(name) LIKE UPPER(?)` ; après le correctif `unaccent` : `plantaludum_unaccent(upper(name)) LIKE …`) et consigner le plan (index utilisé ou parcours séquentiel assumé à petit volume — sur une petite table, le seq scan est un choix normal du planner, pas un échec). *Mesure faite (2026-12-01, 200 000 lignes) : terme sélectif → index trigram utilisé, y compris en plan générique forcé ; décision = acceptation au volume MVP.*
 2. **Limite documentée** : un motif `LIKE` **paramétré** ne permet l'extraction des trigrammes qu'en plan **custom** ; après bascule du prepared statement en plan **générique**, le planner peut perdre l'index. Mitigation au choix, tranchée sur la base de l'EXPLAIN et consignée en flow-back : (a) **accepter** au volume MVP (recommandé par défaut — la table est petite et le seq scan y est le bon plan), ou (b) `SET LOCAL plan_cache_mode = force_custom_plan` autour de la recherche (transaction locale), uniquement si la mesure montre une dégradation réelle.
-3. Aucun index n'est ajouté sur `taxon`/`taxon_vernacular_name` : Q1=B limite la recherche au titre (EXP-02B étendra le cas échéant).
+3. Aucun index n'est ajouté sur `taxon`/`taxon_vernacular_name` : Q1=B limite la recherche au titre (une extension future étendra le cas échéant).
 
 ### D. Non-régression de contrat (preuve)
 
@@ -146,7 +146,7 @@ quiz/src/test/kotlin/org/plantaludum/base/quiz/adapter/out/persistence/QuizPersi
 ### UI (`SearchScreen`)
 
 - **Barre de recherche** en haut : composant Material3 `SearchBar` si disponible dans `1.11.0-alpha07`, sinon repli **équivalent visuel** `OutlinedTextField` + icône recherche en tête + bouton « effacer » en queue (décision d'implémentation consignée, spec inchangée). Placeholder localisé « Rechercher un quiz… » (Q1=B : le placeholder existant « un quiz, une plante… » est trompeur et retiré).
-- **Segments** : rangée `ToggleButton` connectés (même style que `FeedFilters`) — **Quiz** actif/activable, **Espèces** et **Personnes** visibles mais inertes (EXP-02B / hors MVP). À droite, l'**icône de filtre de la maquette, visible mais inerte** (Q6=A, EXP-03).
+- **Segments** : rangée `ToggleButton` connectés (même style que `FeedFilters`) — **Quiz** actif/activable, **Espèces** et **Personnes** visibles mais inertes (recherche d'espèce non planifiée / hors MVP). À droite, l'**icône de filtre de la maquette** — inerte en EXP-02A, **active depuis EXP-02B (041)** (feuille de filtres/tri).
 - **Résultats** : `LazyColumn` + `QuizCard` d'EXP-01 **réutilisé tel quel** (aucune action : pas de tap vers EXP-04, pas de favori EXP-05, pas de partage) ; déclenchement `OnLoadMore` à 3 items du bas (même seuil que le feed) ; pied de chargement/erreur.
 - **États** : invitation initiale (aucune requête), saisie insuffisante, chargement (première page), aucun résultat (distinct de l'initial), erreur + « Réessayer » (première page). Aucun de ces états ne rend une page blanche (SC-006).
 - **Navigation** : `AppShell.kt` — `composable<SearchRoute> { SearchScreenRoot(contentPadding = innerPadding) }` remplace le placeholder. `FeedScreen`/`FeedViewModel`/`FeedAction.OnSearchClick` **inchangés** (aucune UI ne l'émet ; hors périmètre).
@@ -154,7 +154,7 @@ quiz/src/test/kotlin/org/plantaludum/base/quiz/adapter/out/persistence/QuizPersi
 
 ### i18n (3 locales : `values`, `values-en`, `values-fr`)
 
-Nouvelles clés `search_*` (placeholder, invitation, saisie insuffisante, aucun résultat avec le terme en paramètre, chargement, erreur générique/réseau/timeout, réessayer, libellés d'accessibilité barre/effacer/filtres/segments, segments Quiz/Espèces/Personnes). Retrait de `feed_search_placeholder` (trompeur : mentionne la plante, Q1=B ne la livre pas ; EXP-02B révisera). Toutes les clés existent dans les **trois** locales avant merge (FR-015, SC-007).
+Nouvelles clés `search_*` (placeholder, invitation, saisie insuffisante, aucun résultat avec le terme en paramètre, chargement, erreur générique/réseau/timeout, réessayer, libellés d'accessibilité barre/effacer/filtres/segments, segments Quiz/Espèces/Personnes). Retrait de `feed_search_placeholder` (trompeur : mentionne la plante, Q1=B ne la livre pas ; une extension future la révisera). Toutes les clés existent dans les **trois** locales avant merge (FR-015, SC-007).
 
 ### Tests (commonTest)
 
@@ -184,7 +184,7 @@ Nouvelles clés `search_*` (placeholder, invitation, saisie insuffisante, aucun 
 | Résultats obsolètes affichés (course terme/requête) | Annulation de job + garde sur le terme courant ; test dédié |
 | Cache Explorer corrompu par la recherche | Chemin dédié sans `replaceFeed`/`getCachedQuizzes` ; test d'isolation + régression feed |
 | Composant `SearchBar` absent de l'alpha Material3 | Repli `OutlinedTextField` + icônes, équivalent fonctionnel, consigné ; spec inchangée |
-| Placeholder « une plante » trompeur | Remplacé par un placeholder quiz-only ; EXP-02B révisera |
+| Placeholder « une plante » trompeur | Remplacé par un placeholder quiz-only ; une extension future la révisera |
 
 ## Gates
 
@@ -266,3 +266,11 @@ Nouvelles clés `search_*` (placeholder, invitation, saisie insuffisante, aucun 
 - **Note utilisateur (pg_trgm)** : tranche API sans contrat — extension + index trigram + échappement, sémantique inchangée (pas de `tsvector`). *(Supersédée le 2026-12-02 pour la sémantique : le FTS natif remplace l'approche LIKE/trigram — `pg_trgm` quitte le changelog.)*
 - **Correctifs post-revue (2026-12-01)** : (1) « Utiliser unaccent dans la recherche » → filtre insensible aux accents (tranche api T100+, FR-008) ; (2) « Utiliser le /api/v1/feed » pour l'Explorer (FR-018) ; (3) data source + repository de recherche dédiés dans le module search (FR-019) ; (4) hygiène des commentaires du code mobile (références méta retirées, contenu technique conservé).
 - **Remplacement FTS (2026-12-02)** : « Utilise le FTS natif de PostgreSQL… Ne pas choisir de langue » → recherche **par mots** (ET + préfixes, config `simple`), ordre **pertinence puis récence**, `unaccent` conservé, tolérance aux fautes refusée (`pg_trgm` sort du changelog) ; **zéro code mobile**, docs seules (T150) ; critère d'acceptation : « pres fleur » → « Les fleurs des prés ».
+
+## Flow-back EXP-02B (041) — filtres et tri (2026-12-02)
+
+- **Contrat** : `GET /api/v1/quizzes/search` reçoit `type` (dont `EDITORIAL`), `sort` (`POPULARITY`/`PLANT_COUNT`, **sans défaut**) et `author` (inchangé) ; le mobile consomme le **SDK 0.3.0** via l'`includeBuild` existant de `api/sdk`.
+- **Écran Rechercher** : `SearchState.filters` (défaut `SearchDefault` = Tous + Pertinence), feuille M3, pastille comptée, reset conservant le terme, requête **immédiate** au changement de filtre (le debounce ne couvre que la frappe).
+- **Data source** : `SearchQuizRemoteDataSource` est remplacé par `QuizSearchRemoteDataSource` (`features/explore`), partagé avec les vues filtrées d'Explorer (C-M2 adopté) ; `DefaultSearchQuizRepository` reste réseau-only et transmet `filters`/`authorId` (résolu par le ViewModel, `UserProfile.subject`).
+- **Non-régression** : sans choix utilisateur, la requête est identique à EXP-02A hors `sort` (plus envoyé) ; les tests EXP-02A restent verts **sans modification d'assertion** (constructions et signatures de fakes adaptées).
+- **Références** : `specs/003-filtrer-trier-quiz/` (T180–T196).

@@ -21,7 +21,7 @@
 - [x] Success criteria are technology-agnostic (no implementation details)
 - [x] All acceptance scenarios are defined
 - [x] Edge cases are identified
-- [x] Scope is clearly bounded (Q1=B fige la frontière : titre seul, mobile-only côté contrat ; Q6=A exclut EXP-03)
+- [x] Scope is clearly bounded (Q1=B fige la frontière : titre seul, mobile-only côté contrat ; Q6=A exclut EXP-02B (041), livré depuis)
 - [x] Dependencies and assumptions identified
 
 ## Feature Readiness
@@ -35,7 +35,7 @@
 
 - **Q1=B** tranche : la recherche porte sur le **titre seul** via le paramètre `name` existant (SDK 0.2.0). Aucun changement de contrat, aucune republication SDK ; le draft API « paramètre `query` + taxon-api + SDK 0.3.0 » du kickoff est **obsolète et remplacé** par une tranche d'optimisation serveur (`pg_trgm` + index + échappement des jokers), sans changement de contrat, dans `api/specs/EXP-02A-rechercher-quiz/`.
 - **Note utilisateur** (« Utiliser Postgres FTS… pg_trgm… index optimisé ») : intégrée comme tranche `api` avec interprétation explicite (sémantique inchangée, pas de `tsvector`) — visible dans la spec mobile (§Contexte, §Assumptions, §Clarifications) et dans le plan API (§Design A).
-- Conséquences assumées de Q1=B : un terme qui ne matche que le nom d'une espèce ne retourne rien (EXP-02B) ; ~~les accents ne sont pas normalisés (limitation)~~ **corrigé par la revue** : le filtre devient insensible aux accents via la tranche api `unaccent` (T100+, FR-008) ; le placeholder existant « un quiz, une plante… » a été remplacé par un placeholder limité au quiz (fait).
+- Conséquences assumées de Q1=B : un terme qui ne matche que le nom d'une espèce ne retourne rien (recherche d'espèce non planifiée) ; ~~les accents ne sont pas normalisés (limitation)~~ **corrigé par la revue** : le filtre devient insensible aux accents via la tranche api `unaccent` (T100+, FR-008) ; le placeholder existant « un quiz, une plante… » a été remplacé par un placeholder limité au quiz (fait).
 - Les recommandations du kickoff (Q1=A) n'ont **pas** été retenues par l'utilisateur ; la spec reflète les réponses définitives, pas la recommandation.
 - Chaîne : `specify` → `clarify` (résolu) → `plan` → `tasks` → auto-`analyze` (2026-12-01) ; `implement` **non lancé**.
 
@@ -70,3 +70,11 @@ Décisions de plan **contestables à la relecture** : repository de recherche d�
 - **Zéro code mobile** : le paramètre `name` et le SDK 0.2.0 sont inchangés ; seules les docs changent (quickstart V12/V12b/V14 — **T150 [mobile-docs]**, fait ; contrat et data-model mis à jour). Vérifié contre le code : l'écran envoie `name` + pagination/décorations (et les défauts `sort`/`direction` du SDK, ignorés par le serveur quand `name` est présent) et affiche l'ordre serveur sans tri client.
 - Décisions de plan api **contestables à la relecture** : colonne générée STOCKÉE (vs index d'expression) ; tokenisation en SQL (vs applicative) ; branche SQL native avec authz répliquée quand `name` est présent (vs pré-requête d'ids + Criteria sans pagination) ; COUNT+page en deux instructions (vs fenêtre) ; `ts_rank` poids par défaut ; `sort`/`direction` ignorés quand `name` est présent.
 - Tâches **T140–T151** (miroir api Phase 7 + T150 [mobile-docs] + flow-back). L'ancien faux V12 était un **faux positif de validation** (instance 8081 périmée — diagnostic consigné) ; procédure de relance intégrée au quickstart.
+
+## Flow-back EXP-02B (041) — filtres et tri (2026-12-02)
+
+- [x] La recherche accepte un filtre d'origine et un tri explicite ; **pertinence = défaut sans tri** (aucun `sort` envoyé) — `specs/003-filtrer-trier-quiz/` T185/T186.
+- [x] « EXP-03 » → « EXP-02B (041) » dans ce dossier ; « recherche d'espèce (EXP-02B) » → « recherche d'espèce non planifiée ».
+- [x] L'icône de filtre est active (feuille M3, pastille, reset) ; l'état EXP-02A sans choix utilisateur est inchangé.
+- [x] Les deux items de périmètre de cette checklist sont réalignés (`EXP-02B (041)`, recherche d'espèce non planifiée).
+- [x] Références : `specs/003-filtrer-trier-quiz/` ; volet api/EXP-02A (tri explicite honoré par la branche FTS) laissé au dépôt `api/` (hors périmètre de cette tranche).
