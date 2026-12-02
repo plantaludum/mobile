@@ -1,0 +1,98 @@
+# Quickstart — EXP-02B Filtrer et trier les quiz
+
+**Date**: 2026-12-02 (phase `speckit-tasks`) | Guide de validation (pas d'implémentation) | Tâche Notion **041**, epic « Explorer les Quiz »
+
+## Prérequis
+
+- Dépôts côte à côte : `plantaludum/api` et `plantaludum/mobile` (le mobile fait `includeBuild("../api/sdk")`).
+- JDK + Maven pour l'API ; JDK + Gradle (wrapper) pour le mobile ; PostgreSQL pour l'API.
+- **API EXP-02B locale sur :8081** (celle que le flavor `dev` du mobile appelle), relancée **depuis la branche `feat/exp-02b-filtrer-trier-quiz` de l'api** :
+  - ⚠️ **`mvn -DskipTests install` INDISPENSABLE après checkout, avant toute relance** (leçon EXP-02A, `api/specs/EXP-02A-rechercher-quiz/diagnostic-v12-unaccent.md` : l'instance 8081 servait un jar `~/.m2` du 29 novembre — cause d'un faux diagnostic V12) ;
+  - puis `SERVER_PORT=8081 mvn -pl server spring-boot:run` et `curl -s -o /dev/null -w '%{http_code}\n' 'http://localhost:8081/actuator/health'` (**200 attendu avant tout scénario**) ;
+  - **`mvn -N liquibase:update`** (changeSet `quiz-6-editorial-quiz-type` : les 3 quiz éditoriaux passent en `EDITORIAL`).
+- **Seed** : `./seed up --type prod --only quiz:editorial-quizzes` (3 officiels) puis DEV : `./seed up --type dev` et, sur une base déjà seedée, **`./seed replay quiz:demo-quizzes`** (`replay` exige un id de seeder) **puis `./seed up --type dev`** (applique les nouveaux seeders `demo-quiz-games`/`demo-quiz-likes`) — seeder enrichi : 30 quiz démo aux dates distinctes + ~120 parties ⇒ 33 quiz ≥ 2 pages de 20 [lead 2026-12-02, analyze A2].
+- **SDK 0.3.0** : développement local via `includeBuild` ; **validation finale = build depuis `api/sdk` au tag `sdk-v0.3.0`, servi par l'`includeBuild` existant** — le build mobile ne résout jamais le dépôt Maven (décision lead **M1-b**, 2026-12-02, analyze M1) ; l'artifact **publié** (packages GitHub ; tag créé par `sdk/scripts/release.sh minor` depuis `main` — analyze A3 api) sert aux consommateurs hors `includeBuild` ; la dette « includeBuild conditionnel + dépôt Maven » est consignée hors périmètre. Montée coordonnée : un client 0.2.0 ne sait pas lire `type = EDITORIAL` — ne pas valider sur 0.2.0.
+- Compte Keycloak de dev connecté pour « Mes quiz » (+ création préalable d'un quiz personnel via `POST /api/v1/quizzes`) ; mode anonyme pour V3.
+
+## Séquence de validation
+
+### 1. API — gates et vérifications en base
+
+```bash
+cd plantaludum/api
+mvn -pl quiz -am test        # EDITORIAL, tris POPULARITY/PLANT_COUNT, FTS + tri explicite, authz croisée, migration/rollback
+mvn -pl feed -am test        # feed inchangé (sort = CREATED_AT explicite, items EDITORIAL possibles)
+mvn clean test               # avant merge transverse — clean exigé (caches kotlin-ic, leçon EXP-02A)
+```
+
+Puis relance locale (séquence du prérequis) : `mvn -DskipTests install` → serveur 8081 → health → `mvn -N liquibase:update` → seeds PROD + DEV enrichi.
+
+Vérifications SQL (base dev après migration + seed enrichi) :
+
+```sql
+SELECT type, COUNT(*) FROM quiz GROUP BY type;        -- EDITORIAL = 3 ; USER_REGISTERED = 30 (demo) ; SYSTEM_GENERATED jamais listé
+SELECT created_at, COUNT(*) FROM quiz GROUP BY 1 ORDER BY 1 DESC LIMIT 5;   -- dates distinctes (seeder enrichi)
+SELECT quiz_id, COUNT(*) AS completed FROM quiz_game WHERE status = 'COMPLETED'
+  GROUP BY quiz_id ORDER BY completed DESC, quiz_id ASC LIMIT 5;           -- distribution non uniforme seedée
+-- EXPLAIN consigné côté api (FR-013, tasks api T171) :
+EXPLAIN ANALYZE SELECT q.id FROM quiz q
+  LEFT JOIN (SELECT quiz_id, COUNT(*) AS score FROM quiz_game WHERE status = 'COMPLETED' GROUP BY quiz_id) m
+    ON m.quiz_id = q.id
+  ORDER BY COALESCE(m.score, 0) DESC, q.created_at DESC, q.id ASC LIMIT 20;
+```
+
+⚠️ **Fenêtre transitoire** : si l'API nouvelle est en ligne **sans** `liquibase:update`, `type=EDITORIAL` renvoie une page **vide** (pas d'erreur) — passer la migration avant de soupçonner le mobile (décision lead A11).
+
+### 2. API — curls de vérification manuelle (instance :8081)
+
+```bash
+curl -s 'http://localhost:8081/api/v1/quizzes/search?type=EDITORIAL&size=5'            # exactement les 3 quiz officiels (anonyme compris)
+curl -s 'http://localhost:8081/api/v1/quizzes/search?type=USER_REGISTERED&size=5'      # aucun quiz officiel
+curl -s 'http://localhost:8081/api/v1/quizzes/search?sort=POPULARITY&size=20'         # parties COMPLETED décroissantes ; à égalité : plus récents, puis id ASC
+curl -s 'http://localhost:8081/api/v1/quizzes/search?sort=PLANT_COUNT&size=20'        # espèces distinctes décroissantes (quiz entier)
+curl -s 'http://localhost:8081/api/v1/quizzes/search?sort=PLANT_COUNT&direction=ASC&size=20'  # ASC : agrégat ASC, created_at ASC, id ASC
+curl -s 'http://localhost:8081/api/v1/quizzes/search?name=pres%20fleur&sort=POPULARITY&size=5'  # FTS + tri explicite (mêmes résultats que la pertinence, autre ordre)
+curl -s 'http://localhost:8081/api/v1/quizzes/search?name=pres%20fleur&size=5'        # sans sort : pertinence EXP-02A inchangée
+curl -s 'http://localhost:8081/api/v1/quizzes/search?direction=ASC&size=5'            # direction IGNORÉE sans sort (A9) : created_at DESC, id ASC
+curl -s 'http://localhost:8081/api/v1/feed?size=5'                                    # feed inchangé (paramètres/enveloppe/ordre) ; items EDITORIAL possibles
+```
+
+### 3. Mobile — gates
+
+```bash
+cd plantaludum/mobile
+./gradlew :shared:testAndroidHostTest
+./gradlew :shared:iosSimulatorArm64Test      # code common touché (explore + search)
+./gradlew :androidApp:assembleDebug
+```
+
+## Scénarios de validation end-to-end (spec)
+
+| # | Scénario | Attendu |
+|---|---|---|
+| V1 | Ouvrir Explorer sans aucun choix | Liste EXP-01 **exacte** (contenu + ordre + hors ligne + cache), aucune pastille ni « Réinitialiser » ; **cartes inchangées** (nom, plantes, image — ni pastille d'origine, ni compteur, ni auteur — FR-016) |
+| V2 | Feuille → « Officiels », puis « Communautaires » (Explorer et Rechercher) | Officiels ⇒ seuls les 3 quiz officiels ; Communautaires ⇒ aucun officiel ; liste repart de la page 0, retour en haut |
+| V3 | « Mes quiz » : connecté (quiz créé au préalable), puis anonyme, puis déconnexion | Connecté ⇒ seuls ses quiz (toute visibilité) ; anonyme ⇒ option masquée ; déconnexion ⇒ origine « Tous » + rechargement, aucun contenu de l'ancien compte |
+| V4 | Tris « Populaires » puis « Nombre de plantes » (base enrichie) | Populaires ⇒ ordre des parties seedées (à égalité, plus récents d'abord) ; Nombre de plantes ⇒ compteurs décroissants des cartes |
+| V5 | Choisir Officiels + Populaires, fermer la feuille, défiler | **Pastille comptée (2) + bouton « Réinitialiser » visibles** feuille fermée **et** pendant le défilement ; « Réinitialiser » en un tap ⇒ défaut, page 0, haut de liste |
+| V6 | Défiler > 20 quiz sous tri (base 33 quiz, page de 20) | Page suivante dans le même ordre, **aucun doublon**, arrêt propre en fin |
+| V7 | Changer rapidement de filtre pendant un chargement | Seuls les résultats du choix courant s'affichent ; **aucun flash blanc** si une liste était affichée |
+| V8 | Couper le réseau en vue filtrée | « Connexion requise » + « Réessayer » + « Voir tous les quiz » ⇒ **Explorer : reset + vue par défaut lisible hors ligne (cache EXP-01)** ; **Rechercher : navigation vers l'onglet Explorer, l'état Rechercher (terme + filtres) est conservé et réappliqué au retour en ligne** |
+| V9 | Vide filtré : « Mes quiz » sans aucun quiz (Explorer) ; puis terme + filtres sur Rechercher | Explorer ⇒ message dédié « Aucun quiz ne correspond à ces filtres. » + « Réinitialiser » ; **Rechercher ⇒ « Aucun quiz ne correspond à « … » avec ces filtres. » (terme rappelé) + « Réinitialiser » qui conserve le terme et relance** |
+| V10 | Rechercher « pres fleur » sans tri (critère EXP-02A rejoué) | « Les fleurs des prés » ressort ; **ordre = pertinence serveur** (EXP-02A inchangé) |
+| V11 | Rechercher un terme, puis tri Populaires / Nombre de plantes / Plus récents | **Mêmes résultats** (le terme est respecté), **ordre remplacé** par le tri choisi |
+| V12 | Rechercher : changer de terme avec filtres actifs ; « Réinitialiser » ; appliquer un filtre | Les **filtres persistent** au changement de terme ; reset **conserve le terme** et relance ; filtre ⇒ requête **immédiate** (pas de debounce) |
+| V13 | Filtres actifs sur chaque onglet, changer d'onglet, revenir ; puis tuer et relancer l'app | Chaque onglet **conserve ses propres filtres** (défauts distincts) ; après relance du process ⇒ retour au défaut |
+| V14 | TalkBack : bouton filtre, feuille, hors connexion | Le bouton annonce le tri courant et le nombre d'actifs **au pluriel correct** (« 1 actif », « 2 actifs ») ; la feuille expose deux **groupes radio** annoncés et navigables ; « Mes quiz » masqué hors connexion |
+
+## Points d'attention
+
+- **SDK 0.3.0 montée coordonnée** : une app 0.2.0 échoue à désérialiser toute page contenant un quiz `EDITORIAL` (feed compris). Valider sur 0.3.0 (locale `includeBuild` pendant le dev ; **au tag `sdk-v0.3.0` via `includeBuild` pour la validation finale** — « publié », décision lead M1-b ; l'artifact packages GitHub reste la référence publiée).
+- **Relance 8081 avant de valider** : `mvn -DskipTests install` puis relance + health (leçon `diagnostic-v12-unaccent.md`) — ne jamais valider sur une instance non relancée depuis le checkout de la branche.
+- **Ordre de déploiement (renvoi au plan api)** : API nouvelle **avant** `liquibase:update` ; rollback inverse ; fenêtre transitoire = `type=EDITORIAL` vide jusqu'à la migration (pas un bug mobile).
+- **`./seed replay quiz:demo-quizzes` en dev** : le volume change (30 quiz, **ids 1..10 stables**, seuls 11..30 sont nouveaux — analyze A6 api) ; les seeders `demo-quiz-games`/`demo-quiz-likes` s'appliquent ensuite via `./seed up --type dev` ; `demo-quiz-likes` est optionnel et sans effet v1.
+- **Tri « Pertinence »** : le mobile n'envoie **pas** `sort` dans ce cas (SDK 0.3.0 sans défaut) — un validateur qui inspecte le trafic ne voit aucun paramètre `sort`, c'est attendu ; `direction` seul est ignoré par le serveur (A9).
+- **i18n** : vérifier « 1 actif » / « 2 actifs » (ressource plurielle) — jamais « 1 actifs » ; toutes les clés dans `values`, `values-en`, `values-fr` (SC-006).
+- **Hors ligne en vue par défaut** : inchangé (EXP-01 : cache + bannière) ; seules les vues filtrées sont réseau-only (FR-009).
+- **`shared/build.gradle.kts`** : fichier non commité de l'utilisateur — jamais indexé, `git add` par chemins explicites uniquement.
+- Ne pas lancer `implement` avant `/speckit.analyze` sans divergence critique/élevée + validation lead.
