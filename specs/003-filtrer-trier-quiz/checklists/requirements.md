@@ -2,7 +2,7 @@
 
 **Purpose**: Validate specification completeness and quality before proceeding to tasks
 **Created**: 2026-12-02
-**Updated**: 2026-12-02 (phase `speckit-tasks` — **écarts M résolus selon décisions lead 2026-12-02** : retouches chirurgicales de `spec.md`/`research.md`/`data-model.md`/`contracts/api-contract.md`/`plan.md` ; `tasks.md` (T180–T196) et `quickstart.md` (V1–V14) écrits) ; **même jour, raffinement round 2 sur l'analyze** (`analysis.md`, écarts M1–M6) : `tasks.md`/`plan.md`/`quickstart.md` ajustés selon décisions lead — traçabilité §6 ; **C-A1/A6 (question magasin) reste ouvert**
+**Updated**: 2026-12-02 (phase `speckit-tasks` — **écarts M résolus selon décisions lead 2026-12-02** : retouches chirurgicales de `spec.md`/`research.md`/`data-model.md`/`contracts/api-contract.md`/`plan.md` ; `tasks.md` (T180–T196) et `quickstart.md` (V1–V14) écrits) ; **même jour, raffinement round 2 sur l'analyze** (`analysis.md`, écarts M1–M6) : `tasks.md`/`plan.md`/`quickstart.md` ajustés selon décisions lead — traçabilité §6 ; **phase implement mobile : C-A1/A6 confirmé user 2026-12-02 — aucune version publiée, aucun store** (§7)
 **Feature**: [spec.md](../spec.md)
 **Statut**: **Approved** ; `research.md`, `data-model.md`, `contracts/api-contract.md`, `plan.md` écrits ; **`tasks.md`/`quickstart.md` écrits en phase tasks puis raffinés sur l'analyze (round 2, 2026-12-02)** ; `analysis.md` ajouté en phase analyze ; **phase implement mobile exécutée sur `feat/exp-02b-filtrer-trier-quiz` (non mergée, non publiée)** ; C-A1/A6 clos (voir §7).
 
@@ -161,7 +161,7 @@ Lecture préalable : `analysis.md` (écarts M1–M6 + §9). Traçabilité des aj
 | M4 | `canFilterMine = profile?.subject != null` (`subject` nullable) ; réconciliation uniquement sur la transition non-nul → nul quand `MINE` est actif | T180, T184, T186 ; `plan.md` §B |
 | M5 | Ajustements de signatures de fakes/appels autorisés s'ils sont **neutres d'assertion** ; alternative moins coûteuse consignée (façade `SearchQuizRemoteDataSource` au-dessus du data source généralisé) | T181, T187 ; `plan.md` §F |
 | M6/§9 | `MessageState`/`ErrorState` étendus d'un slot d'action ; nommage `QuizFilter*` vs `FeedFilters` existant ; premier `<plurals>` ; arbre non propre ⇒ **lecture préalable obligatoire de `analysis.md`** | T189, préalable de tranche (`tasks.md`) |
-| Couplage api | Publication SDK = `release.sh minor` **depuis `main`** (analyze A3 api), accord explicite + question magasin préalables | T196 ; `quickstart.md` ; ligne « Dependencies » ci-dessus |
+| Couplage api | Publication SDK = `release.sh minor` **depuis `main`** (analyze A3 api), accord explicite préalable ; **question magasin tranchée le 2026-12-02 (aucune version publiée)** | T196 ; `quickstart.md` ; ligne « Dependencies » ci-dessus |
 
 **C-A1/A6 (question magasin) — CLOS le 2026-12-02** : confirmé par l'utilisateur, **aucune version publiée** ; voir §7. Merge, tag et publication restent sous go explicite.
 
