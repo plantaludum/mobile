@@ -49,8 +49,9 @@ private fun searchProfile(subject: String?) = UserProfile(
 )
 
 /**
- * Filter and sort behaviour of the Search ViewModel: immediate queries on filter change, term
- * preservation, relevance as the default sort and "My quizzes" identification.
+ * Filter and sort behaviour of the Search ViewModel with the deferred sheet (user feedback
+ * 2026-12-04, PLANT-47): choices stay pending until "Apply", which restarts immediately; the
+ * sheet's reset only edits the draft; dismissing discards it; relevance is the default sort.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SearchViewModelFilterTest {
@@ -98,13 +99,20 @@ class SearchViewModelFilterTest {
         profileSource: FakeProfileSource = FakeProfileSource(),
     ) = SearchViewModel(repo, profileSource)
 
+    private suspend fun kotlinx.coroutines.test.TestScope.searchOnce(
+        vm: SearchViewModel,
+        term: String = "flore",
+    ) {
+        vm.onAction(SearchAction.OnQueryChange(term))
+        advanceUntilIdle()
+    }
+
     @Test
     fun relevanceIsTheDefaultSortWithoutAnExplicitChoice() = runTest(dispatcher) {
         val repo = FakeSearchRepository()
         val vm = viewModel(repo)
 
-        vm.onAction(SearchAction.OnQueryChange("flore"))
-        advanceUntilIdle()
+        searchOnce(vm)
 
         assertEquals(QuizFilters.SearchDefault, vm.state.value.filters)
         assertEquals(QuizSort.RELEVANCE, repo.calls.single().filters.sort)
@@ -112,32 +120,63 @@ class SearchViewModelFilterTest {
     }
 
     @Test
-    fun aFilterChangeQueriesImmediatelyWithoutWaitingForTheDebounce() = runTest(dispatcher) {
+    fun aPendingChoiceDoesNotQueryUntilApply() = runTest(dispatcher) {
         val repo = FakeSearchRepository()
         val vm = viewModel(repo)
-
-        vm.onAction(SearchAction.OnQueryChange("flore"))
-        advanceUntilIdle()
+        searchOnce(vm)
         val before = repo.calls.size
 
+        vm.onAction(SearchAction.OnOpenFilters)
         vm.onAction(SearchAction.OnOriginChange(QuizOrigin.OFFICIAL))
-        // No advanceTimeBy: a filter change must not wait for the 300 ms typing debounce.
+        vm.onAction(SearchAction.OnSortChange(QuizSort.POPULAR))
+        runCurrent()
+
+        assertEquals(before, repo.calls.size, "the sheet only edits the draft")
+        assertEquals(QuizFilters.SearchDefault, vm.state.value.filters, "applied filters unchanged")
+        assertEquals(QuizOrigin.OFFICIAL, vm.state.value.draftFilters.origin)
+        assertEquals(QuizSort.POPULAR, vm.state.value.draftFilters.sort)
+
+        vm.onAction(SearchAction.OnApplyFilters)
+        // No advanceTimeBy: applying bypasses the typing debounce.
         runCurrent()
 
         assertEquals(before + 1, repo.calls.size)
-        assertEquals(QuizOrigin.OFFICIAL, repo.calls.last().filters.origin)
+        val applied = QuizFilters(QuizOrigin.OFFICIAL, QuizSort.POPULAR)
+        assertEquals(applied, vm.state.value.filters)
+        assertEquals(applied, repo.calls.last().filters)
         assertEquals("flore", repo.calls.last().name, "the term is kept")
-        assertEquals("flore", vm.state.value.term)
+        assertFalse(vm.state.value.isFilterSheetOpen)
     }
 
     @Test
-    fun changingTheTermKeepsTheFilters() = runTest(dispatcher) {
+    fun dismissingTheSheetDiscardsThePendingChoices() = runTest(dispatcher) {
         val repo = FakeSearchRepository()
         val vm = viewModel(repo)
+        searchOnce(vm)
 
-        vm.onAction(SearchAction.OnQueryChange("flore"))
-        advanceUntilIdle()
+        vm.onAction(SearchAction.OnOpenFilters)
+        vm.onAction(SearchAction.OnOriginChange(QuizOrigin.COMMUNITY))
+        vm.onAction(SearchAction.OnDismissFilters)
+
+        assertEquals(QuizFilters.SearchDefault, vm.state.value.filters)
+        assertEquals(QuizFilters.SearchDefault, vm.state.value.draftFilters)
+        assertFalse(vm.state.value.isFilterSheetOpen)
+        assertEquals(1, repo.calls.size, "dismissing never queries")
+
+        // Reopening starts from the applied set, not from the discarded draft.
+        vm.onAction(SearchAction.OnOpenFilters)
+        assertEquals(QuizFilters.SearchDefault, vm.state.value.draftFilters)
+    }
+
+    @Test
+    fun changingTheTermKeepsTheAppliedFilters() = runTest(dispatcher) {
+        val repo = FakeSearchRepository()
+        val vm = viewModel(repo)
+        searchOnce(vm)
+
+        vm.onAction(SearchAction.OnOpenFilters)
         vm.onAction(SearchAction.OnOriginChange(QuizOrigin.OFFICIAL))
+        vm.onAction(SearchAction.OnApplyFilters)
         runCurrent()
 
         vm.onAction(SearchAction.OnQueryChange("papa"))
@@ -150,23 +189,49 @@ class SearchViewModelFilterTest {
     }
 
     @Test
-    fun resetKeepsTheTermAndRestartsTheSearch() = runTest(dispatcher) {
+    fun resetInTheSheetOnlyEditsTheDraftUntilApply() = runTest(dispatcher) {
         val repo = FakeSearchRepository()
         val vm = viewModel(repo)
+        searchOnce(vm)
 
-        vm.onAction(SearchAction.OnQueryChange("flore"))
-        advanceUntilIdle()
+        vm.onAction(SearchAction.OnOpenFilters)
         vm.onAction(SearchAction.OnSortChange(QuizSort.POPULAR))
+        vm.onAction(SearchAction.OnApplyFilters)
         runCurrent()
         assertEquals(QuizSort.POPULAR, vm.state.value.filters.sort)
 
+        vm.onAction(SearchAction.OnOpenFilters)
         vm.onAction(SearchAction.OnResetFilters)
         runCurrent()
 
+        assertEquals(QuizFilters.SearchDefault, vm.state.value.draftFilters)
+        assertEquals(QuizSort.POPULAR, vm.state.value.filters.sort, "reset waits for Apply")
+
+        vm.onAction(SearchAction.OnApplyFilters)
+        runCurrent()
+
         assertEquals(QuizFilters.SearchDefault, vm.state.value.filters)
-        assertEquals("flore", repo.calls.last().name)
+        assertEquals("flore", repo.calls.last().name, "reset keeps the term")
         assertEquals(QuizFilters.SearchDefault, repo.calls.last().filters)
-        assertEquals("flore", vm.state.value.term)
+    }
+
+    @Test
+    fun theEmptyStateResetClearsTheAppliedFiltersImmediately() = runTest(dispatcher) {
+        val repo = FakeSearchRepository()
+        val vm = viewModel(repo)
+        searchOnce(vm)
+
+        vm.onAction(SearchAction.OnOpenFilters)
+        vm.onAction(SearchAction.OnOriginChange(QuizOrigin.OFFICIAL))
+        vm.onAction(SearchAction.OnApplyFilters)
+        runCurrent()
+
+        vm.onAction(SearchAction.OnClearFilters)
+        runCurrent()
+
+        assertEquals(QuizFilters.SearchDefault, vm.state.value.filters)
+        assertEquals(QuizFilters.SearchDefault, vm.state.value.draftFilters)
+        assertEquals("flore", repo.calls.last().name, "the term is kept")
     }
 
     @Test
@@ -178,9 +243,11 @@ class SearchViewModelFilterTest {
         advanceUntilIdle()
         assertTrue(repo.calls.isEmpty(), "below the threshold nothing is queried")
 
+        vm.onAction(SearchAction.OnOpenFilters)
         vm.onAction(SearchAction.OnSortChange(QuizSort.PLANT_COUNT))
+        vm.onAction(SearchAction.OnApplyFilters)
         runCurrent()
-        assertTrue(repo.calls.isEmpty(), "a filter change on a short term stays silent")
+        assertTrue(repo.calls.isEmpty(), "applying on a short term stays silent")
         assertEquals(QuizSort.PLANT_COUNT, vm.state.value.filters.sort)
 
         vm.onAction(SearchAction.OnQueryChange("flore"))
@@ -199,9 +266,10 @@ class SearchViewModelFilterTest {
         advanceUntilIdle()
         assertTrue(vm.state.value.canFilterMine)
 
-        vm.onAction(SearchAction.OnQueryChange("flore"))
-        advanceUntilIdle()
+        searchOnce(vm)
+        vm.onAction(SearchAction.OnOpenFilters)
         vm.onAction(SearchAction.OnOriginChange(QuizOrigin.MINE))
+        vm.onAction(SearchAction.OnApplyFilters)
         runCurrent()
 
         assertEquals(QuizOrigin.MINE, repo.calls.last().filters.origin)
@@ -212,9 +280,10 @@ class SearchViewModelFilterTest {
         advanceUntilIdle()
         assertFalse(anonymous.state.value.canFilterMine)
 
-        anonymous.onAction(SearchAction.OnQueryChange("flore"))
-        advanceUntilIdle()
+        searchOnce(anonymous)
+        anonymous.onAction(SearchAction.OnOpenFilters)
         anonymous.onAction(SearchAction.OnOriginChange(QuizOrigin.MINE))
+        anonymous.onAction(SearchAction.OnApplyFilters)
         advanceUntilIdle()
 
         assertEquals(QuizFilters.SearchDefault, anonymous.state.value.filters)

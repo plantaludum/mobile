@@ -28,8 +28,13 @@ data class SearchState(
     val page: Int = 0,
     val totalPages: Int = 0,
     val endReached: Boolean = false,
-    /** Origin + sort chosen on this tab; relevance and all origins by default (EXP-02A). */
+    /** Origin + sort currently applied to the results; relevance and all origins by default. */
     val filters: QuizFilters = QuizFilters.SearchDefault,
+    /**
+     * Choices pending in the open sheet. The sheet applies them on "Appliquer" (deferred), so
+     * navigating inside the sheet never fires a request; [filters] stays the applied set.
+     */
+    val draftFilters: QuizFilters = QuizFilters.SearchDefault,
     val isFilterSheetOpen: Boolean = false,
     /** True when the signed-in profile carries a subject (`MINE` can be offered). */
     val canFilterMine: Boolean = false,

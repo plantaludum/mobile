@@ -73,43 +73,67 @@ class SearchViewModel(
             is SearchAction.OnQueryChange -> onQueryChange(action.query)
             SearchAction.OnRetry -> retry()
             SearchAction.OnLoadMore -> loadNextPage()
-            SearchAction.OnOpenFilters -> _state.update { it.copy(isFilterSheetOpen = true) }
-            SearchAction.OnDismissFilters -> _state.update { it.copy(isFilterSheetOpen = false) }
-            is SearchAction.OnOriginChange -> changeOrigin(action.origin)
-            is SearchAction.OnSortChange -> applyFilters(_state.value.filters.copy(sort = action.sort))
-            SearchAction.OnResetFilters -> applyFilters(QuizFilters.SearchDefault)
+            SearchAction.OnOpenFilters -> _state.update {
+                it.copy(isFilterSheetOpen = true, draftFilters = it.filters)
+            }
+            SearchAction.OnDismissFilters -> _state.update {
+                it.copy(isFilterSheetOpen = false, draftFilters = it.filters)
+            }
+            is SearchAction.OnOriginChange -> changeDraftOrigin(action.origin)
+            is SearchAction.OnSortChange -> _state.update {
+                it.copy(draftFilters = it.draftFilters.copy(sort = action.sort))
+            }
+            SearchAction.OnResetFilters -> _state.update {
+                it.copy(draftFilters = QuizFilters.SearchDefault)
+            }
+            SearchAction.OnClearFilters -> clearAppliedFilters()
+            SearchAction.OnApplyFilters -> applyDraftFilters()
         }
     }
 
-    private fun changeOrigin(origin: QuizOrigin) {
+    private fun changeDraftOrigin(origin: QuizOrigin) {
         // "My quizzes" is only meaningful for an identifiable user; the sheet already hides it.
         if (origin == QuizOrigin.MINE && !_state.value.canFilterMine) return
-        applyFilters(_state.value.filters.copy(origin = origin))
+        _state.update { it.copy(draftFilters = it.draftFilters.copy(origin = origin)) }
     }
 
     /**
-     * Applies a filter set and restarts immediately when a term is valid: the debounce only
-     * covers typing. With a too-short term the choice is remembered, no request is sent.
+     * Commits the sheet's pending choices: closes the sheet, restarts at page 0 and bypasses the
+     * debounce (which only covers typing). With a too-short term the choice is kept for the next
+     * search and no request is sent.
      */
-    private fun applyFilters(filters: QuizFilters) {
-        if (filters == _state.value.filters) return
+    private fun applyDraftFilters() {
+        val current = _state.value
+        val applied = current.draftFilters
+        if (applied == current.filters) {
+            _state.update { it.copy(isFilterSheetOpen = false) }
+            return
+        }
 
-        // Whatever was in flight belongs to the previous filter set.
         debounceJob?.cancel()
         debounceJob = null
         searchJob?.cancel()
         searchJob = null
 
-        _state.update { it.copy(filters = filters) }
+        _state.update { it.copy(filters = applied, isFilterSheetOpen = false) }
         _scrollToTopEvents.tryEmit(Unit)
 
-        val term = _state.value.normalizedQuery
+        val term = current.normalizedQuery
         if (term.length >= SearchState.MIN_TERM_LENGTH) {
             searchFirstPage(term)
         } else {
             // Nothing to query, but a late answer for the old set must still be ignored.
             requestToken++
         }
+    }
+
+    /**
+     * One-tap escape from a filtered empty state: reset the applied filters and the draft to the
+     * tab defaults, then restart. The regular Reset lives in the sheet and only edits the draft.
+     */
+    private fun clearAppliedFilters() {
+        _state.update { it.copy(draftFilters = QuizFilters.SearchDefault) }
+        applyDraftFilters()
     }
 
     private fun onQueryChange(rawQuery: String) {
@@ -271,22 +295,34 @@ class SearchViewModel(
             profileSubject = subject
             _state.update { it.copy(canFilterMine = subject != null) }
 
-            // "My quizzes" active and the signed-in user is lost or swapped: fall back to
-            // "All" and rerun the current term. Only this transition triggers a request.
-            if (_state.value.filters.origin == QuizOrigin.MINE && subject != previousSubject) {
-                _state.update { it.copy(filters = it.filters.copy(origin = QuizOrigin.ALL)) }
-                _scrollToTopEvents.tryEmit(Unit)
-                val term = _state.value.normalizedQuery
-                if (term.length >= SearchState.MIN_TERM_LENGTH) {
-                    searchFirstPage(term)
-                } else {
-                    requestToken++
+            // "My quizzes" active and the signed-in user is lost or swapped (logout, session
+            // expiry, another account): fall back to "All" and rerun the current term. Only this
+            // transition triggers a request; a pending draft is normalised too.
+            if (subject != previousSubject) {
+                val before = _state.value.filters
+                _state.update {
+                    it.copy(
+                        filters = it.filters.withAllOriginIfMine(),
+                        draftFilters = it.draftFilters.withAllOriginIfMine(),
+                    )
+                }
+                if (_state.value.filters != before) {
+                    _scrollToTopEvents.tryEmit(Unit)
+                    val term = _state.value.normalizedQuery
+                    if (term.length >= SearchState.MIN_TERM_LENGTH) {
+                        searchFirstPage(term)
+                    } else {
+                        requestToken++
+                    }
                 }
             }
             lastSubject = subject
         }
         .launchIn(viewModelScope)
 }
+
+private fun QuizFilters.withAllOriginIfMine(): QuizFilters =
+    if (origin == QuizOrigin.MINE) copy(origin = QuizOrigin.ALL) else this
 
 private fun DataError.Remote.toSearchError(): SearchError = when (this) {
     DataError.Remote.NO_INTERNET -> SearchError.NO_INTERNET

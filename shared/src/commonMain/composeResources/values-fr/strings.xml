@@ -62,6 +62,7 @@
     <string name="filters_sort_relevance">Pertinence</string>
     <string name="filters_sort_popular">Populaires</string>
     <string name="filters_sort_plant_count">Nombre de plantes</string>
+    <string name="filters_apply">Appliquer</string>
     <string name="filters_reset">Réinitialiser</string>
     <string name="filters_show_all">Voir tous les quiz</string>
     <string name="filters_cd_button">Filtres et tri : %1$s, %2$s</string>
@@ -69,6 +70,5 @@
         <item quantity="one">%d actif</item>
         <item quantity="other">%d actifs</item>
     </plurals>
-    <string name="feed_filtered_empty">Aucun quiz ne correspond à ces filtres.</string>
     <string name="search_filtered_empty">Aucun quiz ne correspond à « %1$s » avec ces filtres.</string>
 </resources>

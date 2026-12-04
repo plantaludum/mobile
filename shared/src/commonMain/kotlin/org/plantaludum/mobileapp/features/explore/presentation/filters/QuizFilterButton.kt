@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.composables.icons.lucide.Filter
+import com.composables.icons.lucide.ListFilter
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -47,7 +48,7 @@ fun QuizFilterButton(
                 }
             },
         ) {
-            Icon(imageVector = Lucide.Filter, contentDescription = contentDescription)
+            Icon(imageVector = Lucide.ListFilter, contentDescription = contentDescription)
         }
     }
 }

@@ -22,11 +22,9 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
@@ -48,28 +46,19 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Menu
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.plantaludum.mobileapp.core.auth.components.AvatarButton
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
-import org.plantaludum.mobileapp.features.explore.domain.QuizFilters
 import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
-import org.plantaludum.mobileapp.features.explore.domain.QuizTab
 import org.plantaludum.mobileapp.features.explore.presentation.feed.components.QuizCard
-import org.plantaludum.mobileapp.features.explore.presentation.filters.QuizFilterButton
-import org.plantaludum.mobileapp.features.explore.presentation.filters.QuizFilterResetAction
-import org.plantaludum.mobileapp.features.explore.presentation.filters.QuizFilterSheet
-import org.plantaludum.mobileapp.features.explore.presentation.filters.label
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.feed_cd_menu
 import plantaludum.shared.generated.resources.feed_empty
 import plantaludum.shared.generated.resources.feed_error
 import plantaludum.shared.generated.resources.feed_error_network
 import plantaludum.shared.generated.resources.feed_error_timeout
-import plantaludum.shared.generated.resources.feed_filtered_empty
 import plantaludum.shared.generated.resources.feed_filters_identification
 import plantaludum.shared.generated.resources.feed_filters_quiz
 import plantaludum.shared.generated.resources.feed_filters_species
@@ -77,8 +66,6 @@ import plantaludum.shared.generated.resources.feed_loading
 import plantaludum.shared.generated.resources.feed_offline
 import plantaludum.shared.generated.resources.feed_retry
 import plantaludum.shared.generated.resources.feed_tab_explore
-import plantaludum.shared.generated.resources.filters_reset
-import plantaludum.shared.generated.resources.filters_show_all
 
 /** Number of trailing items within which reaching the end triggers the next page. */
 private const val LOAD_MORE_THRESHOLD = 3
@@ -99,7 +86,6 @@ fun FeedScreenRoot(
             else viewModel.onAction(action)
         },
         contentPadding = contentPadding,
-        scrollToTopEvents = viewModel.scrollToTopEvents,
     )
 }
 
@@ -108,17 +94,11 @@ fun FeedScreen(
     state: FeedState,
     onAction: (FeedAction) -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
-    scrollToTopEvents: Flow<Unit> = emptyFlow(),
 ) {
     // Collapses to the small height while scrolled, expands again only at the top.
     val scrollBehavior =
         TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val listState = rememberLazyListState()
-
-    // A filter/tri change or a reset restarts the list at the top (FR-008).
-    LaunchedEffect(scrollToTopEvents) {
-        scrollToTopEvents.collect { listState.scrollToItem(0) }
-    }
 
     // Infinite scroll: ask for the next page shortly before the end of the loaded list.
     val shouldLoadMore by remember(state.quizzes.size, state.page, state.endReached) {
@@ -157,18 +137,6 @@ fun FeedScreen(
                     }
                 },
                 actions = {
-                    // Reset first so it stays reachable outside the sheet while scrolling.
-                    // Neither action depends on the profile: the avatar's `if` below is isolated.
-                    if (state.isFiltered) {
-                        QuizFilterResetAction(
-                            onClick = { onAction(FeedAction.OnResetFilters) },
-                        )
-                    }
-                    QuizFilterButton(
-                        activeCount = state.activeFilterCount,
-                        sortLabel = state.filters.sort.label(),
-                        onClick = { onAction(FeedAction.OnOpenFilters) },
-                    )
                     if (state.profile != null) {
                         AvatarButton(
                             avatarImageUrl = null,
@@ -195,19 +163,6 @@ fun FeedScreen(
                     ErrorState(
                         message = feedErrorMessage(state.error),
                         onRetry = { onAction(FeedAction.OnRetry) },
-                        actionLabel = if (state.isFiltered) {
-                            stringResource(Res.string.filters_show_all)
-                        } else {
-                            null
-                        },
-                        onAction = { onAction(FeedAction.OnShowAllQuizzes) },
-                    )
-
-                state.isEmpty && state.isFiltered ->
-                    MessageState(
-                        message = stringResource(Res.string.feed_filtered_empty),
-                        actionLabel = stringResource(Res.string.filters_reset),
-                        onAction = { onAction(FeedAction.OnResetFilters) },
                     )
 
                 state.isEmpty ->
@@ -217,17 +172,6 @@ fun FeedScreen(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    // A reload keeps the previous list on screen; a thin bar says it is busy.
-                    if (state.isReloadingWithList) {
-                        item {
-                            LinearProgressIndicator(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                            )
-                        }
-                    }
-
                     item { FeedFilters() }
 
                     if (state.isFromCache) {
@@ -259,19 +203,6 @@ fun FeedScreen(
             }
         }
     }
-
-    if (state.isFilterSheetOpen) {
-        QuizFilterSheet(
-            filters = state.filters,
-            defaultFilters = QuizFilters.ExploreDefault,
-            availableSorts = QuizFilters.availableSorts(QuizTab.EXPLORE),
-            canFilterMine = state.canFilterMine,
-            onOriginChange = { onAction(FeedAction.OnOriginChange(it)) },
-            onSortChange = { onAction(FeedAction.OnSortChange(it)) },
-            onReset = { onAction(FeedAction.OnResetFilters) },
-            onDismiss = { onAction(FeedAction.OnDismissFilters) },
-        )
-    }
 }
 
 @Composable
@@ -290,36 +221,19 @@ private fun LoadingState() {
 }
 
 @Composable
-private fun MessageState(
-    message: String,
-    actionLabel: String? = null,
-    onAction: () -> Unit = {},
-) {
+private fun MessageState(message: String) {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            if (actionLabel != null) {
-                Spacer(Modifier.height(12.dp))
-                Button(onClick = onAction) {
-                    Text(actionLabel)
-                }
-            }
-        }
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
 @Composable
-private fun ErrorState(
-    message: String,
-    onRetry: () -> Unit,
-    actionLabel: String? = null,
-    onAction: () -> Unit = {},
-) {
+private fun ErrorState(message: String, onRetry: () -> Unit) {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
@@ -331,12 +245,6 @@ private fun ErrorState(
             Spacer(Modifier.height(12.dp))
             Button(onClick = onRetry) {
                 Text(stringResource(Res.string.feed_retry))
-            }
-            if (actionLabel != null) {
-                Spacer(Modifier.height(4.dp))
-                TextButton(onClick = onAction) {
-                    Text(actionLabel)
-                }
             }
         }
     }

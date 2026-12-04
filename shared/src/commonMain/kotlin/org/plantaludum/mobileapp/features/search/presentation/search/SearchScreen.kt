@@ -61,7 +61,6 @@ import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
 import org.plantaludum.mobileapp.features.explore.domain.QuizTab
 import org.plantaludum.mobileapp.features.explore.presentation.feed.components.QuizCard
 import org.plantaludum.mobileapp.features.explore.presentation.filters.QuizFilterButton
-import org.plantaludum.mobileapp.features.explore.presentation.filters.QuizFilterResetAction
 import org.plantaludum.mobileapp.features.explore.presentation.filters.QuizFilterSheet
 import org.plantaludum.mobileapp.features.explore.presentation.filters.label
 import plantaludum.shared.generated.resources.Res
@@ -165,18 +164,7 @@ fun SearchScreen(
                 sortLabel = state.filters.sort.label(),
                 onFilterClick = { onAction(SearchAction.OnOpenFilters) },
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SearchScopeSegments(modifier = Modifier.weight(1f))
-                // Reset lives outside the list, so it stays reachable while scrolling (D13).
-                if (state.isFiltered) {
-                    QuizFilterResetAction(
-                        onClick = { onAction(SearchAction.OnResetFilters) },
-                    )
-                }
-            }
+            SearchScopeSegments()
         }
 
         Box(Modifier.fillMaxSize()) {
@@ -205,7 +193,7 @@ fun SearchScreen(
                         state.term ?: state.normalizedQuery,
                     ),
                     actionLabel = stringResource(Res.string.filters_reset),
-                    onAction = { onAction(SearchAction.OnResetFilters) },
+                    onAction = { onAction(SearchAction.OnClearFilters) },
                 )
 
                 state.isEmpty -> MessageState(
@@ -244,13 +232,13 @@ fun SearchScreen(
 
     if (state.isFilterSheetOpen) {
         QuizFilterSheet(
-            filters = state.filters,
-            defaultFilters = QuizFilters.SearchDefault,
+            filters = state.draftFilters,
             availableSorts = QuizFilters.availableSorts(QuizTab.SEARCH),
             canFilterMine = state.canFilterMine,
             onOriginChange = { onAction(SearchAction.OnOriginChange(it)) },
             onSortChange = { onAction(SearchAction.OnSortChange(it)) },
             onReset = { onAction(SearchAction.OnResetFilters) },
+            onApply = { onAction(SearchAction.OnApplyFilters) },
             onDismiss = { onAction(SearchAction.OnDismissFilters) },
         )
     }

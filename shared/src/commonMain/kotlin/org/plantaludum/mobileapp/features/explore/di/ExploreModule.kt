@@ -10,19 +10,17 @@ import org.plantaludum.mobileapp.features.explore.data.network.PlantaludumQuizRe
 import org.plantaludum.mobileapp.features.explore.data.network.PlantaludumQuizSearchRemoteDataSource
 import org.plantaludum.mobileapp.features.explore.data.network.QuizRemoteDataSource
 import org.plantaludum.mobileapp.features.explore.data.network.QuizSearchRemoteDataSource
-import org.plantaludum.mobileapp.features.explore.data.repository.DefaultFilteredQuizRepository
 import org.plantaludum.mobileapp.features.explore.data.repository.DefaultQuizRepository
 import org.plantaludum.mobileapp.features.explore.data.repository.TaxonMetadataResolver
-import org.plantaludum.mobileapp.features.explore.domain.FilteredQuizRepository
 import org.plantaludum.mobileapp.features.explore.domain.QuizRepository
 import org.plantaludum.mobileapp.features.explore.presentation.feed.FeedViewModel
 
 val exploreModule = module {
     singleOf(::PlantaludumQuizRemoteDataSource).bind<QuizRemoteDataSource>()
+    // Shared with the Search tab: Search's filtered/sorted queries use this endpoint.
     singleOf(::PlantaludumQuizSearchRemoteDataSource).bind<QuizSearchRemoteDataSource>()
     singleOf(::RoomQuizLocalDataSource).bind<QuizLocalDataSource>()
     singleOf(::TaxonMetadataResolver)
     singleOf(::DefaultQuizRepository).bind<QuizRepository>()
-    singleOf(::DefaultFilteredQuizRepository).bind<FilteredQuizRepository>()
     viewModelOf(::FeedViewModel)
 }
