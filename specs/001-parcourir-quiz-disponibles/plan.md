@@ -148,7 +148,7 @@ Décision utilisateur post-revue EXP-02A : la page Explorer ne consomme plus `GE
 ## Flow-back EXP-02B (041) — filtres et tri (2026-12-02)
 
 - **Vue par défaut inchangée** : sans choix utilisateur, Explorer reste exactement EXP-01 — feed dédié `GET /api/v1/feed`, même contenu, même ordre `CREATED_AT DESC`, même cache Room, même repli hors ligne, même pagination.
-- **Vues filtrées hors cache** : toute origine ≠ Tous ou tout tri ≠ Plus récents passe par `GET /api/v1/quizzes/search` (réseau uniquement, `DefaultFilteredQuizRepository` **sans** `QuizLocalDataSource`) ; le cache du feed n'est ni lu ni écrit, et la vue par défaut le retrouve intact après « Réinitialiser ».
+- **Explorer n'a plus de vues filtrées (révision 2026-12-04, PLANT-47)** : le bouton filtre, la pastille, le reset et la feuille ont été retirés de la page Explorer ; le feed est toujours la vue par défaut, avec son cache et son repli hors ligne. Les filtres/tri vivent uniquement sur l'onglet Rechercher et ne touchent jamais ce cache (le repository filtré feed-side a été supprimé).
 - **Cartes inchangées** : ni pastille d'origine, ni compteur de popularité, ni nom d'auteur (FR-016 d'EXP-02B) ; le mapping des cartes n'est pas modifié.
 - **Hors ligne en vue filtrée** : erreur réseau + « Réessayer » + « Voir tous les quiz » (reset vers la vue par défaut, lisible via le cache EXP-01).
 - **Références** : `specs/003-filtrer-trier-quiz/` (T180–T196).

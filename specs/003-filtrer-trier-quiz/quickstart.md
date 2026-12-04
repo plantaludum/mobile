@@ -70,20 +70,22 @@ cd plantaludum/mobile
 
 | # | Scénario | Attendu |
 |---|---|---|
-| V1 | Ouvrir Explorer sans aucun choix | Liste EXP-01 **exacte** (contenu + ordre + hors ligne + cache), aucune pastille ni « Réinitialiser » ; **cartes inchangées** (nom, plantes, image — ni pastille d'origine, ni compteur, ni auteur — FR-016) |
-| V2 | Feuille → « Officiels », puis « Communautaires » (Explorer et Rechercher) | Officiels ⇒ seuls les 3 quiz officiels ; Communautaires ⇒ aucun officiel ; liste repart de la page 0, retour en haut |
-| V3 | « Mes quiz » : connecté (quiz créé au préalable), puis anonyme, puis déconnexion | Connecté ⇒ seuls ses quiz (toute visibilité) ; anonyme ⇒ option masquée ; déconnexion ⇒ origine « Tous » + rechargement, aucun contenu de l'ancien compte |
-| V4 | Tris « Populaires » puis « Nombre de plantes » (base enrichie) | Populaires ⇒ ordre des parties seedées (à égalité, plus récents d'abord) ; Nombre de plantes ⇒ compteurs décroissants des cartes |
-| V5 | Choisir Officiels + Populaires, fermer la feuille, défiler | **Pastille comptée (2) + bouton « Réinitialiser » visibles** feuille fermée **et** pendant le défilement ; « Réinitialiser » en un tap ⇒ défaut, page 0, haut de liste |
-| V6 | Défiler > 20 quiz sous tri (base 33 quiz, page de 20) | Page suivante dans le même ordre, **aucun doublon**, arrêt propre en fin |
-| V7 | Changer rapidement de filtre pendant un chargement | Seuls les résultats du choix courant s'affichent ; **aucun flash blanc** si une liste était affichée |
-| V8 | Couper le réseau en vue filtrée | « Connexion requise » + « Réessayer » + « Voir tous les quiz » ⇒ **Explorer : reset + vue par défaut lisible hors ligne (cache EXP-01)** ; **Rechercher : navigation vers l'onglet Explorer, l'état Rechercher (terme + filtres) est conservé et réappliqué au retour en ligne** |
-| V9 | Vide filtré : « Mes quiz » sans aucun quiz (Explorer) ; puis terme + filtres sur Rechercher | Explorer ⇒ message dédié « Aucun quiz ne correspond à ces filtres. » + « Réinitialiser » ; **Rechercher ⇒ « Aucun quiz ne correspond à « … » avec ces filtres. » (terme rappelé) + « Réinitialiser » qui conserve le terme et relance** |
+| V1 | Ouvrir Explorer sans aucun choix | Liste EXP-01 **exacte** (contenu + ordre + hors ligne + cache) ; **aucun bouton filtre, aucune pastille, aucune feuille** ; cartes inchangées (nom, plantes, image — FR-016) |
+| V2 | Rechercher : feuille → « Officiels » + « Appliquer », puis « Communautaires » + « Appliquer » | Officiels ⇒ seuls les 3 quiz officiels ; Communautaires ⇒ aucun officiel ; liste repart de la page 0, retour en haut |
+| V3 | Rechercher : « Mes quiz » appliqué — connecté (quiz créé au préalable), puis anonyme, puis déconnexion | Connecté ⇒ seuls ses quiz (toute visibilité) ; anonyme ⇒ option masquée ; déconnexion ⇒ origine « Tous » appliquée + relance, aucun contenu de l'ancien compte |
+| V4 | Rechercher : tris « Populaires » puis « Nombre de plantes » (base enrichie), « Appliquer » | Populaires ⇒ ordre des parties seedées (à égalité, plus récents d'abord) ; Nombre de plantes ⇒ compteurs décroissants des cartes |
+| V5 | Rechercher : Officiels + Populaires, « Appliquer » (feuille fermée), défiler ; rouvrir la feuille | **Pastille comptée (2)** sur l'icône filtre, hors feuille et pendant le défilement ; la feuille montre **« Réinitialiser » (outline) + « Appliquer » (primary), 48 px, largeur égale** ; « Réinitialiser » puis « Appliquer » ⇒ défaut, page 0, haut de liste |
+| V6 | Rechercher : défiler > 20 résultats sous tri (base 33 quiz, page de 20) | Page suivante dans le même ordre, **aucun doublon**, arrêt propre en fin |
+| V7 | Rechercher : sélectionner un autre filtre puis « Appliquer » pendant un chargement | Seuls les résultats du choix appliqué s'affichent ; aucune réponse périmée ne s'applique |
+| V8 | Rechercher : couper le réseau en vue filtrée | « Connexion requise » + « Réessayer » + « Voir tous les quiz » ⇒ **navigation vers l'onglet Explorer**, l'état Rechercher (terme + filtres) est conservé et réappliqué au retour en ligne ; Explorer est lisible hors ligne via le cache EXP-01 |
+| V9 | Rechercher : terme + filtres sans aucun résultat ; (Explorer n'a plus d'état vide filtré) | « Aucun quiz ne correspond à « … » avec ces filtres. » (terme rappelé) + « Réinitialiser » qui remet les filtres appliqués au défaut, conserve le terme et relance |
 | V10 | Rechercher « pres fleur » sans tri (critère EXP-02A rejoué) | « Les fleurs des prés » ressort ; **ordre = pertinence serveur** (EXP-02A inchangé) |
-| V11 | Rechercher un terme, puis tri Populaires / Nombre de plantes / Plus récents | **Mêmes résultats** (le terme est respecté), **ordre remplacé** par le tri choisi |
-| V12 | Rechercher : changer de terme avec filtres actifs ; « Réinitialiser » ; appliquer un filtre | Les **filtres persistent** au changement de terme ; reset **conserve le terme** et relance ; filtre ⇒ requête **immédiate** (pas de debounce) |
-| V13 | Filtres actifs sur chaque onglet, changer d'onglet, revenir ; puis tuer et relancer l'app | Chaque onglet **conserve ses propres filtres** (défauts distincts) ; après relance du process ⇒ retour au défaut |
-| V14 | TalkBack : bouton filtre, feuille, hors connexion | Le bouton annonce le tri courant et le nombre d'actifs **au pluriel correct** (« 1 actif », « 2 actifs ») ; la feuille expose deux **groupes radio** annoncés et navigables ; « Mes quiz » masqué hors connexion |
+| V11 | Rechercher un terme, puis tri Populaires / Nombre de plantes / Plus récents + « Appliquer » | **Mêmes résultats** (le terme est respecté), **ordre remplacé** par le tri appliqué |
+| V12 | Rechercher : changer de terme avec filtres appliqués ; manipuler la feuille sans appliquer ; « Appliquer » | Les **filtres appliqués persistent** au changement de terme ; un choix sans « Appliquer » **ne requête pas** ; « Appliquer » ⇒ requête **immédiate** (hors debounce) et terme conservé |
+| V13 | Filtres actifs sur Rechercher, changer d'onglet, revenir ; puis tuer et relancer l'app | Rechercher **conserve ses filtres** ; Explorer n'en a aucun ; après relance du process ⇒ retour au défaut |
+| V14 | TalkBack : bouton filtre, feuille, hors connexion | Le bouton annonce le tri courant et le nombre d'actifs **au pluriel correct** (« 1 actif », « 2 actifs ») ; la feuille expose deux **groupes radio** annoncés et navigables + « Réinitialiser »/« Appliquer » ; « Mes quiz » masqué hors connexion |
+
+> **Révision 2026-12-04 (PLANT-47)** : tous les scénarios de filtre/tri se jouent sur **Rechercher** ; Explorer n'expose plus aucun contrôle. La feuille applique sur « Appliquer » (application différée), « Réinitialiser » n'édite que le brouillon.
 
 ## Points d'attention
 

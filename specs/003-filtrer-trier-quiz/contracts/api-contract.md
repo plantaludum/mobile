@@ -2,6 +2,8 @@
 
 **Date**: 2026-12-02 | Phase `speckit-plan`, §Ordre corrigé en phase `speckit-tasks` (décision lead A5/X1 — 2026-12-02) | **Statut : Approved** | Réf. : `api/sdk/specs/api-docs.json` (audit `main@eda69bd`) ; contrat normatif côté API : `api/specs/EXP-02B-filtrer-trier-quiz/spec.md`.
 
+> **Révision 2026-12-04 (PLANT-47)** : les requêtes filtrées décrites ici ne concernent plus que l'onglet **Rechercher** (Explorer n'a plus de vue filtrée). Les paramètres `type`/`sort`/`direction` restent inchangés ; les choix sont validés par « Appliquer » dans la feuille.
+
 ## Verdict : extension du contrat, **montée SDK coordonnée 0.3.0**
 
 EXP-02B modifie `GET /api/v1/quizzes/search` et ajoute une valeur à l'enum `QuizType`, qui est **aussi dans la réponse** (`QuizDtoOut.type`, feed compris). Le SDK 0.2.0 désérialise strictement cet enum (`PlantaludumClient.json` sans `coerceInputValues`, `type` `@Required` sans défaut) : un client 0.2.0 échoue sur toute page contenant un quiz officiel. La 0.3.0 est donc une **montée coordonnée** (décision de versionnement : api `plan.md` §Versionnement) : régénération OpenAPI + SDK solidaire, tag `sdk-v0.3.0`, publication **avant** la validation mobile, bump `plantaludum-apiSdk = "0.3.0"` dans la même livraison que le déploiement API.

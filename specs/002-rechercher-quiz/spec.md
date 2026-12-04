@@ -223,7 +223,7 @@ La tâche Notion **041** « Filtrer et trier les quiz » (EXP-02B) est livrée s
 
 - **La recherche accepte désormais un filtre d'origine** (Tous / Officiels / Communautaires / Mes quiz) **et un tri explicite** (Pertinence — défaut — / Plus récents / Populaires / Nombre de plantes). FR-016 et Q6=A décrivent l'état **EXP-02A** et sont amendés dans ce sens : ces exclusions ne valent plus pour l'onglet Rechercher après EXP-02B.
 - **Sans choix utilisateur, rien ne change** : pertinence par défaut, donc **aucun `sort` envoyé** (SDK 0.3.0 sans défaut) ; sémantique FTS, debounce, seuil de 2 caractères, pagination et états restent ceux d'EXP-02A.
-- **L'icône de filtre n'est plus inerte** : elle ouvre la feuille de filtres/tri (bottom sheet M3) et porte une pastille comptée ; « Réinitialiser » conserve le terme saisi et relance immédiatement.
+- **L'icône de filtre n'est plus inerte** : elle ouvre la feuille de filtres/tri (bottom sheet M3) et porte une pastille comptée. Depuis le feedback user du 2026-12-04 (PLANT-47), les choix sont **en attente** : « Appliquer » les valide et relance immédiatement (terme conservé), « Réinitialiser » remet le brouillon au défaut.
 - **Réseau uniquement** : la vue filtrée de Rechercher ne lit ni n'écrit le cache Explorer (FR-014 inchangé).
 - **Hors ligne en vue filtrée** : « Voir tous les quiz » ouvre l'onglet Explorer **sans réinitialiser** terme et filtres de Rechercher (état conservé au retour).
 - **Références** : `specs/003-filtrer-trier-quiz/` (spec, plan, tasks T180–T196) ; contrat mobile SDK 0.3.0 dans `specs/003-filtrer-trier-quiz/contracts/api-contract.md`.

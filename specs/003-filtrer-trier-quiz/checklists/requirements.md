@@ -4,7 +4,7 @@
 **Created**: 2026-12-02
 **Updated**: 2026-12-02 (phase `speckit-tasks` — **écarts M résolus selon décisions lead 2026-12-02** : retouches chirurgicales de `spec.md`/`research.md`/`data-model.md`/`contracts/api-contract.md`/`plan.md` ; `tasks.md` (T180–T196) et `quickstart.md` (V1–V14) écrits) ; **même jour, raffinement round 2 sur l'analyze** (`analysis.md`, écarts M1–M6) : `tasks.md`/`plan.md`/`quickstart.md` ajustés selon décisions lead — traçabilité §6 ; **phase implement mobile : C-A1/A6 confirmé user 2026-12-02 — aucune version publiée, aucun store** (§7)
 **Feature**: [spec.md](../spec.md)
-**Statut**: **Approved** ; `research.md`, `data-model.md`, `contracts/api-contract.md`, `plan.md` écrits ; **`tasks.md`/`quickstart.md` écrits en phase tasks puis raffinés sur l'analyze (round 2, 2026-12-02)** ; `analysis.md` ajouté en phase analyze ; **phase implement mobile exécutée sur `feat/exp-02b-filtrer-trier-quiz` (non mergée, non publiée)** ; C-A1/A6 clos (voir §7).
+**Statut**: **Approved** puis **révisé le 2026-12-04 (PLANT-47)** — Explorer sans UI de filtres/tris, feuille Rechercher à application différée (« Réinitialiser » + « Appliquer », maquette `841:4265`) ; `research.md`, `data-model.md`, `contracts/api-contract.md`, `plan.md` écrits ; **`tasks.md`/`quickstart.md` écrits en phase tasks puis raffinés sur l'analyze (round 2, 2026-12-02)** ; `analysis.md` ajouté en phase analyze ; **phase implement mobile exécutée sur `feat/exp-02b-filtrer-trier-quiz` (non mergée, non publiée)** ; C-A1/A6 clos (voir §7).
 
 ## Content Quality
 
@@ -145,7 +145,7 @@
 ## À cocher en phase implement / validation
 
 - [ ] SDK 0.3.0 publié avant validation (constitution) — **« publié » = tag `sdk-v0.3.0` servi par l'`includeBuild` existant** (décision lead M1-b, 2026-12-02) ; **dev prouvé le 2026-12-02** : `dependencyInsight` → `plantaludum-api-kotlin-sdk:0.3.0 -> project :sdk (by composite build)` ; **C-A1/A6 confirmé user 2026-12-02 : aucune version publiée** (aucun store) ⇒ pas de fenêtre de montée coordonnée imposée ; publication et tag restent sous **go explicite** de l'utilisateur
-- [x] Gates mobile exécutées (`:shared:testAndroidHostTest` 111/111, `:androidApp:assembleDebug` OK, `:shared:iosSimulatorArm64Test` 111 tests avec **1 échec pré-existant** `SharedCommonTest.gbifOccurrenceTest` — certificat GBIF production, reproduit sur `main` : environnemental, hors périmètre ; aucun test de la tranche en échec)
+- [x] Gates mobile exécutées (`:shared:testAndroidHostTest` 96/96 après la révision 2026-12-04, `:androidApp:assembleDebug` OK, `:shared:iosSimulatorArm64Test` 96 tests avec **1 échec pré-existant** `SharedCommonTest.gbifOccurrenceTest` — certificat GBIF production, reproduit sur `main` : environnemental, hors périmètre ; aucun test de la tranche en échec)
 - [ ] Validation appareil V1..V14 (plan §Validation ; seeder enrichi + API migrée) — **non exécutée dans la tranche** : aucun émulateur/appareil attaché, instance 8081 de l'utilisateur intacte ; scénario prêt dans `quickstart.md`
 - [x] Flow-back : specs 001/002 + KDoc + checklist cochée — **fait le 2026-12-02** : KDoc « substring » supprimé, libellés EXP-02A harmonisés (3 dossiers), `specs/002-rechercher-quiz/` réaligné (filtres+tri, pertinence par défaut sans tri, EXP-03 → EXP-02B (041), recherche d'espèce non planifiée), `specs/001-parcourir-quiz-disponibles/plan.md` complété ; volet `api/specs/EXP-02A-rechercher-quiz/` laissé au dépôt api
 
@@ -175,7 +175,16 @@ Lecture préalable : `analysis.md` (écarts M1–M6 + §9). Traçabilité des aj
 
 - **C-A1/A6 — question magasin : CLOS** — confirmé user 2026-12-02 : **aucune version publiée, aucun store** (ni 0.2.0 ni autre). Conséquences : aucune fenêtre de montée coordonnée n'est imposée par une version installée ; la montée coordonnée API → SDK → mobile reste la règle de versionnement. Merge API, tag `sdk-v0.3.0`, `release.sh minor` et publication **restent sous go explicite de l'utilisateur** — non exécutés par la tranche.
 - **T180–T191** exécutées sur `feat/exp-02b-filtrer-trier-quiz` (mobile), **non mergée** ; `shared/build.gradle.kts` (fichier utilisateur) jamais indexé.
-- **Gates** : `:shared:testAndroidHostTest` **111/111** ; `:androidApp:assembleDebug` **OK** ; `:shared:iosSimulatorArm64Test` **1 échec pré-existant** (`SharedCommonTest.gbifOccurrenceTest`, certificat GBIF production) reproduit sur `main` ⇒ environnemental, aucun test de la tranche en échec.
+- **Gates** : `:shared:testAndroidHostTest` **96/96 après la révision 2026-12-04** ; `:androidApp:assembleDebug` **OK** ; `:shared:iosSimulatorArm64Test` **1 échec pré-existant** (`SharedCommonTest.gbifOccurrenceTest`, certificat GBIF production) reproduit sur `main` ⇒ environnemental, aucun test de la tranche en échec.
 - **SDK** : `dependencyInsight` → `plantaludum-api-kotlin-sdk:0.3.0 -> project :sdk (by composite build)` ; `EDITORIAL`, `POPULARITY`, `PLANT_COUNT` et `sort` nullable compilés et couverts par `QuizSearchRemoteDataSourceTest`.
 - **T193/T194** (validation appareil V1–V14) restent à jouer ; scénario prêt dans `quickstart.md`. **T195 volet mobile fait** (specs 001/002).
 - **C-A4 (tolérance d'enum, api `b97f6c6`) revérifiée le 2026-12-02** : l'`includeBuild` résout le SDK régénéré ; aucun `when` mobile sur les enums de modèles ⇒ aucune branche ajoutée, comportement figé par `QuizEnumToleranceTest` (quiz d'origine/visibilité inconnue = carte normale, FR-016 ; item de feed inconnu gardé seulement avec payload quiz). La dette distincte « includeBuild conditionnel + dépôt Maven » reste ouverte (hors périmètre).
+
+### 8. Révision user feedback 2026-12-04 (PLANT-47)
+
+- [x] **Explorer sans filtres du tout** : bouton, pastille, reset, déclencheur de feuille et états/actions `FeedViewModel` dédiés retirés ; `FilteredQuizRepository`/`DefaultFilteredQuizRepository` supprimés ; feed de nouveau exactement EXP-01 (pagination, cache, hors ligne, ordre Plus récents).
+- [x] **Feuille Rechercher à application différée** : `draftFilters` en attente, « Réinitialiser » (outline) + « Appliquer » (primary) conformes à la maquette `841:4265` (largeur égale, 48 dp, forme arrondie) ; « Appliquer » commit, ferme et relance immédiatement ; fermeture = abandon ; raccourci de reset conservé sur l'état vide filtré.
+- [x] **i18n** : `filters_apply` ajoutée dans les 3 dossiers ; `feed_filtered_empty` supprimée ; pluriel `filters_cd_active_count` inchangé.
+- [x] **Tests** : `FeedViewModelFilterTest` + `FilteredQuizRepositoryNoCacheTest` retirés (chemin feed filtré) ; `FeedViewModelTest` revenu à la construction EXP-01 ; `SearchViewModelFilterTest` réécrit (brouillon/Apply, 8 tests). Gate **96/96** ; `:androidApp:assembleDebug` OK ; iOS 96 tests avec l'unique échec pré-existant GBIF.
+- [x] **Docs** : `spec.md` (US3, FR-001..FR-015, SC-003, Q6, section Révision), `tasks.md` section Révision, `quickstart.md` V1–V14, flow-backs `specs/001`/`specs/002`.
+- [ ] Validation appareil des scénarios révisés (V1, V5, V7, V12–V14) — non exécutée : aucun émulateur dans la tranche.

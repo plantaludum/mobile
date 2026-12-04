@@ -2,6 +2,8 @@
 
 **Date**: 2026-12-02 | Phase `speckit-plan`, amendée en phase `speckit-tasks` (décision lead M14 — `authorId` résolu par le ViewModel) | **Statut : Approved** (décisions Q1..Q9 et défauts D1..D17 de `research.md` §0). Noms de types = décision de plan (contestables, cf. `plan.md` §Choix contestables).
 
+> **Révision 2026-12-04 (PLANT-47)** : les champs `filters`/`isFilterSheetOpen`/`canFilterMine`/`isFiltered` de `FeedState`, le `FilteredQuizRepository` et la feuille Explorer décrits ci-dessous **sont retirés**. Explorer est le feed EXP-01 sans contrôles ; Rechercher porte seule les filtres/tri, avec `draftFilters` et application différée (« Réinitialiser »/« Appliquer »).
+
 ## Aucune migration locale
 
 Aucune entité Room, aucune migration, `PlantaludumDatabase` inchangée. Les vues filtrées sont **réseau uniquement** (Q3/D7) : le cache du feed (accumulation page 0+, TTL 30 j, repli hors ligne — EXP-01) n'est ni lu ni écrit ; le cache de métadonnées taxon reste lisible (lecture seule, motif `TaxonMetadataResolver`).

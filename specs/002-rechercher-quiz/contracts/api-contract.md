@@ -52,7 +52,7 @@ Optimisation serveur du filtrage `name`, détaillée dans `api/specs/EXP-02A-rec
 
 ## Flow-back EXP-02B (041) — filtres et tri (2026-12-02)
 
-- **Rechercher** : origine (Tous / Officiels / Communautaires / Mes quiz) et tri (Pertinence — défaut — / Plus récents / Populaires / Nombre de plantes) ; **pertinence ⇒ aucun `sort` envoyé**.
+- **Rechercher** : origine (Tous / Officiels / Communautaires / Mes quiz) et tri (Pertinence — défaut — / Plus récents / Populaires / Nombre de plantes) ; **pertinence ⇒ aucun `sort` envoyé**. Les choix de la feuille sont en attente jusqu'à « Appliquer » (révision 2026-12-04, PLANT-47).
 - **SDK** : **0.3.0** (`TypeSearchQuizzes.EDITORIAL`, `SortSearchQuizzes.POPULARITY|PLANT_COUNT`, `sort` nullable), consommé via l'`includeBuild` existant de `api/sdk`.
 - **C-A4** : le SDK 0.3.0 tolère les valeurs d'enum inconnues (`UNKNOWN_DEFAULT_OPEN_API`) ; un quiz d'origine/visibilité inconnue s'affiche comme une carte normale (les cartes ignorent `type`/`visibility`).
 - **Réseau uniquement** : la recherche filtrée ne lit ni n'écrit le cache Explorer (FR-014 d'EXP-02A inchangé).
