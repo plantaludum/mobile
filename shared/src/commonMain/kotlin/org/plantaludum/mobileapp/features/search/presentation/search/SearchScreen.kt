@@ -193,7 +193,7 @@ fun SearchScreen(
                         state.term ?: state.normalizedQuery,
                     ),
                     actionLabel = stringResource(Res.string.filters_reset),
-                    onAction = { onAction(SearchAction.OnClearFilters) },
+                    onAction = { onAction(SearchAction.OnResetFilters) },
                 )
 
                 state.isEmpty -> MessageState(
@@ -232,13 +232,12 @@ fun SearchScreen(
 
     if (state.isFilterSheetOpen) {
         QuizFilterSheet(
-            filters = state.draftFilters,
+            filters = state.filters,
             availableSorts = QuizFilters.availableSorts(QuizTab.SEARCH),
             canFilterMine = state.canFilterMine,
             onOriginChange = { onAction(SearchAction.OnOriginChange(it)) },
             onSortChange = { onAction(SearchAction.OnSortChange(it)) },
             onReset = { onAction(SearchAction.OnResetFilters) },
-            onApply = { onAction(SearchAction.OnApplyFilters) },
             onDismiss = { onAction(SearchAction.OnDismissFilters) },
         )
     }

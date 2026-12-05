@@ -32,8 +32,8 @@ private val PAGE_SIZE = QuizRepository.DEFAULT_PAGE_SIZE
  * - threshold: fewer than [SearchState.MIN_TERM_LENGTH] significant characters never query;
  * - obsolescence: every query change cancels the in-flight request and bumps [requestToken],
  *   so a late answer for an old term can never be applied;
- * - filters: a filter or sort change bypasses the debounce and restarts immediately; the typed
- *   term is never reset by a filter change, and "Reset" keeps it (FR-007);
+ * - filters: a sheet choice (or the sheet's Reset) applies in real time, bypasses the debounce
+ *   and restarts immediately; the typed term is never reset by a filter change (FR-007);
  * - server-driven only: no local filtering, no sorting, no access to the Explorer cache —
  *   permissions and ordering come from the API exactly like the feed.
  */
@@ -73,67 +73,45 @@ class SearchViewModel(
             is SearchAction.OnQueryChange -> onQueryChange(action.query)
             SearchAction.OnRetry -> retry()
             SearchAction.OnLoadMore -> loadNextPage()
-            SearchAction.OnOpenFilters -> _state.update {
-                it.copy(isFilterSheetOpen = true, draftFilters = it.filters)
-            }
-            SearchAction.OnDismissFilters -> _state.update {
-                it.copy(isFilterSheetOpen = false, draftFilters = it.filters)
-            }
-            is SearchAction.OnOriginChange -> changeDraftOrigin(action.origin)
-            is SearchAction.OnSortChange -> _state.update {
-                it.copy(draftFilters = it.draftFilters.copy(sort = action.sort))
-            }
-            SearchAction.OnResetFilters -> _state.update {
-                it.copy(draftFilters = QuizFilters.SearchDefault)
-            }
-            SearchAction.OnClearFilters -> clearAppliedFilters()
-            SearchAction.OnApplyFilters -> applyDraftFilters()
+            SearchAction.OnOpenFilters -> _state.update { it.copy(isFilterSheetOpen = true) }
+            SearchAction.OnDismissFilters -> _state.update { it.copy(isFilterSheetOpen = false) }
+            is SearchAction.OnOriginChange -> changeOrigin(action.origin)
+            is SearchAction.OnSortChange -> applyFilters(_state.value.filters.copy(sort = action.sort))
+            SearchAction.OnResetFilters -> applyFilters(QuizFilters.SearchDefault)
         }
     }
 
-    private fun changeDraftOrigin(origin: QuizOrigin) {
+    private fun changeOrigin(origin: QuizOrigin) {
         // "My quizzes" is only meaningful for an identifiable user; the sheet already hides it.
         if (origin == QuizOrigin.MINE && !_state.value.canFilterMine) return
-        _state.update { it.copy(draftFilters = it.draftFilters.copy(origin = origin)) }
+        applyFilters(_state.value.filters.copy(origin = origin))
     }
 
     /**
-     * Commits the sheet's pending choices: closes the sheet, restarts at page 0 and bypasses the
-     * debounce (which only covers typing). With a too-short term the choice is kept for the next
-     * search and no request is sent.
+     * Applies a filter set in real time: cancels the in-flight query, restarts at page 0 and
+     * bypasses the debounce (which only covers typing). The sheet stays open, so a reset or a
+     * second choice can follow immediately. With a too-short term the choice is remembered and
+     * no request is sent.
      */
-    private fun applyDraftFilters() {
-        val current = _state.value
-        val applied = current.draftFilters
-        if (applied == current.filters) {
-            _state.update { it.copy(isFilterSheetOpen = false) }
-            return
-        }
+    private fun applyFilters(filters: QuizFilters) {
+        if (filters == _state.value.filters) return
 
+        // Whatever was in flight belongs to the previous filter set.
         debounceJob?.cancel()
         debounceJob = null
         searchJob?.cancel()
         searchJob = null
 
-        _state.update { it.copy(filters = applied, isFilterSheetOpen = false) }
+        _state.update { it.copy(filters = filters) }
         _scrollToTopEvents.tryEmit(Unit)
 
-        val term = current.normalizedQuery
+        val term = _state.value.normalizedQuery
         if (term.length >= SearchState.MIN_TERM_LENGTH) {
             searchFirstPage(term)
         } else {
             // Nothing to query, but a late answer for the old set must still be ignored.
             requestToken++
         }
-    }
-
-    /**
-     * One-tap escape from a filtered empty state: reset the applied filters and the draft to the
-     * tab defaults, then restart. The regular Reset lives in the sheet and only edits the draft.
-     */
-    private fun clearAppliedFilters() {
-        _state.update { it.copy(draftFilters = QuizFilters.SearchDefault) }
-        applyDraftFilters()
     }
 
     private fun onQueryChange(rawQuery: String) {
@@ -300,12 +278,7 @@ class SearchViewModel(
             // transition triggers a request; a pending draft is normalised too.
             if (subject != previousSubject) {
                 val before = _state.value.filters
-                _state.update {
-                    it.copy(
-                        filters = it.filters.withAllOriginIfMine(),
-                        draftFilters = it.draftFilters.withAllOriginIfMine(),
-                    )
-                }
+                _state.update { it.copy(filters = it.filters.withAllOriginIfMine()) }
                 if (_state.value.filters != before) {
                     _scrollToTopEvents.tryEmit(Unit)
                     val term = _state.value.normalizedQuery

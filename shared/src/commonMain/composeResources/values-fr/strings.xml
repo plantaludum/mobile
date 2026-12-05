@@ -62,7 +62,6 @@
     <string name="filters_sort_relevance">Pertinence</string>
     <string name="filters_sort_popular">Populaires</string>
     <string name="filters_sort_plant_count">Nombre de plantes</string>
-    <string name="filters_apply">Appliquer</string>
     <string name="filters_reset">Réinitialiser</string>
     <string name="filters_show_all">Voir tous les quiz</string>
     <string name="filters_cd_button">Filtres et tri : %1$s, %2$s</string>

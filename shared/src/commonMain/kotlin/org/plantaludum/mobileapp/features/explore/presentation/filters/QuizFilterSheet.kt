@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -30,7 +29,6 @@ import org.plantaludum.mobileapp.features.explore.domain.QuizFilters
 import org.plantaludum.mobileapp.features.explore.domain.QuizOrigin
 import org.plantaludum.mobileapp.features.explore.domain.QuizSort
 import plantaludum.shared.generated.resources.Res
-import plantaludum.shared.generated.resources.filters_apply
 import plantaludum.shared.generated.resources.filters_origin_all
 import plantaludum.shared.generated.resources.filters_origin_community
 import plantaludum.shared.generated.resources.filters_origin_mine
@@ -47,10 +45,10 @@ import plantaludum.shared.generated.resources.filters_title
 /**
  * Bottom sheet holding the origin and sort choices of the Search tab.
  *
- * Each section is a single-choice radio group (announced and navigable as such). The choices are
- * **deferred**: [filters] is the pending draft, [onApply] commits it, [onReset] restores the tab
- * defaults in the draft, and [onDismiss] discards everything. The action row follows the design
- * (`841:4265`): an outline "Reset" and a primary "Apply", equal width, pill-shaped, 48 dp high.
+ * Each section is a single-choice radio group (announced and navigable as such). A choice applies
+ * **in real time**: [onOriginChange]/[onSortChange] restart the search immediately and the sheet
+ * stays open. The footer follows the design (`841:4265`): a single outline "Reset" button, full
+ * width and 48 dp high, always visible — even with no active filter (user feedback 2026-12-05).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,7 +59,6 @@ fun QuizFilterSheet(
     onOriginChange: (QuizOrigin) -> Unit,
     onSortChange: (QuizSort) -> Unit,
     onReset: () -> Unit,
-    onApply: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -99,46 +96,17 @@ fun QuizFilterSheet(
                 }
             }
 
-            FilterActions(
-                onReset = onReset,
-                onApply = onApply,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-            )
-        }
-    }
-}
-
-/**
- * Design `841:4265`: "Réinitialiser" (outline) + "Appliquer" (primary), 10 dp apart, each half of
- * the row and 48 dp high. Material 3 small round buttons map to pill-shaped Compose buttons.
- */
-@Composable
-private fun FilterActions(
-    onReset: () -> Unit,
-    onApply: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        OutlinedButton(
-            onClick = onReset,
-            shape = RoundedCornerShape(percent = 50),
-            modifier = Modifier
-                .weight(1f)
-                .height(48.dp),
-        ) {
-            Text(stringResource(Res.string.filters_reset))
-        }
-        Button(
-            onClick = onApply,
-            shape = RoundedCornerShape(percent = 50),
-            modifier = Modifier
-                .weight(1f)
-                .height(48.dp),
-        ) {
-            Text(stringResource(Res.string.filters_apply))
+            // Design 841:4265, single outline action: always visible, full width, 48 dp, pill.
+            OutlinedButton(
+                onClick = onReset,
+                shape = RoundedCornerShape(percent = 50),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .padding(horizontal = 24.dp),
+            ) {
+                Text(stringResource(Res.string.filters_reset))
+            }
         }
     }
 }

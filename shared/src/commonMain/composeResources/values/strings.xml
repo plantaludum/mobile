@@ -61,7 +61,6 @@
     <string name="filters_sort_relevance">Relevance</string>
     <string name="filters_sort_popular">Popular</string>
     <string name="filters_sort_plant_count">Plant count</string>
-    <string name="filters_apply">Apply</string>
     <string name="filters_reset">Reset</string>
     <string name="filters_show_all">See all quizzes</string>
     <string name="filters_cd_button">Filters and sort: %1$s, %2$s</string>

@@ -13,24 +13,21 @@ sealed interface SearchAction {
     /** Infinite scroll: asks for the next page when the end of the list is reached. */
     data object OnLoadMore : SearchAction
 
-    /** Opens the sheet and starts from the applied choices. */
+    /** Opens the sheet; the choices it shows are the applied ones. */
     data object OnOpenFilters : SearchAction
 
-    /** Closes the sheet and discards its pending choices. */
+    /** Closes the sheet. Choices were already applied in real time, nothing is pending. */
     data object OnDismissFilters : SearchAction
 
-    /** Pending choice inside the sheet (no request until [OnApplyFilters]). */
+    /** Applies the chosen origin immediately and restarts the search. */
     data class OnOriginChange(val origin: QuizOrigin) : SearchAction
 
-    /** Pending choice inside the sheet (no request until [OnApplyFilters]). */
+    /** Applies the chosen sort immediately and restarts the search. */
     data class OnSortChange(val sort: QuizSort) : SearchAction
 
-    /** Resets the sheet's pending choices to the tab defaults; [OnApplyFilters] commits. */
+    /**
+     * Immediate reset of the applied filters to the tab defaults (the sheet stays open); the
+     * same action backs the filtered empty state's one-tap reset.
+     */
     data object OnResetFilters : SearchAction
-
-    /** One-tap reset from the filtered empty state: clears the applied filters and restarts. */
-    data object OnClearFilters : SearchAction
-
-    /** Commits the pending choices, closes the sheet and restarts the search immediately. */
-    data object OnApplyFilters : SearchAction
 }
