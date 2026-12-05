@@ -73,7 +73,7 @@ Décisions de plan **contestables à la relecture** : repository de recherche d�
 
 ## Flow-back EXP-02B (041) — filtres et tri (2026-12-02)
 
-- [x] La recherche accepte un filtre d'origine et un tri explicite ; **pertinence = défaut sans tri** (aucun `sort` envoyé) ; choix validés par « Appliquer » (révision 2026-12-04) — `specs/003-filtrer-trier-quiz/` T185/T186/R2.
+- [x] La recherche accepte un filtre d'origine et un tri explicite ; **pertinence = défaut sans tri** (aucun `sort` envoyé) ; application en temps réel et reset toujours visible dans la feuille (révision 2026-12-05) — `specs/003-filtrer-trier-quiz/` T185/T186/R8.
 - [x] « EXP-03 » → « EXP-02B (041) » dans ce dossier ; « recherche d'espèce (EXP-02B) » → « recherche d'espèce non planifiée ».
 - [x] L'icône de filtre est active (feuille M3, pastille, reset) ; l'état EXP-02A sans choix utilisateur est inchangé.
 - [x] Les deux items de périmètre de cette checklist sont réalignés (`EXP-02B (041)`, recherche d'espèce non planifiée).

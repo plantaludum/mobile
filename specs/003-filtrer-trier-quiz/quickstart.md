@@ -71,21 +71,21 @@ cd plantaludum/mobile
 | # | Scénario | Attendu |
 |---|---|---|
 | V1 | Ouvrir Explorer sans aucun choix | Liste EXP-01 **exacte** (contenu + ordre + hors ligne + cache) ; **aucun bouton filtre, aucune pastille, aucune feuille** ; cartes inchangées (nom, plantes, image — FR-016) |
-| V2 | Rechercher : feuille → « Officiels » + « Appliquer », puis « Communautaires » + « Appliquer » | Officiels ⇒ seuls les 3 quiz officiels ; Communautaires ⇒ aucun officiel ; liste repart de la page 0, retour en haut |
+| V2 | Rechercher : feuille → « Officiels », puis « Communautaires » (application immédiate) | Officiels ⇒ seuls les 3 quiz officiels ; Communautaires ⇒ aucun officiel ; liste repart de la page 0, retour en haut, feuille ouverte |
 | V3 | Rechercher : « Mes quiz » appliqué — connecté (quiz créé au préalable), puis anonyme, puis déconnexion | Connecté ⇒ seuls ses quiz (toute visibilité) ; anonyme ⇒ option masquée ; déconnexion ⇒ origine « Tous » appliquée + relance, aucun contenu de l'ancien compte |
-| V4 | Rechercher : tris « Populaires » puis « Nombre de plantes » (base enrichie), « Appliquer » | Populaires ⇒ ordre des parties seedées (à égalité, plus récents d'abord) ; Nombre de plantes ⇒ compteurs décroissants des cartes |
-| V5 | Rechercher : Officiels + Populaires, « Appliquer » (feuille fermée), défiler ; rouvrir la feuille | **Pastille comptée (2)** sur l'icône filtre, hors feuille et pendant le défilement ; la feuille montre **« Réinitialiser » (outline) + « Appliquer » (primary), 48 px, largeur égale** ; « Réinitialiser » puis « Appliquer » ⇒ défaut, page 0, haut de liste |
+| V4 | Rechercher : tris « Populaires » puis « Nombre de plantes » (base enrichie), application immédiate | Populaires ⇒ ordre des parties seedées (à égalité, plus récents d'abord) ; Nombre de plantes ⇒ compteurs décroissants des cartes |
+| V5 | Rechercher : Officiels + Populaires (application immédiate), fermer la feuille, défiler ; rouvrir la feuille | **Pastille comptée (2)** sur l'icône filtre, hors feuille et pendant le défilement ; la feuille montre **un unique bouton outline « Réinitialiser », pleine largeur, 48 px, toujours visible** ; un tap ⇒ défaut, page 0, haut de liste, **feuille toujours ouverte** |
 | V6 | Rechercher : défiler > 20 résultats sous tri (base 33 quiz, page de 20) | Page suivante dans le même ordre, **aucun doublon**, arrêt propre en fin |
-| V7 | Rechercher : sélectionner un autre filtre puis « Appliquer » pendant un chargement | Seuls les résultats du choix appliqué s'affichent ; aucune réponse périmée ne s'applique |
+| V7 | Rechercher : choisir un autre filtre pendant un chargement | Seuls les résultats du dernier choix s'affichent (application immédiate, requête précédente annulée) ; aucune réponse périmée ne s'applique |
 | V8 | Rechercher : couper le réseau en vue filtrée | « Connexion requise » + « Réessayer » + « Voir tous les quiz » ⇒ **navigation vers l'onglet Explorer**, l'état Rechercher (terme + filtres) est conservé et réappliqué au retour en ligne ; Explorer est lisible hors ligne via le cache EXP-01 |
 | V9 | Rechercher : terme + filtres sans aucun résultat ; (Explorer n'a plus d'état vide filtré) | « Aucun quiz ne correspond à « … » avec ces filtres. » (terme rappelé) + « Réinitialiser » qui remet les filtres appliqués au défaut, conserve le terme et relance |
 | V10 | Rechercher « pres fleur » sans tri (critère EXP-02A rejoué) | « Les fleurs des prés » ressort ; **ordre = pertinence serveur** (EXP-02A inchangé) |
-| V11 | Rechercher un terme, puis tri Populaires / Nombre de plantes / Plus récents + « Appliquer » | **Mêmes résultats** (le terme est respecté), **ordre remplacé** par le tri appliqué |
-| V12 | Rechercher : changer de terme avec filtres appliqués ; manipuler la feuille sans appliquer ; « Appliquer » | Les **filtres appliqués persistent** au changement de terme ; un choix sans « Appliquer » **ne requête pas** ; « Appliquer » ⇒ requête **immédiate** (hors debounce) et terme conservé |
+| V11 | Rechercher un terme, puis tri Populaires / Nombre de plantes / Plus récents (application immédiate) | **Mêmes résultats** (le terme est respecté), **ordre remplacé** par le tri appliqué |
+| V12 | Rechercher : changer de terme avec filtres appliqués ; choisir un filtre ; « Réinitialiser » | Les **filtres persistent** au changement de terme ; un choix ⇒ requête **immédiate** (hors debounce) et terme conservé ; « Réinitialiser » ⇒ défaut immédiat, terme conservé, feuille ouverte |
 | V13 | Filtres actifs sur Rechercher, changer d'onglet, revenir ; puis tuer et relancer l'app | Rechercher **conserve ses filtres** ; Explorer n'en a aucun ; après relance du process ⇒ retour au défaut |
-| V14 | TalkBack : bouton filtre, feuille, hors connexion | Le bouton annonce le tri courant et le nombre d'actifs **au pluriel correct** (« 1 actif », « 2 actifs ») ; la feuille expose deux **groupes radio** annoncés et navigables + « Réinitialiser »/« Appliquer » ; « Mes quiz » masqué hors connexion |
+| V14 | TalkBack : bouton filtre, feuille, hors connexion | Le bouton annonce le tri courant et le nombre d'actifs **au pluriel correct** (« 1 actif », « 2 actifs ») ; la feuille expose deux **groupes radio** annoncés et navigables + le bouton outline « Réinitialiser » **toujours visible** ; « Mes quiz » masqué hors connexion |
 
-> **Révision 2026-12-04 (PLANT-47)** : tous les scénarios de filtre/tri se jouent sur **Rechercher** ; Explorer n'expose plus aucun contrôle. La feuille applique sur « Appliquer » (application différée), « Réinitialiser » n'édite que le brouillon.
+> **Révisions PLANT-47** : tous les scénarios de filtre/tri se jouent sur **Rechercher** ; Explorer n'expose plus aucun contrôle (2026-12-04). Depuis le **round 2 (2026-12-05)**, la feuille applique **en temps réel** et un **unique bouton outline « Réinitialiser »**, toujours visible, remet les filtres au défaut sans fermer la feuille.
 
 ## Points d'attention
 

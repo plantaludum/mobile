@@ -180,11 +180,21 @@ Lecture préalable : `analysis.md` (écarts M1–M6 + §9). Traçabilité des aj
 - **T193/T194** (validation appareil V1–V14) restent à jouer ; scénario prêt dans `quickstart.md`. **T195 volet mobile fait** (specs 001/002).
 - **C-A4 (tolérance d'enum, api `b97f6c6`) revérifiée le 2026-12-02** : l'`includeBuild` résout le SDK régénéré ; aucun `when` mobile sur les enums de modèles ⇒ aucune branche ajoutée, comportement figé par `QuizEnumToleranceTest` (quiz d'origine/visibilité inconnue = carte normale, FR-016 ; item de feed inconnu gardé seulement avec payload quiz). La dette distincte « includeBuild conditionnel + dépôt Maven » reste ouverte (hors périmètre).
 
-### 8. Révision user feedback 2026-12-04 (PLANT-47)
+### 8. Révision user feedback 2026-12-04 (PLANT-47) — point 2 supersédé le 2026-12-05
 
 - [x] **Explorer sans filtres du tout** : bouton, pastille, reset, déclencheur de feuille et états/actions `FeedViewModel` dédiés retirés ; `FilteredQuizRepository`/`DefaultFilteredQuizRepository` supprimés ; feed de nouveau exactement EXP-01 (pagination, cache, hors ligne, ordre Plus récents).
-- [x] **Feuille Rechercher à application différée** : `draftFilters` en attente, « Réinitialiser » (outline) + « Appliquer » (primary) conformes à la maquette `841:4265` (largeur égale, 48 dp, forme arrondie) ; « Appliquer » commit, ferme et relance immédiatement ; fermeture = abandon ; raccourci de reset conservé sur l'état vide filtré.
+- [x] ~~**Feuille Rechercher à application différée**~~ — **supersédé par §9 (2026-12-05)** : l'application différée et le bouton « Appliquer » sont retirés ; seul le point exploré ci-dessus (Explorer sans filtres) reste en vigueur, ainsi que la pastille et le raccourci de reset de l'état vide filtré.
 - [x] **i18n** : `filters_apply` ajoutée dans les 3 dossiers ; `feed_filtered_empty` supprimée ; pluriel `filters_cd_active_count` inchangé.
 - [x] **Tests** : `FeedViewModelFilterTest` + `FilteredQuizRepositoryNoCacheTest` retirés (chemin feed filtré) ; `FeedViewModelTest` revenu à la construction EXP-01 ; `SearchViewModelFilterTest` réécrit (brouillon/Apply, 8 tests). Gate **96/96** ; `:androidApp:assembleDebug` OK ; iOS 96 tests avec l'unique échec pré-existant GBIF.
 - [x] **Docs** : `spec.md` (US3, FR-001..FR-015, SC-003, Q6, section Révision), `tasks.md` section Révision, `quickstart.md` V1–V14, flow-backs `specs/001`/`specs/002`.
+- [ ] Validation appareil des scénarios révisés (V1, V5, V7, V12–V14) — non exécutée : aucun émulateur dans la tranche.
+
+### 9. Révision user feedback 2026-12-05 (PLANT-47, round 2)
+
+- [x] **Application en temps réel** : `SearchState.draftFilters`, `OnApplyFilters` et le plumbing d'application différée supprimés ; un choix d'origine/tri (`OnOriginChange`/`OnSortChange`) applique et relance immédiatement (hors debounce, terme conservé) ; fermer la feuille n'abandonne plus rien.
+- [x] **Bouton unique** : la rangée « Réinitialiser » + « Appliquer » est remplacée par l'unique bouton **outline « Réinitialiser »**, pleine largeur, pilule M3 (48 dp), **toujours visible** en bas de la feuille ; il remet les filtres **appliqués** au défaut immédiatement et laisse la feuille ouverte. Le reset un tap de l'état vide filtré est conservé.
+- [x] **Inchangé** : badge compté + pluriel « 1 actif », icône `ListFilter`, hors ligne/Q3, « Voir tous les quiz ».
+- [x] **i18n** : `filters_apply` supprimée des 3 dossiers (61 chaînes par dossier) ; `filters_reset` conservée.
+- [x] **Tests** : `SearchViewModelFilterTest` revenu à la sémantique directe (8 tests : application immédiate, reset immédiat, reset sans filtre actif, terme conservé, seuil court, MINE). Gate **96/96** ; `:androidApp:assembleDebug` OK ; iOS 96 tests avec l'unique échec pré-existant GBIF.
+- [x] **Docs** : `spec.md` (§Révision 2026-12-04 marquée supersédée sur l'application différée, §Révision 2026-12-05, US3, FR-005..FR-008/014/015, SC-003, Q6), `tasks.md` §Révision round 2, `quickstart.md` V1–V14, flow-back `specs/002`.
 - [ ] Validation appareil des scénarios révisés (V1, V5, V7, V12–V14) — non exécutée : aucun émulateur dans la tranche.

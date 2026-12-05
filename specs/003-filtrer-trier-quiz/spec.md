@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-02 | **Updated**: 2026-12-02 (phase `speckit-tasks` — écarts M1..M10, M13, M14 de la checklist résolus selon **décisions lead 2026-12-02** ; Q7 fusionnée dans Q6, consignée)
 
-**Status**: **Approved**, **révisé le 2026-12-04 (PLANT-47 — feedback utilisateur)** : Explorer sans aucun contrôle de filtre/tri (feed EXP-01 pur) ; filtres et tri sur **Rechercher uniquement** ; feuille à **application différée** avec « Réinitialiser » (outline) + « Appliquer » (primary), d'après la maquette `841:4265`. Décisions initiales du 2026-12-02 (Q1..Q9) conservées pour Rechercher ; voir §Révision 2026-12-04.
+**Status**: **Approved**, **révisé le 2026-12-04 puis le 2026-12-05 (PLANT-47)** : Explorer sans aucun contrôle de filtre/tri (feed EXP-01 pur) ; filtres et tri sur **Rechercher uniquement**, **appliqués en temps réel** ; la feuille se termine par un **unique bouton outline « Réinitialiser »**, toujours visible, pleine largeur (maquette `841:4265`). L'application différée du 2026-12-04 est **supersédée** ; voir §Révision 2026-12-05.
 
 > **Traçabilité des identifiants** : les specs EXP-02A (`specs/002-rechercher-quiz/`, `api/specs/EXP-02A-rechercher-quiz/`) citaient « filtres et tri (EXP-03) » et « recherche d'espèce (EXP-02B) ». Ces libellés étaient des placeholders : **EXP-02B = tâche Notion 041 « Filtrer et trier les quiz »** (décision lead 2026-12-02) ; la recherche d'espèce n'a pas encore d'identifiant. L'alignement des specs EXP-02A est une tâche de flow-back (plan §Flow-back).
 
@@ -24,10 +24,10 @@
 | Tri **Pertinence** | — | oui — **défaut** (EXP-02A inchangé) |
 | Tri **Populaires** | — | oui |
 | Tri **Nombre de plantes** | — | oui |
-| **Réinitialiser** (dans la feuille, outline) + **Appliquer** (primary) | — | oui |
+| **Réinitialiser** (dans la feuille, outline, toujours visible) | — | oui |
 | « Plus anciens », « A–Z », favoris, fourchette de plantes, auteur tiers, difficulté, langue | **exclus** | **exclus** |
 
-> **Révision 2026-12-04 (PLANT-47 — feedback user, normatif)** : Explorer n'expose plus **aucun** contrôle de filtre/tri (ni bouton, ni pastille, ni feuille) — le feed redevient exactement EXP-01. La feuille de filtres/tri vit uniquement sur **Rechercher** ; ses choix sont **en attente** jusqu'à « Appliquer », et « Réinitialiser » (outline) remet ces choix au défaut. Tous les scénarios de filtre/tri ci-dessous se lisent donc sur l'onglet **Rechercher**.
+> **Révisions PLANT-47 (feedback user, normatif)** : Explorer n'expose plus **aucun** contrôle de filtre/tri (ni bouton, ni pastille, ni feuille) — le feed redevient exactement EXP-01. La feuille de filtres/tri vit uniquement sur **Rechercher** ; chaque choix s'applique **en temps réel**, et un unique bouton outline « Réinitialiser », **toujours visible** en bas de la feuille, remet les filtres appliqués au défaut. Tous les scénarios de filtre/tri ci-dessous se lisent sur l'onglet **Rechercher**. *(Application directe : révision 2026-12-05, qui supersède l'application différée du 2026-12-04.)*
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -41,8 +41,8 @@ Un utilisateur (connecté ou anonyme) restreint la liste aux quiz **officiels** 
 
 **Acceptance Scenarios**:
 
-1. **Given** Rechercher sans filtre, **When** l'utilisateur choisit l'origine « Officiels » puis « Appliquer », **Then** seuls des quiz officiels sont listés, la liste repart de la première page et revient en haut.
-2. **Given** « Officiels » appliqué, **When** l'utilisateur choisit « Communautaires » puis « Appliquer », **Then** seuls des quiz communautaires sont listés (aucun quiz officiel, aucun résultat de l'ancien filtre).
+1. **Given** Rechercher sans filtre, **When** l'utilisateur choisit l'origine « Officiels », **Then** seuls des quiz officiels sont listés, la liste repart de la première page et revient en haut (application immédiate).
+2. **Given** « Officiels » appliqué, **When** l'utilisateur choisit « Communautaires », **Then** seuls des quiz communautaires sont listés (aucun quiz officiel, aucun résultat de l'ancien filtre).
 3. **Given** un visiteur anonyme, **When** il ouvre la feuille, **Then** l'option « Mes quiz » n'est pas proposée ; les filtres disponibles ne lui montrent que des quiz visibles de tous (permissions inchangées).
 4. **Given** un utilisateur connecté, **When** il choisit « Mes quiz », **Then** seuls les quiz qu'il a créés sont listés (y compris ses quiz non publics, comme aujourd'hui) ; « Mes quiz » est **exclusif** des autres options d'origine (un seul choix d'origine à la fois).
 5. **Given** un filtre d'origine sans aucun quiz accessible (ex. « Mes quiz » pour un utilisateur qui n'a rien créé), **When** la réponse arrive vide, **Then** l'état vide **filtré** s'affiche (message propre au filtre + action « Réinitialiser »), jamais une page blanche ni le message de l'état vide d'Explorer.
@@ -61,8 +61,8 @@ Un utilisateur change l'ordre de la liste : les quiz les plus joués d'abord, ou
 
 **Acceptance Scenarios**:
 
-1. **Given** Rechercher, **When** l'utilisateur choisit « Populaires » puis « Appliquer », **Then** les quiz ayant le plus de **parties menées à terme** apparaissent en premier ; à égalité, les plus récents d'abord.
-2. **Given** Rechercher, **When** l'utilisateur choisit « Nombre de plantes » puis « Appliquer », **Then** les quiz couvrant le plus d'espèces apparaissent en premier ; à égalité, les plus récents d'abord.
+1. **Given** Rechercher, **When** l'utilisateur choisit « Populaires », **Then** les quiz ayant le plus de **parties menées à terme** apparaissent en premier ; à égalité, les plus récents d'abord (application immédiate).
+2. **Given** Rechercher, **When** l'utilisateur choisit « Nombre de plantes », **Then** les quiz couvrant le plus d'espèces apparaissent en premier ; à égalité, les plus récents d'abord.
 3. **Given** aucun quiz n'a encore de partie enregistrée, **When** l'utilisateur choisit « Populaires », **Then** la liste complète s'affiche, ordonnée par récence (départage) — jamais d'erreur ni de liste vide.
 4. **Given** un tri actif, **When** l'utilisateur fait défiler, **Then** les pages suivantes respectent le même tri, sans doublon visible (défilement infini conservé).
 5. **Given** Explorer à l'ouverture, **When** l'utilisateur n'a rien choisi, **Then** le tri est « Plus récents » et la liste est exactement celle d'EXP-01 (même contenu, même ordre).
@@ -73,20 +73,20 @@ Un utilisateur change l'ordre de la liste : les quiz les plus joués d'abord, ou
 
 ### User Story 3 - Voir ses filtres actifs et tout réinitialiser en un tap (Priority: P1 — critère Notion 3)
 
-Sur **Rechercher**, les choix se font dans une feuille (bottom sheet) ; l'icône filtre porte une **pastille comptée** hors de la feuille, et la feuille se termine par « Réinitialiser » (outline) + « Appliquer » (primary). Un choix n'est actif qu'après « Appliquer ».
+Sur **Rechercher**, les choix se font dans une feuille (bottom sheet) ; l'icône filtre porte une **pastille comptée** hors de la feuille. Chaque choix s'applique **en temps réel** ; un unique bouton outline **« Réinitialiser »**, **toujours visible** en bas de la feuille (même sans filtre actif), remet les filtres appliqués au défaut — la feuille reste ouverte.
 
 **Why this priority**: critère Notion 3 — un filtre invisible fait croire à un catalogue tronqué.
 
-**Independent Test**: choisir « Officiels » + « Populaires », toucher « Appliquer » ; vérifier la **pastille comptée** sur l'icône filtre (nombre de choix appliqués) ; rouvrir la feuille, toucher « Réinitialiser » puis « Appliquer » → liste par défaut, en haut de page. *(Révision 2026-12-04 : « Réinitialiser » a quitté la barre supérieure et vit dans la feuille, à côté de « Appliquer » — maquette `841:4265`.)*
+**Independent Test**: choisir « Officiels » + « Populaires » (application immédiate) ; vérifier la **pastille comptée** sur l'icône filtre (nombre de choix appliqués) ; rouvrir la feuille, toucher « Réinitialiser » → liste par défaut, en haut de page, feuille toujours ouverte. *(Révision 2026-12-05 : un seul bouton outline, toujours visible ; l'application est immédiate.)*
 
 **Acceptance Scenarios**:
 
-1. **Given** au moins un choix non défaut appliqué et la feuille fermée, **When** la liste est affichée ou défile, **Then** l'icône filtre porte une **pastille avec le nombre de choix appliqués** ; « Réinitialiser » n'est plus affiché hors de la feuille.
-2. **Given** au moins un choix non défaut appliqué, **When** l'utilisateur rouvre la feuille, touche « Réinitialiser » puis « Appliquer », **Then** l'origine revient à « Tous », le tri au défaut de l'onglet (Pertinence), la liste repart de la première page et revient en haut.
-3. **Given** aucun choix non défaut, **When** l'écran est affiché, **Then** aucune pastille n'est montrée.
+1. **Given** au moins un choix non défaut appliqué et la feuille fermée, **When** la liste est affichée ou défile, **Then** l'icône filtre porte une **pastille avec le nombre de choix appliqués** ; aucune action « Réinitialiser » n'est affichée hors de la feuille.
+2. **Given** au moins un choix non défaut appliqué, **When** l'utilisateur rouvre la feuille et touche « Réinitialiser », **Then** l'origine revient à « Tous », le tri au défaut de l'onglet (Pertinence), la liste repart de la première page et revient en haut **immédiatement**, et la feuille reste ouverte.
+3. **Given** aucun choix non défaut, **When** l'écran est affiché, **Then** aucune pastille n'est montrée ; le bouton « Réinitialiser » reste néanmoins **visible** en bas de la feuille.
 4. **Given** un état vide filtré, **When** l'utilisateur touche l'action de l'état vide, **Then** les filtres appliqués reviennent au défaut immédiatement (raccourci d'un tap, sans passer par la feuille).
-5. **Given** Rechercher avec un terme, des filtres appliqués, **When** l'utilisateur rouvre la feuille, touche « Réinitialiser » puis « Appliquer », **Then** les filtres et le tri reviennent au défaut **mais le terme saisi est conservé** et la recherche est relancée immédiatement.
-6. **Given** la feuille ouverte, **When** l'utilisateur change un choix, **Then** il reste **en attente** (aucune requête) ; « Appliquer » (primary) le valide et ferme la feuille, « Réinitialiser » (outline) remet les choix en attente au défaut, la fermeture sans appliquer les abandonne.
+5. **Given** Rechercher avec un terme et des filtres appliqués, **When** l'utilisateur touche « Réinitialiser » dans la feuille, **Then** les filtres et le tri reviennent au défaut **mais le terme saisi est conservé** et la recherche est relancée immédiatement.
+6. **Given** la feuille ouverte, **When** l'utilisateur change un choix, **Then** il s'applique **immédiatement** (relance, terme conservé, hors debounce) sans fermer la feuille ; un second choix peut suivre.
 
 ---
 
@@ -128,17 +128,17 @@ Sur **Rechercher**, les choix se font dans une feuille (bottom sheet) ; l'icône
 - **FR-002**: Rechercher DOIT offrir un tri **Nombre de plantes** (décroissant ; à égalité, plus récents d'abord).
 - **FR-003**: Rechercher DOIT offrir un tri **Populaires** : nombre de **parties menées à terme** décroissant ; à égalité, plus récents d'abord. La définition est portée par le serveur (l'application n'en dépend pas).
 - **FR-004**: Les tris proposés sur **Rechercher** sont : « Pertinence » (défaut), « Plus récents », « Populaires », « Nombre de plantes ». Un seul tri actif ; chaque option porte sa direction (aucun contrôle croissant/décroissant). « Plus anciens » et « A–Z » ne sont pas proposés en v1. Explorer garde son ordre par défaut EXP-01.
-- **FR-005**: Les contrôles de filtre et de tri DOIVENT vivre dans une **bottom sheet** ouverte par l'icône filtre de **Rechercher**. La feuille se termine par une rangée d'actions **« Réinitialiser » (outline) + « Appliquer » (primary)**, de largeur égale ; les choix sont **en attente** et ne s'appliquent qu'avec « Appliquer ». Chaque section (origine, tri) DOIT se comporter en **groupe à choix unique** annoncé et navigable comme tel par un lecteur d'écran (rôle « bouton radio », groupe sélectionnable, un seul élément coché). *(Révision 2026-12-04 — maquette `841:4265`.)*
-- **FR-006**: Quand au moins un choix non défaut est appliqué, l'icône filtre de Rechercher DOIT porter, **hors de la feuille**, une pastille avec le nombre de choix actifs, y compris pendant le défilement. « Réinitialiser » vit **dans la feuille**, à côté de « Appliquer » ; aucune action de réinitialisation n'est affichée hors de la feuille. *(Révision 2026-12-04.)*
-- **FR-007**: Dans la feuille, « Réinitialiser » DOIT ramener les **choix en attente** à l'origine « Tous » et au tri par défaut (Pertinence) ; « Appliquer » DOIT les valider, recharger depuis la première page et revenir en haut. Le terme saisi est toujours conservé et la recherche relancée immédiatement. Un tap depuis l'état vide filtré remet les filtres **appliqués** au défaut sans passer par la feuille.
-- **FR-008**: « Appliquer » DOIT annuler la requête en cours, recharger depuis la première page, revenir en haut et ne jamais mélanger des résultats de deux états ; il court-circuite le debounce. Les choix manipulés dans la feuille ne déclenchent **aucune** requête avant « Appliquer ».
+- **FR-005**: Les contrôles de filtre et de tri DOIVENT vivre dans une **bottom sheet** ouverte par l'icône filtre de **Rechercher**. Chaque choix s'applique **immédiatement** (application en temps réel, sans bouton de validation). La feuille se termine par un **unique bouton outline « Réinitialiser »**, pleine largeur, **toujours visible** (même sans filtre actif). Chaque section (origine, tri) DOIT se comporter en **groupe à choix unique** annoncé et navigable comme tel par un lecteur d'écran (rôle « bouton radio », groupe sélectionnable, un seul élément coché). *(Révisions PLANT-47 — maquette `841:4265`.)*
+- **FR-006**: Quand au moins un choix non défaut est appliqué, l'icône filtre de Rechercher DOIT porter, **hors de la feuille**, une pastille avec le nombre de choix actifs, y compris pendant le défilement. « Réinitialiser » vit **dans la feuille**, **toujours visible** (y compris sans filtre actif) ; aucune action de réinitialisation n'est affichée hors de la feuille. *(Révisions PLANT-47.)*
+- **FR-007**: Dans la feuille, « Réinitialiser » DOIT ramener les filtres **appliqués** à l'origine « Tous » et au tri par défaut (Pertinence), recharger depuis la première page et revenir en haut **immédiatement**, sans fermer la feuille. Le terme saisi est toujours conservé et la recherche relancée immédiatement. Un tap depuis l'état vide filtré produit le même reset sans passer par la feuille.
+- **FR-008**: Chaque changement de filtre/tri DOIT annuler la requête en cours, recharger depuis la première page, revenir en haut et ne jamais mélanger des résultats de deux états ; il court-circuite le debounce (qui ne couvre que la frappe).
 - **FR-009**: Les vues filtrées ou triées de **Rechercher** DOIVENT être servies par le réseau uniquement : le cache local de la liste par défaut n'est ni lu ni écrit. Explorer n'a plus de vue filtrée.
 - **FR-010**: Hors ligne en vue filtrée de Rechercher, l'écran DOIT afficher l'erreur réseau avec « Réessayer » et **« Voir tous les quiz »** ; l'action **ouvre l'onglet Explorer** (feed lisible hors ligne) **sans réinitialiser l'état de Rechercher** — terme et filtres conservés et réappliqués au retour en ligne. Explorer n'a pas d'état filtré.
 - **FR-011**: Un état vide **filtré** de **Rechercher** (terme + filtres appliqués) DOIT avoir son propre message, FR « Aucun quiz ne correspond à « %1$s » avec ces filtres. » / EN « No quiz matches “%1$s” with these filters. » (le terme est rappelé), et une action « Réinitialiser » qui remet les filtres appliqués au défaut, conserve le terme et relance la recherche. L'état vide par défaut d'Explorer et l'état « aucun résultat » de Rechercher restent inchangés quand aucun filtre n'est actif. Le composant visuel d'état vide existant est réutilisé. *(Révision 2026-12-04 : l'état vide filtré d'Explorer est supprimé avec ses filtres.)*
 - **FR-012**: Les permissions DOIVENT rester celles d'EXP-01/EXP-02A ; un filtre restreint, il n'élargit jamais.
 - **FR-013**: Sans aucun choix de l'utilisateur, Rechercher NE DOIT montrer **aucune différence de contenu ni d'ordre** avec EXP-02A (seul le nouveau contrôle de filtre apparaît) ; Explorer reste toujours la vue par défaut EXP-01, sans aucun contrôle.
-- **FR-014**: L'état des filtres/tri de **Rechercher** DOIT survivre au changement d'onglet et être perdu à la mort du process (aucune persistance disque). Les choix en attente de la feuille sont perdus à sa fermeture.
-- **FR-015**: Libellés et descriptions d'accessibilité DOIVENT exister dans les deux langues (FR, EN) et dans les trois dossiers de ressources (`values`, `values-en`, `values-fr`), avec les clés normalisées : `filters_title`, `filters_section_origin`, `filters_section_sort`, `filters_origin_all`, `filters_origin_official`, `filters_origin_community`, `filters_origin_mine`, `filters_sort_newest`, `filters_sort_relevance`, `filters_sort_popular`, `filters_sort_plant_count`, `filters_reset` (Réinitialiser / Reset, bouton outline de la feuille), `filters_apply` (Appliquer / Apply, bouton primary de la feuille), `filters_show_all` (Voir tous les quiz / See all quizzes), `search_filtered_empty` (Aucun quiz ne correspond à « %1$s » avec ces filtres. / No quiz matches “%1$s” with these filters.), `filters_cd_button` (Filtres et tri : %1$s, <compte> / Filters and sort: %1$s, <count>). `feed_filtered_empty` est **supprimée** avec les filtres d'Explorer. La description de l'icône filtre (`filters_cd_button`) annonce le tri courant et le nombre de filtres actifs, **au pluriel correct en français** (« 1 actif », « 2 actifs » — via ressource plurielle, jamais « 1 actifs ») ; les sections de la feuille sont des groupes radio annoncés et navigables (FR-005).
+- **FR-014**: L'état des filtres/tri de **Rechercher** DOIT survivre au changement d'onglet et être perdu à la mort du process (aucune persistance disque).
+- **FR-015**: Libellés et descriptions d'accessibilité DOIVENT exister dans les deux langues (FR, EN) et dans les trois dossiers de ressources (`values`, `values-en`, `values-fr`), avec les clés normalisées : `filters_title`, `filters_section_origin`, `filters_section_sort`, `filters_origin_all`, `filters_origin_official`, `filters_origin_community`, `filters_origin_mine`, `filters_sort_newest`, `filters_sort_relevance`, `filters_sort_popular`, `filters_sort_plant_count`, `filters_reset` (Réinitialiser / Reset, unique bouton outline de la feuille, toujours visible), `filters_show_all` (Voir tous les quiz / See all quizzes), `search_filtered_empty` (Aucun quiz ne correspond à « %1$s » avec ces filtres. / No quiz matches “%1$s” with these filters.), `filters_cd_button` (Filtres et tri : %1$s, <compte> / Filters and sort: %1$s, <count>). `feed_filtered_empty` est **supprimée** avec les filtres d'Explorer. La description de l'icône filtre (`filters_cd_button`) annonce le tri courant et le nombre de filtres actifs, **au pluriel correct en français** (« 1 actif », « 2 actifs » — via ressource plurielle, jamais « 1 actifs ») ; les sections de la feuille sont des groupes radio annoncés et navigables (FR-005).
 - **FR-016**: Les cartes de quiz NE changent PAS en v1 (pas de pastille d'origine, pas de compteur de popularité, pas de nom d'auteur). Preuve exigée : scénario US4 #8 + aucun fichier de carte modifié dans la tranche + V1 sur appareil. *(Décision lead 2026-12-02 — M5.)*
 - **FR-017**: Aucun autre filtre/tri (favoris, joués/jamais joués, fourchette de plantes, auteur tiers, difficulté, langue, plus anciens, A–Z) n'est implémenté en v1 (propositions consignées dans `research.md` §7).
 
@@ -153,7 +153,7 @@ Sur **Rechercher**, les choix se font dans une feuille (bottom sheet) ; l'icône
 
 - **SC-001**: 100 % des scénarios « origine » ne montrent que des quiz de l'origine demandée, sur les deux onglets.
 - **SC-002**: 100 % des scénarios « tri » respectent l'ordre demandé sur une base dev enrichie à données figées (ordre total déterministe : critère, puis récence, puis clé stable) ; aucun doublon affiché.
-- **SC-003**: 100 % des réinitialisations reviennent au défaut — via « Réinitialiser » + « Appliquer » dans la feuille, ou en un tap depuis l'état vide filtré (révision 2026-12-04).
+- **SC-003**: 100 % des réinitialisations reviennent au défaut — via l'unique bouton « Réinitialiser » de la feuille (toujours visible), ou en un tap depuis l'état vide filtré (révision 2026-12-05).
 - **SC-004**: 0 régression : sans choix utilisateur, Explorer (contenu, ordre, cache, hors ligne, pagination) et Rechercher (FTS, pertinence, debounce, états) passent leurs tests existants sans modification d'assertion.
 - **SC-005**: 0 mélange de résultats d'états différents dans les tests de concurrence (changement pendant chargement), sur les deux ViewModels.
 - **SC-006**: toutes les nouvelles chaînes existent dans `values`, `values-en`, `values-fr`.
@@ -175,7 +175,7 @@ Sur **Rechercher**, les choix se font dans une feuille (bottom sheet) ; l'icône
 - Q3 → **A** : vue filtrée hors ligne = « connexion requise » + « Voir tous les quiz » ; vues filtrées jamais mises en cache.
 - Q4 → **note utilisateur** : « Rajoute une valeur dans l'enum QuizType pour tagger les quiz officiels de plantaludum, proposés à tout le monde. » — valeur `EDITORIAL`, visibilité GLOBAL, backfill des 3 quiz éditoriaux existants ; le filtre d'origine réutilise le paramètre `type` existant.
 - Q5 → **B** : icône filtre → bottom sheet M3, pas de barre fixe ; le critère Notion 3 est tenu par l'indicateur hors feuille + « Réinitialiser » en un tap.
-- Q6 → **C**, **amendé le 2026-12-04 (PLANT-47)** : origine **et** tri sur **Rechercher uniquement** ; Explorer n'expose plus de contrôles. Un tri choisi remplace la pertinence ; sans tri choisi, pertinence conservée.
+- Q6 → **C**, **amendé les 2026-12-04 et 2026-12-05 (PLANT-47)** : origine **et** tri sur **Rechercher uniquement**, appliqués en temps réel ; Explorer n'expose plus de contrôles ; reset dans la feuille, toujours visible. Un tri choisi remplace la pertinence ; sans tri choisi, pertinence conservée.
 - Q8 → **A** : défaut Explorer = Plus récents.
 - Q9 → **A** : « Populaires » livré malgré zéro partie.
 - Q7 → **fusionnée dans Q6** : la question « origine et/ou tri sur l'onglet Rechercher ? » a été tranchée avec Q6 (origine **et** tri sur les deux onglets ; tri choisi remplace la pertinence) ; aucune décision distincte à consigner. *(Trace ajoutée décision lead 2026-12-02 — M9/A10 ; consignée aussi dans `research.md` §0.)*
@@ -195,12 +195,23 @@ Sur **Rechercher**, les choix se font dans une feuille (bottom sheet) ; l'icône
 
 ## Révision 2026-12-04 (PLANT-47 — feedback utilisateur, normatif)
 
+> **SUPERSÉDÉE sur son point 2 par la révision 2026-12-05** : l'application différée (« Appliquer ») est retirée au profit de l'application en temps réel et d'un reset unique toujours visible. Le point 1 (Explorer sans filtres) reste en vigueur.
+
 Deux décisions confirmées par l'utilisateur, appliquées sur la branche `feat/exp-02b-filtrer-trier-quiz` :
 
 1. **Explorer sans filtres du tout.** La page Explorer perd **toute** l'UI de filtres/tris : bouton Filtres, pastille, reset, déclencheur de feuille. Le feed redevient exactement EXP-01 (ordre par défaut Plus récents, pagination, cache, repli hors ligne). La bottom sheet de filtres/tri n'existe plus **que sur l'onglet Rechercher**.
-2. **Application différée dans la feuille.** La rangée d'actions suit la maquette Figma Plantaludum-v3 `841:4265` : « **Réinitialiser** » (Button - outline) + « **Appliquer** » (Primary action), deux boutons de largeur égale, 48 px de haut, forme arrondie (M3 small round). Les choix de la feuille sont **en attente** jusqu'à « Appliquer » ; « Réinitialiser » remet les choix en attente au défaut ; fermer la feuille les abandonne. « Appliquer » ferme la feuille et relance la recherche immédiatement (hors debounce, terme conservé).
-3. **Conséquences.** La pastille comptée reste sur l'icône filtre de Rechercher (hors feuille). L'état vide filtré conserve son raccourci « Réinitialiser » à un tap. `feed_filtered_empty` est supprimée de l'i18n ; `filters_apply` est ajoutée. Les règles de filtre/tri de cette spec ne s'appliquent plus qu'à Rechercher.
+2. ~~**Application différée dans la feuille**~~ (supersédée le 2026-12-05) : la rangée à deux boutons « Réinitialiser » + « Appliquer » est remplacée par un unique bouton outline « Réinitialiser », toujours visible, et l'application redevient immédiate.
+3. **Conséquences.** La pastille comptée reste sur l'icône filtre de Rechercher (hors feuille). L'état vide filtré conserve son raccourci « Réinitialiser » à un tap. `feed_filtered_empty` est supprimée de l'i18n. Les règles de filtre/tri de cette spec ne s'appliquent plus qu'à Rechercher.
 4. **Portée.** Aucun changement du contrat API/SDK : Rechercher continue d'appeler `GET /api/v1/quizzes/search` avec `type`/`sort`/`direction` existants ; Explorer reste sur `GET /api/v1/feed`.
+
+## Révision 2026-12-05 (PLANT-47 — round 2, normatif)
+
+Nouveau retour utilisateur, qui **supersède l'application différée** introduite le 2026-12-04 :
+
+1. **Application en temps réel rétablie.** Sélectionner une origine ou un tri dans la feuille s'applique **immédiatement** (relance de la recherche, terme conservé, hors debounce) — sémantique d'avant le 2026-12-04. `SearchState.draftFilters` et tout le plumbing d'application différée sont supprimés ; fermer la feuille n'a plus rien à abandonner.
+2. **Un seul bouton « Réinitialiser ».** La rangée « Réinitialiser » + « Appliquer » est remplacée par l'unique bouton **outline** du design `841:4265` : pilule M3 round, 48 dp, **pleine largeur en bas de la feuille**, **toujours visible** — même sans filtre actif. Un tap réinitialise les filtres **appliqués** immédiatement et laisse la feuille ouverte.
+3. **Inchangé.** Badge de compte actif sur l'icône `ListFilter` (pluriel « 1 actif »), état vide filtré avec son « Réinitialiser » à un tap, comportements hors ligne/Q3 et « Voir tous les quiz ».
+4. **Portée.** Aucun changement de contrat API/SDK. `filters_apply` est retirée de l'i18n ; `filters_reset` reste.
 
 ## Out of Scope
 

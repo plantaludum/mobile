@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-02 | Phase `speckit-plan`, §Ordre corrigé en phase `speckit-tasks` (décision lead A5/X1 — 2026-12-02) | **Statut : Approved** | Réf. : `api/sdk/specs/api-docs.json` (audit `main@eda69bd`) ; contrat normatif côté API : `api/specs/EXP-02B-filtrer-trier-quiz/spec.md`.
 
-> **Révision 2026-12-04 (PLANT-47)** : les requêtes filtrées décrites ici ne concernent plus que l'onglet **Rechercher** (Explorer n'a plus de vue filtrée). Les paramètres `type`/`sort`/`direction` restent inchangés ; les choix sont validés par « Appliquer » dans la feuille.
+> **Révisions PLANT-47** : les requêtes filtrées décrites ici ne concernent plus que l'onglet **Rechercher** (Explorer n'a plus de vue filtrée). Les paramètres `type`/`sort`/`direction` restent inchangés ; **round 2 (2026-12-05)** : chaque choix s'applique en temps réel, la feuille n'a qu'un bouton outline « Réinitialiser » toujours visible.
 
 ## Verdict : extension du contrat, **montée SDK coordonnée 0.3.0**
 

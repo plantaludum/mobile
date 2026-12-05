@@ -270,7 +270,7 @@ Nouvelles clés `search_*` (placeholder, invitation, saisie insuffisante, aucun 
 ## Flow-back EXP-02B (041) — filtres et tri (2026-12-02)
 
 - **Contrat** : `GET /api/v1/quizzes/search` reçoit `type` (dont `EDITORIAL`), `sort` (`POPULARITY`/`PLANT_COUNT`, **sans défaut**) et `author` (inchangé) ; le mobile consomme le **SDK 0.3.0** via l'`includeBuild` existant de `api/sdk`.
-- **Écran Rechercher** : `SearchState.filters` (défaut `SearchDefault` = Tous + Pertinence) + `draftFilters` pour la feuille, pastille comptée, « Réinitialiser »/« Appliquer » dans la feuille (révision 2026-12-04, PLANT-47), requête **immédiate à « Appliquer »** (le debounce ne couvre que la frappe) et terme conservé.
+- **Écran Rechercher** : `SearchState.filters` (défaut `SearchDefault` = Tous + Pertinence), application **en temps réel** de chaque choix (le debounce ne couvre que la frappe), terme conservé, pastille comptée et unique bouton outline « Réinitialiser » toujours visible dans la feuille (révision 2026-12-05, PLANT-47 round 2).
 - **Data source** : `SearchQuizRemoteDataSource` est remplacé par `QuizSearchRemoteDataSource` (`features/explore`), partagé avec les vues filtrées d'Explorer (C-M2 adopté) ; `DefaultSearchQuizRepository` reste réseau-only et transmet `filters`/`authorId` (résolu par le ViewModel, `UserProfile.subject`).
 - **Non-régression** : sans choix utilisateur, la requête est identique à EXP-02A hors `sort` (plus envoyé) ; les tests EXP-02A restent verts **sans modification d'assertion** (constructions et signatures de fakes adaptées).
 - **Références** : `specs/003-filtrer-trier-quiz/` (T180–T196).

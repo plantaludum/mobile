@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-02 | Phase `speckit-plan`, amendée en phase `speckit-tasks` (décision lead M14 — `authorId` résolu par le ViewModel) | **Statut : Approved** (décisions Q1..Q9 et défauts D1..D17 de `research.md` §0). Noms de types = décision de plan (contestables, cf. `plan.md` §Choix contestables).
 
-> **Révision 2026-12-04 (PLANT-47)** : les champs `filters`/`isFilterSheetOpen`/`canFilterMine`/`isFiltered` de `FeedState`, le `FilteredQuizRepository` et la feuille Explorer décrits ci-dessous **sont retirés**. Explorer est le feed EXP-01 sans contrôles ; Rechercher porte seule les filtres/tri, avec `draftFilters` et application différée (« Réinitialiser »/« Appliquer »).
+> **Révisions PLANT-47** : les champs `filters`/`isFilterSheetOpen`/`canFilterMine`/`isFiltered` de `FeedState`, le `FilteredQuizRepository` et la feuille Explorer décrits ci-dessous **sont retirés**. Explorer est le feed EXP-01 sans contrôles ; Rechercher porte seule les filtres/tri. **Round 2 (2026-12-05)** : `SearchState.draftFilters` est retiré, chaque choix s'applique **en temps réel**, et la feuille se termine par un unique bouton outline « Réinitialiser », toujours visible.
 
 ## Aucune migration locale
 

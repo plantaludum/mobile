@@ -140,3 +140,14 @@ Décisions confirmées par l'utilisateur : Explorer sans aucune UI de filtres/tr
 - [x] **R5 — Gates** : `:shared:testAndroidHostTest` **96/96** ; `:androidApp:assembleDebug` **SUCCESS** ; `:shared:iosSimulatorArm64Test` 96 tests avec l'unique échec pré-existant `SharedCommonTest.gbifOccurrenceTest` (certificat GBIF production, hors périmètre).
 - [x] **R6 — Docs** : `spec.md` (révision datée, US3, FR-001..FR-015, SC-003, Q6), `quickstart.md` V1–V14, `checklists/requirements.md` §8, flow-backs `specs/001` et `specs/002` (Rechercher seul).
 - [ ] **R7 — Validation appareil** des scénarios révisés (V1, V5, V7, V12–V14) : non exécutée, aucun émulateur/appareil attaché.
+
+## Révision round 2 — user feedback 2026-12-05 (PLANT-47)
+
+Décisions confirmées : suppression de « Appliquer » et retour à l'application **en temps réel** ; « Réinitialiser » outline **seul**, pleine largeur et **toujours visible** en bas de la feuille ; reset des filtres appliqués immédiat, feuille ouverte.
+
+- [x] **R8 — Rechercher** : `SearchState.draftFilters` retiré ; `OnApplyFilters`/`OnClearFilters` retirés ; `OnOriginChange`/`OnSortChange`/`OnResetFilters` appliquent immédiatement via `applyFilters` (annulation de la requête en cours, page 0, haut de liste, hors debounce, terme conservé) ; l'état vide filtré utilise `OnResetFilters`.
+- [x] **R9 — Feuille** : rangée à deux boutons remplacée par un unique `OutlinedButton` « Réinitialiser », pilule M3, 48 dp, pleine largeur, toujours visible ; plus de condition sur l'état actif.
+- [x] **R10 — i18n** : `filters_apply` supprimée des 3 dossiers ; 61 chaînes par dossier ; pluriel `filters_cd_active_count` inchangé.
+- [x] **R11 — Tests** : `SearchViewModelFilterTest` réécrit pour l'application directe (8 tests) ; gate **96/96** ; `:androidApp:assembleDebug` OK ; iOS 96 tests avec l'unique échec pré-existant GBIF.
+- [x] **R12 — Docs** : `spec.md` (révision 2026-12-04 marquée supersédée sur l'application différée + §Révision 2026-12-05), `quickstart.md` V1–V14, `checklists/requirements.md` §8/§9, flow-back `specs/002` (plus de mention Apply), bannières `plan.md`/`data-model.md`/`contracts`.
+- [ ] **R13 — Validation appareil** (V5, V7, V12–V14) : non exécutée, aucun émulateur attaché.
