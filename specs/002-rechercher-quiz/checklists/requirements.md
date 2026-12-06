@@ -78,3 +78,4 @@ Décisions de plan **contestables à la relecture** : repository de recherche d�
 - [x] L'icône de filtre est active (feuille M3, pastille, reset) ; l'état EXP-02A sans choix utilisateur est inchangé.
 - [x] Les deux items de périmètre de cette checklist sont réalignés (`EXP-02B (041)`, recherche d'espèce non planifiée).
 - [x] Références : `specs/003-filtrer-trier-quiz/` ; volet api/EXP-02A (tri explicite honoré par la branche FTS) laissé au dépôt `api/` (hors périmètre de cette tranche).
+- [x] Barre de recherche alignée sur la Search bar M3 `522:9181` (round 3, 2026-12-06) : 56 dp, rayon 28, `surface-container-high`, loupe, sans trailing ; flux et placeholder inchangés.

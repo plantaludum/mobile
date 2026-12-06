@@ -145,7 +145,7 @@ quiz/src/test/kotlin/org/plantaludum/base/quiz/adapter/out/persistence/QuizPersi
 
 ### UI (`SearchScreen`)
 
-- **Barre de recherche** en haut : composant Material3 `SearchBar` si disponible dans `1.11.0-alpha07`, sinon repli **équivalent visuel** `OutlinedTextField` + icône recherche en tête + bouton « effacer » en queue (décision d'implémentation consignée, spec inchangée). Placeholder localisé « Rechercher un quiz… » (Q1=B : le placeholder existant « un quiz, une plante… » est trompeur et retiré).
+- **Barre de recherche** en haut : composant Material3 `SearchBar` si disponible dans `1.11.0-alpha07`, sinon repli **équivalent visuel** `OutlinedTextField` + icône recherche en tête + bouton « effacer » en queue (décision d'implémentation consignée, spec inchangée). Placeholder localisé « Rechercher un quiz… » (Q1=B : le placeholder existant « un quiz, une plante… » est trompeur et retiré). **Flow-back 2026-12-06** : le champ est finalement un composable custom fidèle à la Search bar M3 `522:9181` (56 dp, rayon 28, `surface-container-high`, loupe, **sans trailing**) — voir `specs/003-filtrer-trier-quiz/spec.md` §Révision 2026-12-06.
 - **Segments** : rangée `ToggleButton` connectés (même style que `FeedFilters`) — **Quiz** actif/activable, **Espèces** et **Personnes** visibles mais inertes (recherche d'espèce non planifiée / hors MVP). À droite, l'**icône de filtre de la maquette** — inerte en EXP-02A, **active depuis EXP-02B (041)** (feuille de filtres/tri).
 - **Résultats** : `LazyColumn` + `QuizCard` d'EXP-01 **réutilisé tel quel** (aucune action : pas de tap vers EXP-04, pas de favori EXP-05, pas de partage) ; déclenchement `OnLoadMore` à 3 items du bas (même seuil que le feed) ; pied de chargement/erreur.
 - **États** : invitation initiale (aucune requête), saisie insuffisante, chargement (première page), aucun résultat (distinct de l'initial), erreur + « Réessayer » (première page). Aucun de ces états ne rend une page blanche (SC-006).
@@ -183,7 +183,7 @@ Nouvelles clés `search_*` (placeholder, invitation, saisie insuffisante, aucun 
 | Débounce cassé en test (attentes réelles) | Temps virtuel `kotlinx-coroutines-test` ; `SearchViewModelTest` sans sleep |
 | Résultats obsolètes affichés (course terme/requête) | Annulation de job + garde sur le terme courant ; test dédié |
 | Cache Explorer corrompu par la recherche | Chemin dédié sans `replaceFeed`/`getCachedQuizzes` ; test d'isolation + régression feed |
-| Composant `SearchBar` absent de l'alpha Material3 | Repli `OutlinedTextField` + icônes, équivalent fonctionnel, consigné ; spec inchangée |
+| Composant `SearchBar` absent de l'alpha Material3 | Repli `OutlinedTextField` + icônes, équivalent fonctionnel, consigné ; spec inchangée. **2026-12-06** : remplacé par un composable custom fidèle à la Search bar M3 `522:9181` |
 | Placeholder « une plante » trompeur | Remplacé par un placeholder quiz-only ; une extension future la révisera |
 
 ## Gates

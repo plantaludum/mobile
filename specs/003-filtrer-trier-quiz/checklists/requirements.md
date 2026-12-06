@@ -198,3 +198,13 @@ Lecture préalable : `analysis.md` (écarts M1–M6 + §9). Traçabilité des aj
 - [x] **Tests** : `SearchViewModelFilterTest` revenu à la sémantique directe (8 tests : application immédiate, reset immédiat, reset sans filtre actif, terme conservé, seuil court, MINE). Gate **96/96** ; `:androidApp:assembleDebug` OK ; iOS 96 tests avec l'unique échec pré-existant GBIF.
 - [x] **Docs** : `spec.md` (§Révision 2026-12-04 marquée supersédée sur l'application différée, §Révision 2026-12-05, US3, FR-005..FR-008/014/015, SC-003, Q6), `tasks.md` §Révision round 2, `quickstart.md` V1–V14, flow-back `specs/002`.
 - [ ] Validation appareil des scénarios révisés (V1, V5, V7, V12–V14) — non exécutée : aucun émulateur dans la tranche.
+
+### 10. Révision user feedback 2026-12-06 (PLANT-47, round 3)
+
+- [x] **Feuille en pleine hauteur** : `rememberModalBottomSheetState(skipPartiallyExpanded = true)` ; contenu (origines, tris, bouton reset) visible d'un coup à hauteur d'écran normale ; scroll de sécurité conservé pour les écrans très courts.
+- [x] **Barre de recherche M3** (`522:9181`) : composable custom — `Surface` 56 dp, rayon 28 dp, `surface-container-high`, loupe en tête, `bodyLarge`, aucun élément trailing ; placeholder localisé conservé (« Coquelicot » = contenu d'exemple de la maquette). Le `SearchBar` M3 (conteneur plein écran) n'a pas été retenu pour ne pas restructurer le flux.
+- [x] **i18n** : `search_cd_clear` supprimée (60 chaînes par dossier) ; `search_placeholder` et `search_cd_bar` conservées.
+- [x] **Inchangé** : debounce 300 ms, terme conservé à l'application des filtres, application temps réel + reset toujours visible, badge compté, hors-ligne/Q3, « Voir tous les quiz ».
+- [x] **Gates** : `:shared:testAndroidHostTest` **96/96** ; `:androidApp:assembleDebug` **SUCCESS** ; iOS 96 tests avec l'unique échec pré-existant GBIF.
+- [x] **Docs** : `spec.md` (§Révision 2026-12-06, FR-005/FR-018), `tasks.md` §Révision round 3, `quickstart.md` V5/V15, flow-back `specs/002` (barre `522:9181`).
+- [ ] Validation appareil (V5 pleine hauteur, V15 barre, V14 TalkBack) — non exécutée : aucun émulateur attaché.

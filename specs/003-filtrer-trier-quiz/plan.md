@@ -156,4 +156,5 @@ Branche `feat/exp-02b-filtrer-trier-quiz` (mobile) ; commits : `build(deps): bum
 - **Explorer sans contrôles** : `FeedState`/`FeedAction`/`FeedViewModel` reviennent à EXP-01 ; le bouton, la pastille, le reset et la feuille sont retirés de `FeedScreen`. Les sections §D « Explorer » et les états filtrés feed-side de ce plan ne s'appliquent plus.
 - ~~**Feuille Rechercher à application différée**~~ — **supersédé le 2026-12-05 (round 2)** : application en temps réel rétablie ; unique bouton outline « Réinitialiser », pleine largeur et toujours visible, qui remet les filtres appliqués au défaut sans fermer la feuille. `SearchState.draftFilters` est retiré.
 - **Data** : `FilteredQuizRepository`/`DefaultFilteredQuizRepository` supprimés ; le data source `QuizSearchRemoteDataSource` reste partagé pour Recherche.
-- **Références** : `spec.md` §Révision 2026-12-04, `tasks.md` §Révision, `quickstart.md` V1–V14, `checklists/requirements.md` §8.
+- **Round 3 (2026-12-06)** : feuille ouverte en pleine hauteur (`skipPartiallyExpanded = true`) ; barre de recherche custom fidèle à la Search bar M3 `522:9181` (56 dp, rayon 28, `surface-container-high`, loupe, sans trailing) ; le `SearchBar` M3 n'est pas retenu (conteneur plein écran).
+- **Références** : `spec.md` §Révision 2026-12-04/05/06, `tasks.md` §Révision, `quickstart.md` V1–V15, `checklists/requirements.md` §8–§10.

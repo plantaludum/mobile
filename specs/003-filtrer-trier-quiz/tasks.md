@@ -151,3 +151,13 @@ Décisions confirmées : suppression de « Appliquer » et retour à l'applicati
 - [x] **R11 — Tests** : `SearchViewModelFilterTest` réécrit pour l'application directe (8 tests) ; gate **96/96** ; `:androidApp:assembleDebug` OK ; iOS 96 tests avec l'unique échec pré-existant GBIF.
 - [x] **R12 — Docs** : `spec.md` (révision 2026-12-04 marquée supersédée sur l'application différée + §Révision 2026-12-05), `quickstart.md` V1–V14, `checklists/requirements.md` §8/§9, flow-back `specs/002` (plus de mention Apply), bannières `plan.md`/`data-model.md`/`contracts`.
 - [ ] **R13 — Validation appareil** (V5, V7, V12–V14) : non exécutée, aucun émulateur attaché.
+
+## Révision round 3 — user feedback 2026-12-06 (PLANT-47)
+
+Demandes : bottom sheet ouverte en pleine hauteur ; barre de recherche conforme à la Search bar M3 `522:9181`, sans éléments trailing ; flux inchangé.
+
+- [x] **R14 — Feuille pleine hauteur** : `rememberModalBottomSheetState(skipPartiallyExpanded = true)` sur `ModalBottomSheet` ; contenu adapté à la hauteur (wrap), scroll vertical de sécurité pour les écrans courts.
+- [x] **R15 — Barre de recherche M3** : `SearchField` remplacé par un composable custom fidèle à `522:9181` (Surface 56 dp / rayon 28 / `surface-container-high`, loupe 40 dp, `BasicTextField` `bodyLarge`, padding 20 dp, aucun trailing) ; `SearchBar` M3 écarté (conteneur plein écran, restructurerait le flux) — choix documenté.
+- [x] **R16 — i18n** : `search_cd_clear` supprimée des 3 dossiers (60 chaînes) ; placeholder et description d'accessibilité conservés.
+- [x] **R17 — Gates/docs** : `:shared:testAndroidHostTest` **96/96**, `:androidApp:assembleDebug` OK ; `spec.md` §Révision 2026-12-06 + FR-018, `quickstart.md` V5/V15, `checklists` §10, flow-back `specs/002`.
+- [ ] **R18 — Validation appareil** (V5, V15, V14) : non exécutée, aucun émulateur attaché.
