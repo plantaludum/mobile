@@ -10,21 +10,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
@@ -36,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -48,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search
-import com.composables.icons.lucide.X
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
@@ -67,7 +68,6 @@ import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.filters_reset
 import plantaludum.shared.generated.resources.filters_show_all
 import plantaludum.shared.generated.resources.search_cd_bar
-import plantaludum.shared.generated.resources.search_cd_clear
 import plantaludum.shared.generated.resources.search_error
 import plantaludum.shared.generated.resources.search_error_network
 import plantaludum.shared.generated.resources.search_error_timeout
@@ -106,11 +106,12 @@ fun SearchScreenRoot(
  * Search tab: search field, scope segments (Quiz active, Species/People inert) and the
  * result list reusing the Explorer [QuizCard].
  *
- * Implementation note (plan, T093): Material3's `SearchBar` in 1.11.0-alpha07 is an expanding
- * container driven by `SearchBarState` whose purpose is to host the results inside itself; it
- * cannot host the persistent field + segments + separate result list the spec describes, so the
- * planned fallback (`OutlinedTextField` + leading search / trailing clear icons) is used — same
- * behaviour, stable API, no experimental opt-in for the field itself.
+ * The field is a custom M3 search bar matching Figma `522:9181`: 56 dp tall, 28 dp radius,
+ * `surface-container-high`, leading search icon and hidden trailing elements (user feedback
+ * 2026-12-06). Material3's `SearchBar` composable in 1.11.0-alpha07 expands into a full-screen
+ * results container driven by `SearchBarState`, which would restructure the screen's flow
+ * (persistent field + segments + separate result list); the custom bar reproduces the design's
+ * resting state without touching that flow.
  */
 @Composable
 fun SearchScreen(
@@ -257,36 +258,62 @@ private fun SearchField(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        OutlinedTextField(
-            value = query,
-            onValueChange = onQueryChange,
+        // M3 search bar, resting state, per Figma 522:9181: 56 dp tall, 28 dp radius,
+        // surface-container-high, leading search icon. Trailing elements are hidden in the
+        // design, so there is no clear button; typing still clears through the keyboard.
+        Surface(
             modifier = Modifier
                 .weight(1f)
-                .semantics { contentDescription = barLabel },
-            placeholder = {
-                Text(
-                    text = stringResource(Res.string.search_placeholder),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-            leadingIcon = {
-                Icon(imageVector = Lucide.Search, contentDescription = null)
-            },
-            trailingIcon = {
-                if (query.isNotEmpty()) {
-                    IconButton(onClick = { onQueryChange("") }) {
-                        Icon(
-                            imageVector = Lucide.X,
-                            contentDescription = stringResource(Res.string.search_cd_clear),
-                        )
-                    }
-                }
-            },
-            singleLine = true,
+                .height(56.dp),
             shape = RoundedCornerShape(28.dp),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        )
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier.size(40.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Lucide.Search,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 20.dp, end = 16.dp)
+                        .semantics { contentDescription = barLabel },
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                    ),
+                    singleLine = true,
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    decorationBox = { innerTextField ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (query.isEmpty()) {
+                                Text(
+                                    text = stringResource(Res.string.search_placeholder),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            innerTextField()
+                        }
+                    },
+                )
+            }
+        }
         QuizFilterButton(
             activeCount = activeFilterCount,
             sortLabel = sortLabel,

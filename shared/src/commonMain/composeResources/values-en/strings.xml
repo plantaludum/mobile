@@ -45,7 +45,6 @@
     <string name="search_error_timeout">The server took too long to answer. Please try again.</string>
     <string name="search_retry">Retry</string>
     <string name="search_cd_bar">Search for a quiz</string>
-    <string name="search_cd_clear">Clear the search</string>
     <string name="search_segment_quiz">Quiz</string>
     <string name="search_segment_species">Species</string>
     <string name="search_segment_people">People</string>
