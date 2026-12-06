@@ -45,6 +45,7 @@
     <string name="search_error_timeout">Le serveur met trop de temps à répondre. Réessayez.</string>
     <string name="search_retry">Réessayer</string>
     <string name="search_cd_bar">Rechercher un quiz</string>
+    <string name="search_cd_clear">Effacer la recherche</string>
     <string name="search_segment_quiz">Quiz</string>
     <string name="search_segment_species">Espèces</string>
     <string name="search_segment_people">Personnes</string>

@@ -171,6 +171,28 @@ class SearchViewModelFilterTest {
     }
 
     @Test
+    fun clearingTheTermKeepsTheAppliedFilters() = runTest(dispatcher) {
+        // The clear button (round 4, PLANT-47) empties the term only, never the filters.
+        val repo = FakeSearchRepository()
+        val vm = viewModel(repo)
+        searchOnce(vm)
+        vm.onAction(SearchAction.OnOriginChange(QuizOrigin.OFFICIAL))
+        runCurrent()
+        val before = repo.calls.size
+
+        vm.onAction(SearchAction.OnQueryChange(""))
+        advanceUntilIdle()
+
+        assertEquals(before, repo.calls.size, "clearing never queries")
+        assertEquals(QuizOrigin.OFFICIAL, vm.state.value.filters.origin)
+        assertEquals(1, vm.state.value.activeFilterCount)
+
+        searchOnce(vm, "papa")
+        assertEquals("papa", repo.calls.last().name)
+        assertEquals(QuizOrigin.OFFICIAL, repo.calls.last().filters.origin)
+    }
+
+    @Test
     fun resetAppliesImmediatelyAndKeepsTheTerm() = runTest(dispatcher) {
         val repo = FakeSearchRepository()
         val vm = viewModel(repo)

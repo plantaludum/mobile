@@ -340,6 +340,38 @@ class SearchViewModelTest {
         assertFalse(viewModel.state.value.hasLoaded)
     }
 
+    @Test
+    fun clearingTheFieldReturnsToTheInvitationAndCancelsTheSearch() = runTest(dispatcher) {
+        // The search bar's clear button (round 4, PLANT-47) sends an empty query.
+        val repo = FakeSearchRepository()
+        repo.succeed("flore", page = 0, "a")
+        repo.succeed("papa", page = 0, "b")
+        val viewModel = SearchViewModel(repo, FakeProfileSource())
+
+        viewModel.onAction(SearchAction.OnQueryChange("flore"))
+        advanceUntilIdle()
+        assertEquals(listOf("a"), viewModel.state.value.quizzes.map { it.id })
+
+        // Typing then clearing within the debounce window: the pending query never leaves.
+        viewModel.onAction(SearchAction.OnQueryChange("papa"))
+        viewModel.onAction(SearchAction.OnQueryChange(""))
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertTrue(state.isInvitation)
+        assertEquals("", state.query)
+        assertNull(state.term)
+        assertEquals(emptyList(), state.quizzes)
+        assertEquals(listOf("flore"), repo.requests.map { it.name }, "no request after the clear")
+
+        // Typing again runs the usual debounced flow.
+        viewModel.onAction(SearchAction.OnQueryChange("papa"))
+        advanceTimeBy(SearchState.DEBOUNCE_MILLIS)
+        runCurrent()
+        advanceUntilIdle()
+        assertEquals(listOf("b"), viewModel.state.value.quizzes.map { it.id })
+    }
+
     // --- Infinite scroll ---
 
     @Test
