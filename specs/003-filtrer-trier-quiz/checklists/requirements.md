@@ -208,3 +208,14 @@ Lecture préalable : `analysis.md` (écarts M1–M6 + §9). Traçabilité des aj
 - [x] **Gates** : `:shared:testAndroidHostTest` **96/96** ; `:androidApp:assembleDebug` **SUCCESS** ; iOS 96 tests avec l'unique échec pré-existant GBIF.
 - [x] **Docs** : `spec.md` (§Révision 2026-12-06, FR-005/FR-018), `tasks.md` §Révision round 3, `quickstart.md` V5/V15, flow-back `specs/002` (barre `522:9181`).
 - [ ] Validation appareil (V5 pleine hauteur, V15 barre, V14 TalkBack) — non exécutée : aucun émulateur attaché.
+
+### 11. Révision user feedback 2026-12-06 (PLANT-47, round 4)
+
+- [x] **Refonte Compose** : `QuizSearchBar` extrait dans `search/presentation/search/components/` (stateless, KDoc, `modifier`/`interactionSource`), pilule = `BasicTextField`, couleurs animées lues en `drawBehind` ; identité visuelle du round 3 conservée (56 dp, rayon 28, `surface-container-high`, loupe, `bodyLarge`).
+- [x] **Croix d'effacement** : visible seulement avec du texte, vide le champ via le flux existant ; **dérogation explicite** à `522:9181` (trailing masqués), documentée en FR-018 et dans le KDoc.
+- [x] **Focus** : `surface-container-high → surface-container-highest` + indicateur `primary` 2 dp, `animateColorAsState`, tokens `MaterialTheme` uniquement ; sémantique de champ éditable/focus intacte.
+- [x] **i18n** : `search_cd_clear` réintroduite dans `values`, `values-en`, `values-fr` (61 chaînes par dossier).
+- [x] **Inchangé** : debounce 300 ms, terme conservé, application temps réel + reset toujours visible, badge compté, hors-ligne/Q3.
+- [x] **Gates** : `:shared:testAndroidHostTest` **98/98** (0 échec), `:androidApp:assembleDebug` **SUCCESS**.
+- [x] **Docs** : `spec.md` (FR-018 amendé, §Round 4), `tasks.md` §Révision round 4, `quickstart.md` V15, `plan.md`, flow-back `specs/002`.
+- [ ] Validation appareil (V15 croix + focus, V14 TalkBack) — non exécutée : aucun émulateur attaché.

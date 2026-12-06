@@ -161,3 +161,14 @@ Demandes : bottom sheet ouverte en pleine hauteur ; barre de recherche conforme 
 - [x] **R16 — i18n** : `search_cd_clear` supprimée des 3 dossiers (60 chaînes) ; placeholder et description d'accessibilité conservés.
 - [x] **R17 — Gates/docs** : `:shared:testAndroidHostTest` **96/96**, `:androidApp:assembleDebug` OK ; `spec.md` §Révision 2026-12-06 + FR-018, `quickstart.md` V5/V15, `checklists` §10, flow-back `specs/002`.
 - [ ] **R18 — Validation appareil** (V5, V15, V14) : non exécutée, aucun émulateur attaché.
+
+## Révision round 4 — user feedback 2026-12-06 (PLANT-47)
+
+Demandes : refactor/optimisation Compose de la barre ; croix d'effacement quand il y a du texte (dérogation à la maquette) ; effet de focus M3.
+
+- [x] **R19 — Refonte** : extraction de `components/QuizSearchBar.kt` (stateless, `modifier` + `interactionSource` optionnel, KDoc) ; la pilule est le `BasicTextField` (décor dans `decorationBox`), fond/indicateur dessinés en `drawBehind` (lecture des couleurs animées en phase de dessin) ; `textStyle`/`cursorBrush` mémorisés ; `SearchField` réduit à la rangée barre + bouton filtre.
+- [x] **R20 — Croix** : `IconButton` `Lucide.X` uniquement si le terme est non vide, `onQueryChange("")` ; `search_cd_clear` réintroduite (FR « Effacer la recherche », EN/défaut « Clear the search ») — 61 chaînes par dossier.
+- [x] **R21 — Focus** : `collectIsFocusedAsState` ; `animateColorAsState` `surfaceContainerHigh → surfaceContainerHighest` + indicateur `primary` 2 dp (fondu sur sa propre teinte) ; IME « Rechercher » retire le focus.
+- [x] **R22 — Tests** : `SearchViewModelTest.clearingTheFieldReturnsToTheInvitationAndCancelsTheSearch`, `SearchViewModelFilterTest.clearingTheTermKeepsTheAppliedFilters`.
+- [x] **R23 — Gates/docs** : `:shared:testAndroidHostTest` **98/98** (0 échec), `:androidApp:assembleDebug` **SUCCESS** ; `spec.md` FR-018 + §Round 4, `quickstart.md` V15, `checklists` §11, `plan.md`, flow-back `specs/002`.
+- [ ] **R24 — Validation appareil** (V15 croix/focus, V14 TalkBack) : non exécutée, aucun émulateur attaché.

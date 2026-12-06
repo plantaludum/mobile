@@ -183,7 +183,7 @@ Nouvelles clés `search_*` (placeholder, invitation, saisie insuffisante, aucun 
 | Débounce cassé en test (attentes réelles) | Temps virtuel `kotlinx-coroutines-test` ; `SearchViewModelTest` sans sleep |
 | Résultats obsolètes affichés (course terme/requête) | Annulation de job + garde sur le terme courant ; test dédié |
 | Cache Explorer corrompu par la recherche | Chemin dédié sans `replaceFeed`/`getCachedQuizzes` ; test d'isolation + régression feed |
-| Composant `SearchBar` absent de l'alpha Material3 | Repli `OutlinedTextField` + icônes, équivalent fonctionnel, consigné ; spec inchangée. **2026-12-06** : remplacé par un composable custom fidèle à la Search bar M3 `522:9181` |
+| Composant `SearchBar` absent de l'alpha Material3 | Repli `OutlinedTextField` + icônes, équivalent fonctionnel, consigné ; spec inchangée. **2026-12-06** : remplacé par un composable custom fidèle à la Search bar M3 `522:9181` ; **round 4** : extrait en `QuizSearchBar`, croix d'effacement avec texte, focus animé |
 | Placeholder « une plante » trompeur | Remplacé par un placeholder quiz-only ; une extension future la révisera |
 
 ## Gates
