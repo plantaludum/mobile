@@ -24,7 +24,7 @@
     <string name="feed_filters_quiz">Quiz</string>
     <string name="feed_filters_species">Espèce</string>
     <string name="feed_filters_identification">Identification</string>
-    <string name="feed_loading">Chargement des quiz…</string>
+    <string name="feed_loading">Chargement des quiz</string>
     <string name="feed_empty">Aucun quiz ne vous est accessible pour le moment.</string>
     <string name="feed_error">Impossible de charger les quiz.</string>
     <string name="feed_error_network">Pas de connexion internet. Vérifiez votre connexion et réessayez.</string>
@@ -34,12 +34,12 @@
     <string name="feed_image_attribution">Photo : %1$s</string>
     <string name="feed_image_unavailable">Image indisponible</string>
 
-    <!-- EXP-02A — onglet Rechercher (recherche plein texte) -->
-    <string name="search_placeholder">Rechercher un quiz…</string>
+    <!-- Research tab -->
+    <string name="search_placeholder">Rechercher un quiz</string>
     <string name="search_invitation">Recherchez un quiz.</string>
     <string name="search_too_short">Saisissez au moins 2 caractères.</string>
     <string name="search_no_result">Aucun quiz ne correspond à « %1$s ».</string>
-    <string name="search_loading">Recherche en cours…</string>
+    <string name="search_loading">Recherche en cours</string>
     <string name="search_error">La recherche n’a pas abouti.</string>
     <string name="search_error_network">Pas de connexion internet. Vérifiez votre connexion et réessayez.</string>
     <string name="search_error_timeout">Le serveur met trop de temps à répondre. Réessayez.</string>
@@ -50,7 +50,7 @@
     <string name="search_segment_species">Espèces</string>
     <string name="search_segment_people">Personnes</string>
 
-    <!-- EXP-02B — filtrer et trier les quiz -->
+    <!-- Filters and sorts bottom sheet on research tab -->
     <string name="filters_title">Filtres et tri</string>
     <string name="filters_section_origin">Origine</string>
     <string name="filters_section_sort">Trier par</string>

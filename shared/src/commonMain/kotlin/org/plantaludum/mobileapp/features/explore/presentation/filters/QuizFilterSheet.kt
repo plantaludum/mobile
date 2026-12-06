@@ -111,8 +111,7 @@ fun QuizFilterSheet(
                 shape = RoundedCornerShape(percent = 50),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
-                    .padding(horizontal = 24.dp),
+                    .padding(top = 12.dp, start = 24.dp, end = 24.dp),
             ) {
                 Text(stringResource(Res.string.filters_reset))
             }

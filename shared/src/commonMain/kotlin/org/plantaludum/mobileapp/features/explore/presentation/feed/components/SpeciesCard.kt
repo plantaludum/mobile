@@ -61,7 +61,7 @@ fun QuizSpeciesCard(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
-                text = vernacularLineText(vernacular),
+                text = vernacularLineText(vernacular).replaceFirstChar(Char::titlecase),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                 // One line max: a long vernacular must not make this card taller than its

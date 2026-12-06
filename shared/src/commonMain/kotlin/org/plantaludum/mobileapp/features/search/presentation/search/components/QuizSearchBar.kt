@@ -165,7 +165,7 @@ private fun SearchBarDecoration(
         Box(
             modifier = Modifier
                 .weight(1f)
-                .padding(start = 20.dp, end = if (isEmpty) 16.dp else 4.dp),
+                .padding(start = 12.dp, end = if (isEmpty) 16.dp else 4.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
             if (isEmpty) {
