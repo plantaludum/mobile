@@ -9,15 +9,18 @@
 1. **API de la branche** `feat/exp-02c-rechercher-quiz-par-auteur` (dépôt `api`) :
    ```bash
    cd api
+   cp -n .env.example .env                      # une seule fois ; .env est ignoré par git
+   # .env : SERVER_PORT=8081 et, optionnel (fraîcheur des renommages), KEYCLOAK_SYNC_CLIENT_SECRET
    mvn -DskipTests install                      # INDISPENSABLE après checkout (leçon EXP-02A)
    mvn -N liquibase:update                      # user-profile-1..4 (déjà fait sur la base dev locale le 2026-12-07)
    ./seed up --type prod                        # 3 quiz officiels
    ./seed replay quiz:demo-quizzes              # quiz démo réattribués au pool d'auteurs
    ./seed up --type dev                         # user:demo-user-profiles (8 auteurs)
-   SERVER_PORT=8081 mvn -pl server spring-boot:run   # ou java -jar server/target/server-*.jar
+   mvn -pl server spring-boot:run               # lit api/.env : port 8081 sans rien exporter
    ```
-   Optionnel (fraîcheur des renommages) : `KEYCLOAK_SYNC_CLIENT_SECRET` exporté avant le démarrage
-   (`api/docs/keycloak-profile-sync.md`).
+   Le serveur lit `api/.env` quand il est lancé depuis `api/` (`spring-boot:run`, `java -jar
+   server/target/server-*.jar`, `./seed`) ; plus aucune variable à exporter. Secret du client
+   `plantaludum-sync` : `api/docs/keycloak-profile-sync.md` (étape 5).
 2. **SDK 0.4.0** : développement via l'`includeBuild("../api/sdk")` existant (déjà le cas) ;
    **validation finale au tag `sdk-v0.4.0`** (checkout du tag dans `api/` après le go de
    publication) — refaire au minimum V1, V2, V7 au tag.

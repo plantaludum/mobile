@@ -160,3 +160,8 @@ Aucun appareil/émulateur utilisé par cette session. Scénarios V1..V9 prêts d
 ### Retour Figma (T242) — À FAIRE, non touché
 
 Variante « Quiz Card » `Style=Full` (`97:3036`), rangée de métadonnées `790:6246` : ajouter une variante/état **Officiel** où, après « leaf + N plantes » (même espacement que le groupe auteur, x≈84), figure l'icône Lucide **`badge-check`** seule, 14 dp, teinte `on-surface-variant`, sans texte ni pastille (annotation accessibilité : « Officiel »). Aligner aussi l'icône `circle-user-round` du groupe auteur sur **14 dp** (12 dp en maquette, M5).
+
+### Retours de la review gate 3 (2026-12-08) — appliqués
+
+- **Commentaires de code sans référence de feature** : 28 corrections dans 20 fichiers (KDoc et commentaires réécrits en « pourquoi », références `EXP-02C`/`Q4=A`/`gate 2`/`V7`/`plan M8` et tirets cadratins retirés, commentaires `// EXP-02C` et séparateurs de section supprimés, commentaire XML des chaînes réduit au seul fait utile : `feed_quiz_official` n'est jamais affichée). Commit `bc87987`, aucun changement de code. Gates rejouées (`--rerun-tasks`) : `:shared:testAndroidHostTest` **108/108**, `:shared:iosSimulatorArm64Test` **109** (108 passés, seul échec préexistant `gbifOccurrenceTest`, certificat GBIF), `:androidApp:assembleDebug` **BUILD SUCCESSFUL**.
+- **`.env` côté API** : le quickstart §Prérequis remplace l'export de variables par `api/.env` (`cp -n .env.example .env`, `SERVER_PORT=8081`, secret optionnel) ; voir api `tasks.md` (commit api `b6a9eea`).
