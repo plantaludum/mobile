@@ -12,6 +12,8 @@ fun QuizWithTaxons.toQuiz() = Quiz(
     id = quiz.id,
     name = quiz.name,
     createdAt = quiz.createdAt,
+    authorName = quiz.authorName,
+    isOfficial = quiz.isOfficial,
     species = taxons.map {
         QuizSpecies(
             taxonId = it.taxonId,
@@ -38,7 +40,15 @@ fun TaxonEntity.toTaxonMetadata() = TaxonMetadata(
 
 /** Flattens a feed of domain quizzes into the (quizzes, cross-refs) rows for replaceFeed. */
 fun List<Quiz>.toCache(now: Long): CacheRows {
-    val quizzes = map { QuizEntity(id = it.id, name = it.name, isFavorite = false, cachedAt = now, createdAt = it.createdAt) }
+    val quizzes = map { QuizEntity(
+            id = it.id,
+            name = it.name,
+            isFavorite = false,
+            cachedAt = now,
+            createdAt = it.createdAt,
+            authorName = it.authorName,
+            isOfficial = it.isOfficial,
+        ) }
     val crossRefs = flatMap { quiz -> quiz.species.map { QuizTaxonCrossRef(quiz.id, it.taxonId) } }
     return CacheRows(quizzes, crossRefs)
 }

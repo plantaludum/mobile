@@ -18,13 +18,22 @@ interface QuizDao {
     @Upsert
     suspend fun upsertTaxons(taxons: List<TaxonEntity>)
 
-    // Insert-or-update that never clobbers the locally-set isFavorite flag.
+    // Insert-or-update that never clobbers the locally-set isFavorite flag. EXP-02C: the author
+    // name and the official origin are refreshed with the rest of the row (cache v3).
     @Query(
-        "INSERT INTO quiz(id, name, isFavorite, cachedAt, createdAt) " +
-            "VALUES(:id, :name, 0, :cachedAt, :createdAt) " +
-            "ON CONFLICT(id) DO UPDATE SET name = :name, cachedAt = :cachedAt, createdAt = :createdAt"
+        "INSERT INTO quiz(id, name, isFavorite, cachedAt, createdAt, authorName, isOfficial) " +
+            "VALUES(:id, :name, 0, :cachedAt, :createdAt, :authorName, :isOfficial) " +
+            "ON CONFLICT(id) DO UPDATE SET name = :name, cachedAt = :cachedAt, createdAt = :createdAt, " +
+            "authorName = :authorName, isOfficial = :isOfficial"
     )
-    suspend fun upsertQuizKeepingFavorite(id: String, name: String, cachedAt: Long, createdAt: String)
+    suspend fun upsertQuizKeepingFavorite(
+        id: String,
+        name: String,
+        cachedAt: Long,
+        createdAt: String,
+        authorName: String?,
+        isOfficial: Boolean,
+    )
 
     // Drop quizzes that left the feed, but keep favorited ones for offline. Cascades their cross-refs.
     @Query("DELETE FROM quiz WHERE id NOT IN (:keepIds) AND isFavorite = 0")
@@ -63,7 +72,7 @@ interface QuizDao {
         val keep = quizzes.map { it.id }
         upsertTaxons(taxons)
         deleteStaleQuizzes(keep)
-        quizzes.forEach { upsertQuizKeepingFavorite(it.id, it.name, it.cachedAt, it.createdAt) }
+        quizzes.forEach { upsertQuizKeepingFavorite(it.id, it.name, it.cachedAt, it.createdAt, it.authorName, it.isOfficial) }
         deleteCrossRefsFor(keep)
         insertCrossRefs(crossRefs)
     }

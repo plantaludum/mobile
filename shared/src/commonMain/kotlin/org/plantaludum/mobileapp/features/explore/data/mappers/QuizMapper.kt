@@ -21,6 +21,10 @@ fun QuizDtoOut.toQuiz(taxons: Map<Long, TaxonMetadata> = emptyMap()) = Quiz(
     id = id,
     name = name,
     createdAt = createdAt,
+    // EXP-02C: a blank name is not a name (no line); the app never interprets the username.
+    authorName = authorName?.takeIf { it.isNotBlank() },
+    // Only the official/not-official distinction matters to the card; unknown types are not official.
+    isOfficial = type == QuizDtoOut.Type.EDITORIAL,
     species = species.map { it.toQuizSpecies(taxons[it.taxonId]) },
 )
 

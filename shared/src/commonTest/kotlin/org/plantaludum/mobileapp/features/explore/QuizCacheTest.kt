@@ -63,10 +63,16 @@ private class FakeQuizDao : QuizDao {
         name: String,
         cachedAt: Long,
         createdAt: String,
+        authorName: String?,
+        isOfficial: Boolean,
     ) {
         val existing = quizzes[id]
-        quizzes[id] = existing?.copy(name = name, cachedAt = cachedAt, createdAt = createdAt)
-            ?: QuizEntity(id = id, name = name, isFavorite = false, cachedAt = cachedAt, createdAt = createdAt)
+        quizzes[id] = existing?.copy(
+            name = name, cachedAt = cachedAt, createdAt = createdAt, authorName = authorName, isOfficial = isOfficial,
+        ) ?: QuizEntity(
+            id = id, name = name, isFavorite = false, cachedAt = cachedAt, createdAt = createdAt,
+            authorName = authorName, isOfficial = isOfficial,
+        )
     }
 
     override suspend fun deleteStaleQuizzes(keepIds: List<String>) {
@@ -485,5 +491,46 @@ class QuizCacheTest {
         assertEquals("Museum", species.attributionText)
         assertEquals("CC0", species.licenseType)
         assertEquals("http://img/1", species.imageUrl)
+    }
+
+    // --- EXP-02C: author name and official origin in the cache (v3) ---
+
+    @Test
+    fun authorNameAndOfficialOriginRoundTripThroughTheCache() = runBlocking {
+        val local = RoomQuizLocalDataSource(FakeQuizDao())
+        val community = quiz("a", 1).copy(authorName = "jane.doe")
+        val official = quiz("b", 2).copy(isOfficial = true)
+
+        local.replaceFeed(listOf(community, official), listOf(taxonMeta(1, cachedAt = NOW), taxonMeta(2, cachedAt = NOW)), NOW, TaxonCachePolicy())
+        val readBack = local.getCachedQuizzes().associateBy { it.id }
+
+        assertEquals("jane.doe", readBack.getValue("a").authorName)
+        assertEquals(false, readBack.getValue("a").isOfficial)
+        assertEquals(null, readBack.getValue("b").authorName)
+        assertEquals(true, readBack.getValue("b").isOfficial)
+    }
+
+    @Test
+    fun aRefreshUpdatesTheAuthorNameAndKeepsTheFavorite() = runBlocking {
+        val dao = FakeQuizDao()
+        val first = listOf(quiz("A", 1).copy(authorName = "old-name")).toCache(now = 1L)
+        dao.replaceFeed(first.quizzes, emptyList(), first.crossRefs)
+        dao.quizzes["A"] = dao.quizzes.getValue("A").copy(isFavorite = true)
+
+        val next = listOf(quiz("A", 1).copy(authorName = "new-name")).toCache(now = 2L)
+        dao.replaceFeed(next.quizzes, emptyList(), next.crossRefs)
+
+        assertEquals("new-name", dao.quizzes.getValue("A").authorName)
+        assertTrue(dao.quizzes.getValue("A").isFavorite)
+    }
+
+    @Test
+    fun aPreFeatureCacheEntryHasNeitherNameNorBadge() = runBlocking {
+        val dao = FakeQuizDao()
+        // A v2 row read through v3: the migration defaults (NULL, 0).
+        dao.quizzes["old"] = QuizEntity(id = "old", name = "Ancien", isFavorite = false, cachedAt = 1L, createdAt = "2026-01-01T10:00:00")
+        val readBack = RoomQuizLocalDataSource(dao).getCachedQuizzes().single()
+        assertEquals(null, readBack.authorName)
+        assertEquals(false, readBack.isOfficial)
     }
 }

@@ -12,4 +12,8 @@ data class QuizEntity(
     val cachedAt: Long,
     /** Server creation time (ISO-8601); orders the cache like the default API sort. */
     val createdAt: String = "",
+    /** EXP-02C (v3): author username as published by the API; null = unknown, official or pre-v3 row. */
+    val authorName: String? = null,
+    /** EXP-02C (v3): official (EDITORIAL) quiz, drives the badge; false on pre-v3 rows. */
+    val isOfficial: Boolean = false,
 )

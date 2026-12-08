@@ -13,7 +13,7 @@ import org.plantaludum.mobileapp.core.database.quiz.TaxonEntity
 
 @Database(
     entities = [QuizEntity::class, TaxonEntity::class, QuizTaxonCrossRef::class],
-    version = 2,
+    version = 3,
 )
 @ConstructedBy(PlantaludumDatabaseConstructor::class)
 abstract class PlantaludumDatabase : RoomDatabase() {
@@ -30,5 +30,5 @@ expect object PlantaludumDatabaseConstructor : RoomDatabaseConstructor<Plantalud
 fun getRoomDatabase(builder: RoomDatabase.Builder<PlantaludumDatabase>): PlantaludumDatabase =
     builder
         .setDriver(BundledSQLiteDriver())
-        .addMigrations(MIGRATION_1_2)
+        .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
         .build()

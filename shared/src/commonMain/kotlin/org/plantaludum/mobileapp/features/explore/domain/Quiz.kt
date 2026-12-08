@@ -7,6 +7,13 @@ data class Quiz(
     val species: List<QuizSpecies>,
     /** Server creation timestamp (ISO-8601); the default list order is `createdAt DESC, id ASC`. */
     val createdAt: String = "",
+    /**
+     * EXP-02C: author username as published by the API (`includeAuthor=true`); null when unknown,
+     * and always null for official or system quizzes. Shown raw, never interpreted.
+     */
+    val authorName: String? = null,
+    /** EXP-02C: official (EDITORIAL) quiz — drives the "Official" badge, which wins over any name. */
+    val isOfficial: Boolean = false,
 )
 
 data class QuizSpecies(

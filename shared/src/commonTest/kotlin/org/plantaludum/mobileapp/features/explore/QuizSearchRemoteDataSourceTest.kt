@@ -87,6 +87,7 @@ class QuizSearchRemoteDataSourceTest {
         assertEquals("20", url.parameters["size"])
         assertEquals("true", url.parameters["includeTaxon"])
         assertEquals("true", url.parameters["includeTaxonPreview"])
+        assertEquals("true", url.parameters["includeAuthor"]) // EXP-02C
     }
 
     @Test
