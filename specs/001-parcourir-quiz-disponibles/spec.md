@@ -198,3 +198,11 @@ Si l'utilisateur a déjà consulté la liste et se retrouve sans réseau, les qu
 - Q: Repli quand le vernaculaire FR manque ? → A: **nom scientifique** (NQ1=A).
 - Q: Durée « longue » du TTL et invalidation du cache taxon ? → A: **30 jours**, serve stale (jamais bloquant), rafraîchissement à l'usage, purge à la déconnexion (NQ2=A).
 - Q: Périmètre et borne du cache robuste ? → A: **toutes les métadonnées taxon** (noms, classification, prévisualisation, autres métadonnées plante) + **borne LRU configurable** (NQ3=C).
+
+
+## Révision 2026-12-07 — flow-back EXP-02C (PLANT-50/PLANT-51)
+
+- La carte de quiz (Explorer et Rechercher) gagne, sur sa rangée de métadonnées, **la ligne auteur** (`circle-user-round` + `username`, quiz communautaires au nom connu) **ou** **le badge « Officiel »** (icône `BadgeCheck` seule, quiz éditoriaux). Le reste de la carte est inchangé et elle reste sans action.
+- Le feed est appelé avec `includeAuthor=true` (SDK 0.4.0).
+- **Cache Room v3** (`MIGRATION_2_3`, additive) : `quiz.authorName` (nullable) et `quiz.isOfficial` (`NOT NULL DEFAULT 0`), persistés au rafraîchissement du feed ; une entrée antérieure n'affiche ni ligne ni badge jusqu'au prochain rafraîchissement. Le cache reste un cache de consultation.
+- Détail : `specs/004-rechercher-quiz-par-auteur/`.

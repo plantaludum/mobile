@@ -139,3 +139,8 @@
 - Les preuves de rendu (V5/V7/V8) et de migration sur appareil (V6) restent à exécuter en phase implement ; les scénarios sont prêts dans `plan.md` §Validation.
 - Points soumis à la gate 2, plan approuvé le 2026-12-07 (consignés au plan, non des défauts) : design du badge (M3, **acté à la gate 2** : icône seule ; validation visuelle V7), icône 14 dp (M5), priorité de troncature (M6), cache hors ligne des renommages (M7), test de migration par driver bundled (M8), sémantique d'accessibilité (M9), calendrier de validation dépendant du tag SDK (M10).
 - **Corrections du 2026-12-07 (agent Plan)** : M-1 et M-2 corrigés en place dans `spec.md`/`plan.md`. **M-3** (flow-backs amont 003/002/001 et retour Figma) reste un point de clôture de fin de tranche ; il ne remet pas en cause le plan.
+
+## Clôture implement (2026-12-08)
+
+- **M-3 fermé côté specs** : flow-backs appliqués — `specs/003-filtrer-trier-quiz/spec.md` (FR-016 et US4 #8 annotés, §Révision 2026-12-07) + sa checklist (ligne FR-016), `specs/002-rechercher-quiz/spec.md` et `specs/001-parcourir-quiz-disponibles/spec.md` (§Révision). **Retour Figma restant** (non touché, voir `tasks.md` §Implémentation).
+- Preuves : `tasks.md` §Implémentation ; validation appareil V1..V9 : `quickstart.md` (à dérouler par l'utilisateur).

@@ -73,7 +73,7 @@
 | FR-013 | Corrections clarify | US2 #5, US4 #5 | SC-004 (tests existants inchangés) | OK |
 | FR-014 | D8 | US4 #7 | V13 (+ `QuizFiltersTest`) | OK (M11 partiel : défauts par onglet couverts par `QuizFiltersTest` (T180) ; perte au process = V13, conception mémoire) |
 | FR-015 | D11 | US2 #7 | SC-006 ; V14 | OK (M3 + M8 résolus : clés énumérées + pluriel correct « 1 actif / 2 actifs » — décision lead 2026-12-02) |
-| FR-016 | D14 | US4 #8 | diff sans carte + V1 | OK (M5 résolu — décision lead 2026-12-02) |
+| FR-016 | D14 | US4 #8 | diff sans carte + V1 | OK (M5 résolu — décision lead 2026-12-02) — **supersédée le 2026-12-07 par EXP-02C pour la ligne auteur et le badge « Officiel » seuls** (`specs/004-…`) |
 | FR-017 | Q1, research §7 | — | `QuizFiltersTest` (options autorisées) | OK (M6 résolu : la feuille n'expose que les options autorisées — décision lead 2026-12-02) |
 
 ### 2. Couverture

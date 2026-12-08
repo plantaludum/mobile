@@ -257,3 +257,11 @@ La tâche Notion **041** « Filtrer et trier les quiz » (EXP-02B) est livrée s
 - Diagnostic V12 (instance 8081 périmée) : `api/specs/EXP-02A-rechercher-quiz/diagnostic-v12-unaccent.md`.
 - Flow-back EXP-01 : le passage de l'Explorer à `GET /api/v1/feed` (FR-018) est consigné dans `specs/001-parcourir-quiz-disponibles/plan.md` (section flow-back, addition datée).
 - Flow-back EXP-02B (041) — filtres et tri : ce dossier, §Flow-back EXP-02B (041) (2026-12-02) ; `specs/003-filtrer-trier-quiz/`.
+
+
+## Révision 2026-12-07 — flow-back EXP-02C (PLANT-50/PLANT-51)
+
+- Q1=B « titre seul » est **élargie** par une décision produit nouvelle (Q1=A d'EXP-02C) : la boîte unique matche le titre **ou** le `username` de l'auteur (côté serveur ; aucun champ, écran ni flux mobile nouveau ; debounce, seuil 2 caractères, filtres/tri inchangés). Correspondances de titre d'abord.
+- Les cartes de résultats affichent la ligne auteur (quiz communautaires) ou le badge « Officiel » (quiz éditoriaux).
+- Le segment « Personnes » reste réservé (non implémenté). La recherche d'espèce reste non planifiée.
+- Détail : `specs/004-rechercher-quiz-par-auteur/`.
