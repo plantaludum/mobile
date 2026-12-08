@@ -6,7 +6,6 @@ import org.plantaludum.mobileapp.features.explore.presentation.feed.components.t
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** EXP-02C: the card shows the author line OR the "Official" badge OR nothing — never both. */
 class QuizCardTrailingTest {
 
     private fun quiz(authorName: String? = null, isOfficial: Boolean = false) =

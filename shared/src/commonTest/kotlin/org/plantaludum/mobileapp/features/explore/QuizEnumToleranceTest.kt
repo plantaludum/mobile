@@ -107,7 +107,6 @@ class QuizEnumToleranceTest {
         client.close()
     }
 
-    // EXP-02C: an official quiz without a name deserializes and maps to the badge.
     @Test
     fun anEditorialQuizWithoutANameMapsToAnOfficialCard() = runTest {
         val body = """

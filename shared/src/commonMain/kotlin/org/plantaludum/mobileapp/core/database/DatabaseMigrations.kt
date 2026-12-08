@@ -27,8 +27,8 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
 }
 
 /**
- * v2 → v3 (EXP-02C): quizzes keep their author username and their official origin so that the
- * offline feed shows the author line and the "Official" badge like the online one.
+ * v2 → v3: quizzes keep their author username and their official origin so that the offline
+ * feed shows the author line and the "Official" badge like the online one.
  *
  * Additive only: existing rows get `authorName = NULL` and `isOfficial = 0`, i.e. neither line nor
  * badge until the next network refresh (graceful degradation, no forced re-download).

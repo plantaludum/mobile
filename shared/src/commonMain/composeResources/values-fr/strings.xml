@@ -21,7 +21,7 @@
     <string name="feed_cd_share">Partager</string>
     <string name="feed_cd_more">Plus d’options</string>
     <string name="feed_cd_create">Créer un quiz</string>
-    <!-- EXP-02C: author line (accessibility) and the "Official" badge (accessibility only, never displayed). -->
+    <!-- feed_quiz_official is an accessibility announcement only and is never displayed. -->
     <string name="feed_cd_author">Auteur : %1$s</string>
     <string name="feed_quiz_official">Officiel</string>
     <string name="feed_filters_quiz">Quiz</string>

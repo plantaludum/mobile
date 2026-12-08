@@ -89,8 +89,8 @@ private fun QuizHeader(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            // EXP-02C: metadata row = plant count, then (12 dp apart, Figma 790:6246) the author line
-            // or the "Official" badge. The plant count never shrinks; only the name ellipsizes.
+            // The plant count has no weight so that it never shrinks; only the author name
+            // ellipsizes when the row is too narrow.
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -122,9 +122,8 @@ private fun QuizHeader(
 }
 
 /**
- * Author line of a community quiz (EXP-02C, Q6=A): decorative `circle-user-round` icon (14 dp,
- * aligned with Leaf) + the raw username, no prefix. Announced once as "Author: X" by the whole
- * group; the name ellipsizes on one line.
+ * The whole group is announced once as "Author: X", so that the decorative icon and the visible
+ * name are not read twice.
  */
 @Composable
 private fun AuthorLine(name: String, modifier: Modifier = Modifier) {
@@ -170,7 +169,7 @@ private val previewSpecies = listOf(
     QuizSpecies(2, "Bellis perennis L.", "Pâquerette", null, null, null),
 )
 
-/** EXP-02C: community quiz with a known author (long name to check the ellipsis). */
+/** The long name checks the ellipsis. */
 @androidx.compose.ui.tooling.preview.Preview
 @Composable
 fun QuizCardAuthorPreview() {
@@ -182,7 +181,6 @@ fun QuizCardAuthorPreview() {
     )
 }
 
-/** EXP-02C: official quiz — BadgeCheck alone, no name. */
 @androidx.compose.ui.tooling.preview.Preview
 @Composable
 fun QuizCardOfficialPreview() {

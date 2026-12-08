@@ -18,8 +18,7 @@ interface QuizDao {
     @Upsert
     suspend fun upsertTaxons(taxons: List<TaxonEntity>)
 
-    // Insert-or-update that never clobbers the locally-set isFavorite flag. EXP-02C: the author
-    // name and the official origin are refreshed with the rest of the row (cache v3).
+    // Insert-or-update that never clobbers the locally-set isFavorite flag.
     @Query(
         "INSERT INTO quiz(id, name, isFavorite, cachedAt, createdAt, authorName, isOfficial) " +
             "VALUES(:id, :name, 0, :cachedAt, :createdAt, :authorName, :isOfficial) " +

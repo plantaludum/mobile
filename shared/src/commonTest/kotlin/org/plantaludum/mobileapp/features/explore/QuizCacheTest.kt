@@ -493,8 +493,6 @@ class QuizCacheTest {
         assertEquals("http://img/1", species.imageUrl)
     }
 
-    // --- EXP-02C: author name and official origin in the cache (v3) ---
-
     @Test
     fun authorNameAndOfficialOriginRoundTripThroughTheCache() = runBlocking {
         val local = RoomQuizLocalDataSource(FakeQuizDao())

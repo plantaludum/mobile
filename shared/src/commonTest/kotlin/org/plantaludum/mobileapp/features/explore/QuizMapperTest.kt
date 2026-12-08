@@ -5,7 +5,6 @@ import org.plantaludum.mobileapp.features.explore.data.mappers.toQuiz
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** EXP-02C: author name and official origin traverse the network mapper without invention. */
 class QuizMapperTest {
 
     private fun dto(type: QuizDtoOut.Type, authorName: String?) = QuizDtoOut(

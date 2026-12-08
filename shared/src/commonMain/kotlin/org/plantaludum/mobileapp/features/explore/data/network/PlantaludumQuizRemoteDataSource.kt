@@ -18,7 +18,6 @@ class PlantaludumQuizRemoteDataSource(
                 size = size,
                 includeTaxon = true,
                 includeTaxonPreview = true,
-                // EXP-02C (Q4=A): always ask for the author's username (card author line).
                 includeAuthor = true,
             ).response
         }.map { envelope ->

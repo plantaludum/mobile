@@ -7,13 +7,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * EXP-02C: the v2 → v3 migration is additive.
- *
- * Lives in `iosTest`, not `commonTest`: on the Android host JVM the bundled driver loads its
- * Android variant, whose native `sqliteJni` library is absent (plan risk M8, observed). The
- * native iOS target runs the real bundled SQLite; the Android device check is V6. Runs the real [MIGRATION_2_3] on a v2 schema (the
- * DDL of `schemas/.../2.json`) in an in-memory bundled SQLite: both columns appear with the right
- * nullability/default and an existing cached quiz survives untouched.
+ * Lives in `iosTest`, not `commonTest`, because on the Android host JVM the bundled driver loads
+ * its Android variant, whose native `sqliteJni` library is absent. The v2 schema below is the DDL
+ * of `schemas/.../2.json`; keep it in sync if that file is regenerated.
  */
 class RoomMigration2To3Test {
 

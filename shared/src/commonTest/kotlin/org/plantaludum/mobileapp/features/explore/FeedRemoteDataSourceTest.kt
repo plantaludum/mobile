@@ -61,7 +61,7 @@ class FeedRemoteDataSourceTest {
         assertEquals("20", request.url.parameters["size"])
         assertEquals("true", request.url.parameters["includeTaxon"])
         assertEquals("true", request.url.parameters["includeTaxonPreview"])
-        assertEquals("true", request.url.parameters["includeAuthor"]) // EXP-02C
+        assertEquals("true", request.url.parameters["includeAuthor"])
         assertTrue(result is Result.Success)
         assertEquals(listOf("q1"), result.data.items.map { it.id })
         client.close()
