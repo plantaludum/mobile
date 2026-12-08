@@ -15,13 +15,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.CircleUserRound
 import com.composables.icons.lucide.Leaf
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
 import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
 import plantaludum.shared.generated.resources.Res
+import plantaludum.shared.generated.resources.feed_cd_author
 import plantaludum.shared.generated.resources.feed_quiz_species_count
 
 /**
@@ -45,6 +50,7 @@ fun QuizCard(
         QuizHeader(
             title = quiz.name,
             speciesCount = quiz.species.size,
+            trailing = quiz.toCardTrailing(),
         )
 
         LazyRow(
@@ -65,6 +71,7 @@ fun QuizCard(
 private fun QuizHeader(
     title: String,
     speciesCount: Int,
+    trailing: QuizCardTrailing,
 ) {
     Row(
         modifier = Modifier
@@ -82,23 +89,64 @@ private fun QuizHeader(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
+            // EXP-02C: metadata row = plant count, then (12 dp apart, Figma 790:6246) the author line
+            // or the "Official" badge. The plant count never shrinks; only the name ellipsizes.
             Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = Lucide.Leaf,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(14.dp),
-                )
-                Text(
-                    text = stringResource(Res.string.feed_quiz_species_count, speciesCount),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Lucide.Leaf,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Text(
+                        text = stringResource(Res.string.feed_quiz_species_count, speciesCount),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                when (trailing) {
+                    is QuizCardTrailing.Author -> AuthorLine(trailing.name, Modifier.weight(1f, fill = false))
+                    QuizCardTrailing.Official -> OfficialBadge()
+                    QuizCardTrailing.None -> Unit
+                }
             }
         }
+    }
+}
+
+/**
+ * Author line of a community quiz (EXP-02C, Q6=A): decorative `circle-user-round` icon (14 dp,
+ * aligned with Leaf) + the raw username, no prefix. Announced once as "Author: X" by the whole
+ * group; the name ellipsizes on one line.
+ */
+@Composable
+private fun AuthorLine(name: String, modifier: Modifier = Modifier) {
+    val description = stringResource(Res.string.feed_cd_author, name)
+    Row(
+        modifier = modifier.clearAndSetSemantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Lucide.CircleUserRound,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(14.dp),
+        )
+        Text(
+            text = name,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -116,3 +164,30 @@ fun QuizCardPreview() {
         ),
     )
 }
+
+private val previewSpecies = listOf(
+    QuizSpecies(1, "Papaver dubium L.", "Petit coquelicot", null, "GBIF", "CC BY 4.0"),
+    QuizSpecies(2, "Bellis perennis L.", "Pâquerette", null, null, null),
+)
+
+/** EXP-02C: community quiz with a known author (long name to check the ellipsis). */
+@androidx.compose.ui.tooling.preview.Preview
+@Composable
+fun QuizCardAuthorPreview() {
+    QuizCard(
+        quiz = Quiz(
+            id = "2", name = "Fleurs des prés", species = previewSpecies,
+            authorName = "botaniste75-qui-a-un-pseudonyme-vraiment-tres-long",
+        ),
+    )
+}
+
+/** EXP-02C: official quiz — BadgeCheck alone, no name. */
+@androidx.compose.ui.tooling.preview.Preview
+@Composable
+fun QuizCardOfficialPreview() {
+    QuizCard(
+        quiz = Quiz(id = "3", name = "Les fleurs des prés", species = previewSpecies, isOfficial = true),
+    )
+}
+
