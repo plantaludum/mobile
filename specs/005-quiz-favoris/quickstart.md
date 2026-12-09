@@ -31,7 +31,7 @@ Ce guide couvre la validation **sur appareil/émulateur** (V1–V12) et les vér
   - `SERVER_PORT=8081 mvn -pl server spring-boot:run` puis health **200** avant tout scénario ;
   - `mvn -N liquibase:update` : **EXP-05 n'ajoute aucun changeSet** (aucun DDL) ; la commande ne sert qu'à garantir la base à jour.
 - **Seed** : `./seed up --type dev` (quiz démo) ; sur une base déjà seedée, `./seed replay quiz:demo-quizzes` puis `./seed up --type dev`. Des favoris préalables ne sont **pas** requis (les scénarios en créent) sauf pour la fixture de volumétrie de V5.
-- **SDK** : développement via l'`includeBuild` existant ; **validation finale au tag `sdk-v0.5.0`** (api T265), consommé par l'`includeBuild` — le build mobile ne résout jamais le dépôt Maven. Après le tag : `plantaludum-apiSdk = "0.5.0"` dans `gradle/libs.versions.toml` (T296). **Ne pas valider sur 0.4.0** : `liked` y est absent et `LIKED_AT` inconnu.
+- **SDK** : **`includeBuild("../api/sdk")` obligatoire** — le SDK n'est **pas publié** (aucun tag `sdk-v0.5.0`, aucun artefact GitHub Packages) tant que l'app n'est pas en production. Le checkout `api/` doit être sur un `main` contenant `412a14a` (SDK local en `0.5.0`), catalogue `plantaludum-apiSdk = "0.5.0"`. **Ne pas valider sur 0.4.0** : `liked` y est absent et `LIKED_AT` inconnu. *(amendé 2026-12-09 — décision utilisateur : publication du SDK différée tant que l'app n'est pas en production)*
 - **Ordre de déploiement** : API EXP-05 **avant** l'app (une app 0.5.0 contre une API ancienne verrait `liked` ignoré et `LIKED_AT` en 400).
 - **Realm Keycloak de dev configuré (obligatoire, sinon 403)** : les endpoints like (et parties, amitiés) exigent le rôle API `USER`, lu dans un claim **plat `roles`** du jeton. Un realm neuf n'a ni ce rôle ni ce claim : le jeton est valide (pas de 401) mais tous ces appels répondent **403** (cause du retour de validation du 2026-12-09). Configuration idempotente, depuis `plantaludum/api` :
   ```bash
@@ -369,7 +369,7 @@ docker compose logs --since 10m keycloak # fenêtre récente
 
 ## 5. Points d'attention
 
-- **SDK 0.5.0 additif** : l'app envoie `liked`/`LIKED_AT` ; une API **ancienne** les ignore (`liked` absent = tout le catalogue) et répond 400 sur `LIKED_AT` ⇒ **déployer l'API avant l'app**. Ne pas valider la liste connectée sur 0.4.0.
+- **SDK 0.5.0 additif, non publié** : l'app envoie `liked`/`LIKED_AT` ; une API **ancienne** les ignore (`liked` absent = tout le catalogue) et répond 400 sur `LIKED_AT` ⇒ **déployer l'API avant l'app**. Le mobile compile contre `api/sdk` via `includeBuild` (pas de dépôt Maven) ; `0.4.0` interdit. *(amendé 2026-12-09 — décision utilisateur : publication du SDK différée tant que l'app n'est pas en production)*
 - **Aucun changeSet EXP-05** : si `quiz_like` n'a pas `liked_at` ou l'unicité `(user_id, quiz_id)`, la base ou la branche n'est pas la bonne — ne pas créer de migration « pour réparer ».
 - **Cœur = store Room** : `quiz.isFavorite` doit rester **0** partout (C-M1). Un cœur rempli qui met `isFavorite = 1` signale une régression.
 - **Ordre de la liste connectée** : `liked_at DESC, created_at DESC, id ASC` (départage serveur). Un ordre local différent après merge est attendu si deux likes ont la même seconde (M-2, plan §B.3).
@@ -382,4 +382,4 @@ docker compose logs --since 10m keycloak # fenêtre récente
 
 ## 6. État de la tranche
 
-**Phase implement (2026-12-09)** : code livré sur les branches locales `feat/exp-05-quiz-favoris` (api et mobile, non mergées, non poussées), gates automatisées vertes (voir `tasks.md` §Implémentation). **V1–V12 restent à jouer par l'utilisateur.** Deux préalables ne sont pas encore remplis : le tag `sdk-v0.5.0` (publication bloquée jusqu'au merge api) et une API EXP-05 sur `:8081` (l'instance actuelle sert l'ancien code). En attendant le tag, valider avec l'`includeBuild` sur le checkout de la branche api, puis revalider V4/V5 au tag.
+**Clôturée le 2026-12-09.** **Validée par l'utilisateur le 2026-12-09, scénarios partiellement rejoués, accord explicite** (« Je n'ai pas tout testé, mais je valide »). Les scénarios V1–V12 restent utilisables pour une revalidation complète ; aucun résultat V par V n'a été consigné. Code mergé sur `main` (api et mobile) ; SDK `0.5.0` **non publié** (décision utilisateur du 2026-12-09 : publication différée jusqu'à la mise en production) et consommé via `includeBuild("../api/sdk")`. Le prérequis Keycloak (`api/dev/keycloak-dev-setup.sh`) reste nécessaire sur tout nouveau realm.
