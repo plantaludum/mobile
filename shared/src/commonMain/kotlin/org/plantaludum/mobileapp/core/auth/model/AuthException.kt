@@ -10,4 +10,11 @@ sealed class AuthException(message: String, cause: Throwable? = null) :
     /** The authorization or token request failed. */
     class Failed(message: String, cause: Throwable? = null) :
         AuthException(message, cause)
+
+    /**
+     * The token endpoint explicitly refused the refresh token (HTTP 400/401, typically
+     * `invalid_grant`: expired, revoked or SSO session ended). Only this failure ends the session;
+     * an unreachable server or a 5xx/429 leaves it in place.
+     */
+    class Rejected(message: String) : AuthException(message)
 }

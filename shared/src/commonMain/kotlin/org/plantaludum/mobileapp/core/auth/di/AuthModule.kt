@@ -36,6 +36,6 @@ val authModule = module {
 
     // Application-lifetime scope for the session source of truth.
     single<CoroutineScope> { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
-    single { SessionRepository(authService = get(), cacheMaintenanceDao = get(), scope = get()) }
+    single { SessionRepository(authService = get<AuthService>(), cacheMaintenanceDao = get(), scope = get()) }
     single<ProfileSource> { get<SessionRepository>() }
 }

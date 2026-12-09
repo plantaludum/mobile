@@ -16,6 +16,7 @@ import io.ktor.client.request.forms.FormDataContent
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
@@ -34,18 +35,18 @@ class AuthService(
     private val browser: BrowserAuthenticator,
     private val tokenStore: SecureTokenStore,
     private val httpClient: HttpClient,
-) {
-    suspend fun login(): TokenSet = authenticate(config.authEndpoint)
-    suspend fun register(): TokenSet = authenticate(config.registrationEndpoint)
+) : SessionAuthenticator {
+    override suspend fun login(): TokenSet = authenticate(config.authEndpoint)
+    override suspend fun register(): TokenSet = authenticate(config.registrationEndpoint)
 
-    suspend fun currentTokens(): TokenSet? = tokenStore.load()
+    override suspend fun currentTokens(): TokenSet? = tokenStore.load()
 
     /**
      * Ends the session server-side (RP-initiated logout, revoking the refresh
      * token / Keycloak session) and then clears the local tokens. The server call
      * is best-effort: local tokens are always cleared.
      */
-    suspend fun logout() {
+    override suspend fun logout() {
         tokenStore.load()?.let { tokens ->
             try {
                 endSession(tokens.refreshToken)
@@ -76,31 +77,9 @@ class AuthService(
     }
 
     /** Exchanges [refreshToken] for a fresh [TokenSet] and persists it. */
-    suspend fun refresh(refreshToken: String, idToken: String = ""): TokenSet {
-        val response = httpClient.post(config.tokenEndpoint) {
-            // Override the client's default JSON content type: the token endpoint
-            // expects application/x-www-form-urlencoded.
-            contentType(ContentType.Application.FormUrlEncoded)
-            setBody(
-                FormDataContent(
-                    Parameters.build {
-                        append("grant_type", "refresh_token")
-                        append("client_id", config.clientId)
-                        append("refresh_token", refreshToken)
-                    }
-                )
-            )
-        }
-        if (!response.status.isSuccess()) {
-            throw AuthException.Failed("Token refresh failed: ${response.status}")
-        }
-        val tokens = response.body<TokenResponse>().toTokenSet(
-            previousRefreshToken = refreshToken,
-            previousIdToken = idToken,
-        )
-        tokenStore.save(tokens)
-        return tokens
-    }
+    override suspend fun refresh(refreshToken: String, idToken: String): TokenSet =
+        httpClient.requestTokenRefresh(config.tokenEndpoint, config.clientId, refreshToken, idToken)
+            .also { tokenStore.save(it) }
 
     private suspend fun authenticate(authEndpoint: String): TokenSet {
         val tokens = browser.authenticate(authRequest(authEndpoint))
@@ -114,5 +93,42 @@ class AuthService(
         clientId = config.clientId,
         redirectUri = config.redirectUri,
         scopes = config.scopes.split(' ').filter { it.isNotBlank() },
+    )
+}
+
+/**
+ * Runs the `refresh_token` grant against [tokenEndpoint]. A 400 or 401 answer is an explicit
+ * refusal ([AuthException.Rejected]); any other non-2xx status is [AuthException.Failed]; network
+ * and timeout exceptions propagate unchanged.
+ */
+internal suspend fun HttpClient.requestTokenRefresh(
+    tokenEndpoint: String,
+    clientId: String,
+    refreshToken: String,
+    idToken: String,
+): TokenSet {
+    val response = post(tokenEndpoint) {
+        // Override the client's default JSON content type: the token endpoint
+        // expects application/x-www-form-urlencoded.
+        contentType(ContentType.Application.FormUrlEncoded)
+        setBody(
+            FormDataContent(
+                Parameters.build {
+                    append("grant_type", "refresh_token")
+                    append("client_id", clientId)
+                    append("refresh_token", refreshToken)
+                }
+            )
+        )
+    }
+    when {
+        response.status == HttpStatusCode.BadRequest || response.status == HttpStatusCode.Unauthorized ->
+            throw AuthException.Rejected("Token refresh rejected: ${response.status}")
+        !response.status.isSuccess() ->
+            throw AuthException.Failed("Token refresh failed: ${response.status}")
+    }
+    return response.body<TokenResponse>().toTokenSet(
+        previousRefreshToken = refreshToken,
+        previousIdToken = idToken,
     )
 }
