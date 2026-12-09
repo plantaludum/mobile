@@ -16,6 +16,7 @@ import org.plantaludum.mobileapp.core.domain.onError
 import org.plantaludum.mobileapp.core.domain.onSuccess
 import org.plantaludum.mobileapp.features.explore.domain.QuizPage
 import org.plantaludum.mobileapp.features.explore.domain.QuizRepository
+import org.plantaludum.mobileapp.features.favorites.domain.FavoriteRepository
 
 private val PAGE_SIZE = QuizRepository.DEFAULT_PAGE_SIZE
 
@@ -29,6 +30,7 @@ private val PAGE_SIZE = QuizRepository.DEFAULT_PAGE_SIZE
 class FeedViewModel(
     private val quizRepository: QuizRepository,
     private val profileSource: ProfileSource,
+    private val favoriteRepository: FavoriteRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(FeedState())
@@ -38,6 +40,7 @@ class FeedViewModel(
 
     init {
         observeProfile()
+        observeFavorites()
         loadFirstPage()
     }
 
@@ -50,6 +53,7 @@ class FeedViewModel(
             FeedAction.OnCreateQuiz -> Logger.i { "Create quiz" }
             // Handled by FeedScreenRoot (navigation).
             FeedAction.OnProfileClick -> Unit
+            is FeedAction.OnToggleFavorite -> viewModelScope.launch { favoriteRepository.toggle(action.quiz) }
         }
     }
 
@@ -79,6 +83,7 @@ class FeedViewModel(
     }
 
     private fun applyFirstPage(page: QuizPage) {
+        rememberFavoriteSnapshots(page)
         _state.update {
             it.copy(
                 quizzes = page.quizzes,
@@ -113,6 +118,7 @@ class FeedViewModel(
     }
 
     private fun applyNextPage(page: QuizPage) {
+        rememberFavoriteSnapshots(page)
         _state.update { state ->
             state.copy(
                 quizzes = (state.quizzes + page.quizzes).distinctBy { it.id },
@@ -126,6 +132,16 @@ class FeedViewModel(
             )
         }
     }
+
+    // A favorite pulled from another device only has its id: seeing its card here stores the
+    // snapshot that the offline favorites list needs.
+    private fun rememberFavoriteSnapshots(page: QuizPage) {
+        viewModelScope.launch { favoriteRepository.rememberSnapshots(page.quizzes) }
+    }
+
+    private fun observeFavorites() = favoriteRepository.favoriteIds
+        .onEach { ids -> _state.update { it.copy(favoriteIds = ids) } }
+        .launchIn(viewModelScope)
 
     private fun observeProfile() = profileSource.profile
         .onEach { profile -> _state.update { it.copy(profile = profile) } }

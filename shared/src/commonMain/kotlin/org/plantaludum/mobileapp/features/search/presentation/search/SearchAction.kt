@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.features.search.presentation.search
 
+import org.plantaludum.mobileapp.features.explore.domain.Quiz
 import org.plantaludum.mobileapp.features.explore.domain.QuizOrigin
 import org.plantaludum.mobileapp.features.explore.domain.QuizSort
 
@@ -30,4 +31,7 @@ sealed interface SearchAction {
      * same action backs the filtered empty state's one-tap reset.
      */
     data object OnResetFilters : SearchAction
+
+    /** The heart of a result card: adds or removes the quiz from the favorites. */
+    data class OnToggleFavorite(val quiz: Quiz) : SearchAction
 }

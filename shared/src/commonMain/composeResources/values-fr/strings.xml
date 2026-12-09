@@ -18,6 +18,10 @@
     <string name="feed_cd_menu">Menu</string>
     <string name="feed_cd_search">Rechercher</string>
     <string name="feed_cd_favorite">Ajouter aux favoris</string>
+    <string name="feed_cd_favorite_remove">Retirer des favoris</string>
+    <string name="favorites_title">Quiz favoris</string>
+    <string name="favorites_empty">Aucun quiz favori pour le moment.</string>
+    <string name="favorites_cd_back">Retour</string>
     <string name="feed_cd_share">Partager</string>
     <string name="feed_cd_more">Plus d’options</string>
     <string name="feed_cd_create">Créer un quiz</string>

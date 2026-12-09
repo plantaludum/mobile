@@ -117,3 +117,29 @@ internal fun quizDto(id: String) = QuizDtoOut(
     id = id, name = "Quiz $id", type = QuizDtoOut.Type.USER_REGISTERED, visibility = QuizDtoOut.Visibility.GLOBAL,
     species = emptyList(), createdAt = "2026-01-01T00:00:00", updatedAt = "2026-01-01T00:00:00",
 )
+
+/** Favorites store for ViewModel tests: records toggles and snapshots, no server. */
+internal class FakeFavoriteRepository(
+    initial: Set<String> = emptySet(),
+    private val anonymousCards: List<Quiz> = emptyList(),
+) : org.plantaludum.mobileapp.features.favorites.domain.FavoriteRepository {
+    private val ids = MutableStateFlow(initial)
+    val toggled = mutableListOf<String>()
+    val snapshots = mutableListOf<String>()
+    var syncCalls = 0
+    var pages: MutableMap<Int, Result<org.plantaludum.mobileapp.features.explore.domain.QuizPage, DataError.Remote>> = mutableMapOf()
+    val requestedPages = mutableListOf<Int>()
+
+    override val favoriteIds: Flow<Set<String>> = ids
+    override fun observeFavoriteQuizzes(): Flow<List<Quiz>> = ids.map { set -> anonymousCards.filter { it.id in set } }
+    override suspend fun toggle(quiz: Quiz) {
+        toggled += quiz.id
+        ids.value = if (quiz.id in ids.value) ids.value - quiz.id else ids.value + quiz.id
+    }
+    override suspend fun sync() { syncCalls++ }
+    override suspend fun rememberSnapshots(quizzes: List<Quiz>) { snapshots += quizzes.map { it.id } }
+    override suspend fun likedPage(page: Int, size: Int): Result<org.plantaludum.mobileapp.features.explore.domain.QuizPage, DataError.Remote> {
+        requestedPages += page
+        return pages[page] ?: Result.Error(DataError.Remote.NO_INTERNET)
+    }
+}

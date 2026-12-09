@@ -179,7 +179,11 @@ fun FeedScreen(
                     }
 
                     items(state.quizzes, key = { it.id }) { quiz ->
-                        QuizCard(quiz = quiz)
+                        QuizCard(
+                            quiz = quiz,
+                            isFavorite = quiz.id in state.favoriteIds,
+                            onToggleFavorite = { onAction(FeedAction.OnToggleFavorite(quiz)) },
+                        )
                     }
 
                     if (state.isLoadingMore) {

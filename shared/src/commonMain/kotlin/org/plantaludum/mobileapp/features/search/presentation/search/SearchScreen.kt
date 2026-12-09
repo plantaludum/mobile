@@ -191,7 +191,11 @@ fun SearchScreen(
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     items(state.quizzes, key = { it.id }) { quiz ->
-                        QuizCard(quiz = quiz)
+                        QuizCard(
+                            quiz = quiz,
+                            isFavorite = quiz.id in state.favoriteIds,
+                            onToggleFavorite = { onAction(SearchAction.OnToggleFavorite(quiz)) },
+                        )
                     }
 
                     if (state.isLoadingMore) {

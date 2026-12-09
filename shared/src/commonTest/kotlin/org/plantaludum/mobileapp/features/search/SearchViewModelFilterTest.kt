@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.features.search
 
+import org.plantaludum.mobileapp.features.favorites.FakeFavoriteRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -97,7 +98,7 @@ class SearchViewModelFilterTest {
     private fun viewModel(
         repo: FakeSearchRepository = FakeSearchRepository(),
         profileSource: FakeProfileSource = FakeProfileSource(),
-    ) = SearchViewModel(repo, profileSource)
+    ) = SearchViewModel(repo, profileSource, FakeFavoriteRepository())
 
     private suspend fun kotlinx.coroutines.test.TestScope.searchOnce(
         vm: SearchViewModel,

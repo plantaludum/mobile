@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.features.explore
 
+import org.plantaludum.mobileapp.features.favorites.FakeFavoriteRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -75,7 +76,7 @@ class FeedViewModelTest {
     fun startsInLoadingThenShowsTheList() = runTest(dispatcher) {
         val gate = CompletableDeferred<Unit>()
         val repo = FakeQuizRepository(mutableMapOf(0 to page("a"))).apply { this.gate = gate }
-        val viewModel = FeedViewModel(repo, FakeProfileSource())
+        val viewModel = FeedViewModel(repo, FakeProfileSource(), FakeFavoriteRepository())
 
         runCurrent()
         assertTrue(viewModel.state.value.isLoading)
@@ -94,7 +95,7 @@ class FeedViewModelTest {
     @Test
     fun emptyCatalogueShowsTheEmptyState() = runTest(dispatcher) {
         val repo = FakeQuizRepository(mutableMapOf(0 to Result.Success(QuizPage(emptyList(), 0, 0))))
-        val viewModel = FeedViewModel(repo, FakeProfileSource())
+        val viewModel = FeedViewModel(repo, FakeProfileSource(), FakeFavoriteRepository())
 
         advanceUntilIdle()
 
@@ -106,7 +107,7 @@ class FeedViewModelTest {
     @Test
     fun errorThenRetryRecovers() = runTest(dispatcher) {
         val repo = FakeQuizRepository(mutableMapOf(0 to Result.Error(DataError.Remote.NO_INTERNET)))
-        val viewModel = FeedViewModel(repo, FakeProfileSource())
+        val viewModel = FeedViewModel(repo, FakeProfileSource(), FakeFavoriteRepository())
 
         advanceUntilIdle()
         assertEquals(FeedError.NO_INTERNET, viewModel.state.value.error)
@@ -128,7 +129,7 @@ class FeedViewModelTest {
                 1 to page("b", page = 1, totalPages = 2),
             )
         )
-        val viewModel = FeedViewModel(repo, FakeProfileSource())
+        val viewModel = FeedViewModel(repo, FakeProfileSource(), FakeFavoriteRepository())
         advanceUntilIdle()
         assertFalse(viewModel.state.value.endReached)
 
@@ -151,7 +152,7 @@ class FeedViewModelTest {
                 1 to Result.Error(DataError.Remote.SERVER),
             )
         )
-        val viewModel = FeedViewModel(repo, FakeProfileSource())
+        val viewModel = FeedViewModel(repo, FakeProfileSource(), FakeFavoriteRepository())
         advanceUntilIdle()
 
         viewModel.onAction(FeedAction.OnLoadMore)
@@ -175,11 +176,30 @@ class FeedViewModelTest {
         val repo = FakeQuizRepository(
             mutableMapOf(0 to page("a", fromCache = true))
         )
-        val viewModel = FeedViewModel(repo, FakeProfileSource())
+        val viewModel = FeedViewModel(repo, FakeProfileSource(), FakeFavoriteRepository())
 
         advanceUntilIdle()
 
         assertTrue(viewModel.state.value.isFromCache)
         assertEquals(listOf("a"), viewModel.state.value.quizzes.map { it.id })
     }
+
+    @Test
+    fun cardsShowTheSharedFavoriteStateAndToggleIt() = runTest(dispatcher) {
+        val repo = FakeQuizRepository(mutableMapOf(0 to page("a", "b")))
+        val favorites = FakeFavoriteRepository(initial = setOf("a"))
+        val viewModel = FeedViewModel(repo, FakeProfileSource(), favorites)
+
+        advanceUntilIdle()
+        assertEquals(setOf("a"), viewModel.state.value.favoriteIds)
+        assertEquals(listOf("a", "b"), favorites.snapshots)
+
+        viewModel.onAction(FeedAction.OnToggleFavorite(quiz("a")))
+        advanceUntilIdle()
+
+        assertEquals(listOf("a"), favorites.toggled)
+        assertEquals(emptySet(), viewModel.state.value.favoriteIds)
+        assertEquals(listOf("a", "b"), viewModel.state.value.quizzes.map { it.id })
+    }
 }
+

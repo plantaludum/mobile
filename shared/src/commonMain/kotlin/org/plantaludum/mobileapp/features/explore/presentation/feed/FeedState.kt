@@ -24,6 +24,8 @@ data class FeedState(
     /** The list came from the local cache because the network failed (best-effort offline). */
     val isFromCache: Boolean = false,
     val profile: UserProfile? = null,
+    /** Ids of the favorite quizzes, to draw each card's heart. */
+    val favoriteIds: Set<String> = emptySet(),
 ) {
     /** Load finished with nothing to show and no error: render the explicit empty state. */
     val isEmpty: Boolean

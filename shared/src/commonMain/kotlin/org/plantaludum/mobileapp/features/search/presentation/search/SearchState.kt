@@ -33,6 +33,8 @@ data class SearchState(
     val isFilterSheetOpen: Boolean = false,
     /** True when the signed-in profile carries a subject (`MINE` can be offered). */
     val canFilterMine: Boolean = false,
+    /** Ids of the favorite quizzes, to draw each card's heart. */
+    val favoriteIds: Set<String> = emptySet(),
 ) {
     /** Trimmed query — the only form ever sent to the server (`name` filter). */
     val normalizedQuery: String

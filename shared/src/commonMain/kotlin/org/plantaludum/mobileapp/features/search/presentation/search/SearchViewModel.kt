@@ -21,6 +21,7 @@ import org.plantaludum.mobileapp.features.explore.domain.QuizFilters
 import org.plantaludum.mobileapp.features.explore.domain.QuizOrigin
 import org.plantaludum.mobileapp.features.explore.domain.QuizPage
 import org.plantaludum.mobileapp.features.explore.domain.QuizRepository
+import org.plantaludum.mobileapp.features.favorites.domain.FavoriteRepository
 import org.plantaludum.mobileapp.features.search.domain.SearchQuizRepository
 
 private val PAGE_SIZE = QuizRepository.DEFAULT_PAGE_SIZE
@@ -40,6 +41,7 @@ private val PAGE_SIZE = QuizRepository.DEFAULT_PAGE_SIZE
 class SearchViewModel(
     private val searchQuizRepository: SearchQuizRepository,
     private val profileSource: ProfileSource,
+    private val favoriteRepository: FavoriteRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SearchState())
@@ -66,6 +68,7 @@ class SearchViewModel(
 
     init {
         observeProfile()
+        observeFavorites()
     }
 
     fun onAction(action: SearchAction) {
@@ -78,6 +81,7 @@ class SearchViewModel(
             is SearchAction.OnOriginChange -> changeOrigin(action.origin)
             is SearchAction.OnSortChange -> applyFilters(_state.value.filters.copy(sort = action.sort))
             SearchAction.OnResetFilters -> applyFilters(QuizFilters.SearchDefault)
+            is SearchAction.OnToggleFavorite -> viewModelScope.launch { favoriteRepository.toggle(action.quiz) }
         }
     }
 
@@ -195,6 +199,7 @@ class SearchViewModel(
     }
 
     private fun applyFirstPage(page: QuizPage) {
+        rememberFavoriteSnapshots(page)
         _state.update {
             it.copy(
                 quizzes = page.quizzes,
@@ -208,6 +213,16 @@ class SearchViewModel(
             )
         }
     }
+
+    // A favorite pulled from another device only has its id: seeing its card here stores the
+    // snapshot that the offline favorites list needs.
+    private fun rememberFavoriteSnapshots(page: QuizPage) {
+        viewModelScope.launch { favoriteRepository.rememberSnapshots(page.quizzes) }
+    }
+
+    private fun observeFavorites() = favoriteRepository.favoriteIds
+        .onEach { ids -> _state.update { it.copy(favoriteIds = ids) } }
+        .launchIn(viewModelScope)
 
     private fun loadNextPage() {
         val current = _state.value
@@ -239,6 +254,7 @@ class SearchViewModel(
     }
 
     private fun applyNextPage(page: QuizPage) {
+        rememberFavoriteSnapshots(page)
         _state.update { state ->
             state.copy(
                 quizzes = (state.quizzes + page.quizzes).distinctBy { it.id },
