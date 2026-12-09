@@ -17,6 +17,7 @@ import org.plantaludum.mobileapp.features.`debug-profile`.presentation.DebugProf
 import org.plantaludum.mobileapp.features.explore.presentation.feed.FeedScreenRoot
 import org.plantaludum.mobileapp.features.favorites.data.FavoriteSessionSync
 import org.plantaludum.mobileapp.features.favorites.domain.FavoriteRepository
+import org.plantaludum.mobileapp.features.favorites.presentation.FavoritesScreenRoot
 import org.plantaludum.mobileapp.features.search.presentation.search.SearchScreenRoot
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -56,6 +57,14 @@ fun AppShell() {
             composable<ExploreRoute> {
                 FeedScreenRoot(
                     contentPadding = innerPadding,
+                    onProfileClick = { nestedNav.navigateToTab(ProfileRoute) },
+                    onFavoritesClick = { nestedNav.navigate(FavoritesRoute) },
+                )
+            }
+            composable<FavoritesRoute> {
+                FavoritesScreenRoot(
+                    contentPadding = innerPadding,
+                    onBack = { nestedNav.popBackStack() },
                     onProfileClick = { nestedNav.navigateToTab(ProfileRoute) },
                 )
             }

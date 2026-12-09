@@ -34,8 +34,11 @@ fun AppNavigationBar(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         TopLevelDestination.entries.forEach { dest ->
-            val selected = currentDestination?.destination?.hierarchy
-                ?.any { it.hasRoute(dest.route::class) } == true
+            val hierarchy = currentDestination?.destination?.hierarchy
+            val selected = hierarchy?.any {
+                it.hasRoute(dest.route::class) ||
+                    (dest == TopLevelDestination.Explore && it.hasRoute(FavoritesRoute::class))
+            } == true
             val label = stringResource(dest.labelRes)
             NavigationBarItem(
                 selected = selected,

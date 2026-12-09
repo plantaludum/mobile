@@ -23,6 +23,9 @@ import plantaludum.shared.generated.resources.feed_tab_species
 @Serializable data object SpeciesRoute
 @Serializable data object ProfileRoute
 
+/** Favorite quizzes, pushed from Explore; not a tab, so the bottom bar keeps Explore selected. */
+@Serializable data object FavoritesRoute
+
 /** The top-level destinations reachable from the bottom navigation bar. */
 enum class TopLevelDestination(
     val route: Any,

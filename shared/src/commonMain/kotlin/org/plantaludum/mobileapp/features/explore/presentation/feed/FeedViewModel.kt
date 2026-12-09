@@ -52,7 +52,7 @@ class FeedViewModel(
             FeedAction.OnMenuClick -> Logger.i { "Open menu" }
             FeedAction.OnCreateQuiz -> Logger.i { "Create quiz" }
             // Handled by FeedScreenRoot (navigation).
-            FeedAction.OnProfileClick -> Unit
+            FeedAction.OnProfileClick, FeedAction.OnFavoritesClick -> Unit
             is FeedAction.OnToggleFavorite -> viewModelScope.launch { favoriteRepository.toggle(action.quiz) }
         }
     }
@@ -148,7 +148,7 @@ class FeedViewModel(
         .launchIn(viewModelScope)
 }
 
-private fun DataError.Remote.toFeedError(): FeedError = when (this) {
+internal fun DataError.Remote.toFeedError(): FeedError = when (this) {
     DataError.Remote.NO_INTERNET -> FeedError.NO_INTERNET
     DataError.Remote.REQUEST_TIMEOUT -> FeedError.TIMEOUT
     DataError.Remote.SERVER -> FeedError.SERVER

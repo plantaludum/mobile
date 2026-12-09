@@ -7,6 +7,7 @@ sealed interface FeedAction {
     data object OnMenuClick : FeedAction
     data object OnProfileClick : FeedAction
     data object OnCreateQuiz : FeedAction
+    data object OnFavoritesClick : FeedAction
 
     /** Reloads the first page (empty state, error, or user pull-to-retry). */
     data object OnRetry : FeedAction

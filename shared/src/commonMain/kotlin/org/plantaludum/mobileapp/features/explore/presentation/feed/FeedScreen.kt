@@ -52,6 +52,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.plantaludum.mobileapp.core.auth.components.AvatarButton
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
 import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
+import org.plantaludum.mobileapp.features.explore.presentation.feed.components.FavoritesShortcut
 import org.plantaludum.mobileapp.features.explore.presentation.feed.components.QuizCard
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.feed_cd_menu
@@ -74,6 +75,7 @@ private const val LOAD_MORE_THRESHOLD = 3
 fun FeedScreenRoot(
     contentPadding: PaddingValues = PaddingValues(),
     onProfileClick: () -> Unit = {},
+    onFavoritesClick: () -> Unit = {},
     viewModel: FeedViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -82,8 +84,11 @@ fun FeedScreenRoot(
         state = state,
         onAction = { action ->
             // Navigation belongs to the caller; the rest is state.
-            if (action is FeedAction.OnProfileClick) onProfileClick()
-            else viewModel.onAction(action)
+            when (action) {
+                FeedAction.OnProfileClick -> onProfileClick()
+                FeedAction.OnFavoritesClick -> onFavoritesClick()
+                else -> viewModel.onAction(action)
+            }
         },
         contentPadding = contentPadding,
     )
@@ -155,6 +160,10 @@ fun FeedScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
+            // In the list the shortcut scrolls with the content; in the other states it stays on top,
+            // so that the favorites remain reachable while the feed is loading, failed or offline.
+            val showsList = state.quizzes.isNotEmpty() || !(state.isLoading || state.error != null || state.isEmpty)
+            if (!showsList) FavoritesShortcut(onClick = { onAction(FeedAction.OnFavoritesClick) })
             when {
                 state.isLoading && state.quizzes.isEmpty() ->
                     LoadingState()
@@ -172,6 +181,7 @@ fun FeedScreen(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
                 ) {
+                    item { FavoritesShortcut(onClick = { onAction(FeedAction.OnFavoritesClick) }) }
                     item { FeedFilters() }
 
                     if (state.isFromCache) {
@@ -210,7 +220,7 @@ fun FeedScreen(
 }
 
 @Composable
-private fun LoadingState() {
+internal fun LoadingState() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             CircularProgressIndicator()
@@ -225,7 +235,7 @@ private fun LoadingState() {
 }
 
 @Composable
-private fun MessageState(message: String) {
+internal fun MessageState(message: String) {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
         Text(
             text = message,
@@ -237,7 +247,7 @@ private fun MessageState(message: String) {
 }
 
 @Composable
-private fun ErrorState(message: String, onRetry: () -> Unit) {
+internal fun ErrorState(message: String, onRetry: () -> Unit) {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
@@ -255,7 +265,7 @@ private fun ErrorState(message: String, onRetry: () -> Unit) {
 }
 
 @Composable
-private fun OfflineBanner(message: String) {
+internal fun OfflineBanner(message: String) {
     Text(
         text = message,
         style = MaterialTheme.typography.bodySmall,
@@ -267,7 +277,7 @@ private fun OfflineBanner(message: String) {
 }
 
 @Composable
-private fun PageLoadingFooter() {
+internal fun PageLoadingFooter() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -279,7 +289,7 @@ private fun PageLoadingFooter() {
 }
 
 @Composable
-private fun PageErrorFooter(message: String, retryLabel: String, onRetry: () -> Unit) {
+internal fun PageErrorFooter(message: String, retryLabel: String, onRetry: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -300,7 +310,7 @@ private fun PageErrorFooter(message: String, retryLabel: String, onRetry: () -> 
 }
 
 @Composable
-private fun feedErrorMessage(error: FeedError): String = when (error) {
+internal fun feedErrorMessage(error: FeedError): String = when (error) {
     FeedError.NO_INTERNET -> stringResource(Res.string.feed_error_network)
     FeedError.TIMEOUT -> stringResource(Res.string.feed_error_timeout)
     FeedError.SERVER, FeedError.UNKNOWN -> stringResource(Res.string.feed_error)
