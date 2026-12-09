@@ -40,6 +40,27 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
+/**
+ * v3 -> v4: two durable tables for favorite quizzes and their pending server operations. They are
+ * kept out of `CacheMaintenanceDao`, so neither logout nor cache purges remove them.
+ *
+ * Additive only: no existing row moves. `quiz.isFavorite` stays unused and is 0 on every cached row.
+ * The DDL is copied from `schemas/.../4.json`; Room validates it against the entities at startup.
+ */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.exec(
+            "CREATE TABLE IF NOT EXISTS `favorite_quiz` (`quizId` TEXT NOT NULL, `likedAt` TEXT NOT NULL, " +
+                "`ownerSubject` TEXT, `name` TEXT, `createdAt` TEXT, `authorName` TEXT, `isOfficial` INTEGER NOT NULL, " +
+                "`speciesJson` TEXT, PRIMARY KEY(`quizId`))",
+        )
+        connection.exec(
+            "CREATE TABLE IF NOT EXISTS `favorite_pending_op` (`quizId` TEXT NOT NULL, `subject` TEXT NOT NULL, " +
+                "`liked` INTEGER NOT NULL, `queuedAt` INTEGER NOT NULL, PRIMARY KEY(`quizId`))",
+        )
+    }
+}
+
 /** Minimal DDL helper for a [SQLiteConnection] (no bindings needed for schema migrations). */
 private fun SQLiteConnection.exec(sql: String) {
     prepare(sql).use { it.step() }
