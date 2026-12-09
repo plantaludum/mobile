@@ -1,0 +1,120 @@
+package org.plantaludum.mobileapp.features.`quiz-detail`.presentation
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.plantaludum.mobileapp.features.`quiz-detail`.domain.ObservationsAvailability
+import org.plantaludum.mobileapp.features.`quiz-detail`.domain.QuizDetail
+import org.plantaludum.mobileapp.features.`quiz-detail`.domain.QuizDetailRepository
+import org.plantaludum.mobileapp.features.`quiz-detail`.domain.QuizDetailResult
+import org.plantaludum.mobileapp.features.`quiz-detail`.domain.toQuiz
+import org.plantaludum.mobileapp.features.favorites.domain.FavoriteRepository
+
+/** Pause between two silent loads while species are PENDING; the API waits up to 4 s itself. */
+internal const val PENDING_RETRY_DELAY_MS = 3_000L
+
+/**
+ * Detail screen of one quiz. The heart comes from the favorites store; images come from the API
+ * only. While the API still fetches images for some species (PENDING), the detail is loaded again
+ * silently, at most [MAX_PENDING_RETRIES] times, [PENDING_RETRY_DELAY_MS] apart. The retries stop
+ * when no species is PENDING, when a load fails (the shown detail stays), or when the screen goes
+ * away, because they live in [viewModelScope].
+ */
+class QuizDetailViewModel(
+    private val quizId: String,
+    private val repository: QuizDetailRepository,
+    private val favoriteRepository: FavoriteRepository,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow<QuizDetailState>(QuizDetailState.Loading)
+    val state = _state.asStateFlow()
+
+    private val _events = Channel<QuizDetailEvent>(Channel.BUFFERED)
+    val events = _events.receiveAsFlow()
+
+    private var favoriteIds: Set<String> = emptySet()
+    private var loadJob: Job? = null
+
+    init {
+        favoriteRepository.favoriteIds
+            .onEach { ids ->
+                favoriteIds = ids
+                _state.update { it.withFavorite(quizId in ids) }
+            }
+            .launchIn(viewModelScope)
+        load()
+    }
+
+    fun onAction(action: QuizDetailAction) {
+        when (action) {
+            QuizDetailAction.OnRetry -> load()
+            QuizDetailAction.OnToggleFavorite -> toggleFavorite()
+            // The single hook of the game epic: navigate to the game here once it exists.
+            QuizDetailAction.OnPlayClick -> viewModelScope.launch { _events.send(QuizDetailEvent.ShowComingSoon) }
+            // Navigation belongs to the screen root.
+            QuizDetailAction.OnBack -> Unit
+        }
+    }
+
+    private fun load() {
+        loadJob?.cancel()
+        _state.value = QuizDetailState.Loading
+        loadJob = viewModelScope.launch {
+            val isFavorite = quizId in favoriteIds
+            when (val result = repository.load(quizId)) {
+                is QuizDetailResult.Loaded -> {
+                    _state.value = QuizDetailState.Content(result.detail, isFavorite)
+                    retryWhilePending(result.detail)
+                }
+                is QuizDetailResult.OfflineSnapshot -> _state.value = QuizDetailState.Snapshot(result.quiz, isFavorite)
+                QuizDetailResult.NotFound -> _state.value = QuizDetailState.NotFound
+                is QuizDetailResult.Error -> _state.value = QuizDetailState.Error(result.error)
+            }
+        }
+    }
+
+    private suspend fun retryWhilePending(first: QuizDetail) {
+        var detail = first
+        var retries = 0
+        while (detail.hasPendingSpecies() && retries < MAX_PENDING_RETRIES) {
+            delay(PENDING_RETRY_DELAY_MS)
+            retries++
+            val next = (repository.load(quizId) as? QuizDetailResult.Loaded)?.detail
+            if (next == null) {
+                // A failed retry keeps what is shown and stops: the user can still retry by hand.
+                _state.update { (it as? QuizDetailState.Content)?.copy(pendingRetries = MAX_PENDING_RETRIES) ?: it }
+                return
+            }
+            detail = next
+            _state.update { current ->
+                if (current is QuizDetailState.Content) current.copy(detail = next, pendingRetries = retries) else current
+            }
+        }
+    }
+
+    private fun toggleFavorite() {
+        val quiz = when (val current = _state.value) {
+            is QuizDetailState.Content -> current.detail.toQuiz()
+            is QuizDetailState.Snapshot -> current.quiz
+            else -> return
+        }
+        viewModelScope.launch { favoriteRepository.toggle(quiz) }
+    }
+
+    private fun QuizDetail.hasPendingSpecies(): Boolean = species.any { it.availability == ObservationsAvailability.PENDING }
+
+    private fun QuizDetailState.withFavorite(isFavorite: Boolean): QuizDetailState = when (this) {
+        is QuizDetailState.Content -> copy(isFavorite = isFavorite)
+        is QuizDetailState.Snapshot -> copy(isFavorite = isFavorite)
+        else -> this
+    }
+}
