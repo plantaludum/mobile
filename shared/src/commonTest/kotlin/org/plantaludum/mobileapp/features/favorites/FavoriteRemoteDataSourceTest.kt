@@ -35,6 +35,7 @@ class FavoriteRemoteDataSourceTest {
             HttpStatusCode.NotFound to LikeOutcome.GONE,
             HttpStatusCode.BadRequest to LikeOutcome.REJECTED,
             HttpStatusCode.Unauthorized to LikeOutcome.RETRY,
+            HttpStatusCode.Forbidden to LikeOutcome.RETRY,
             HttpStatusCode.TooManyRequests to LikeOutcome.RETRY,
             HttpStatusCode.ServiceUnavailable to LikeOutcome.RETRY,
         )
@@ -48,6 +49,7 @@ class FavoriteRemoteDataSourceTest {
         assertEquals(LikeOutcome.DONE, source(engine(HttpStatusCode.NoContent, "")).unlike("q1"))
         assertEquals(LikeOutcome.DONE, source(engine(HttpStatusCode.NotFound)).unlike("q1"))
         assertEquals(LikeOutcome.RETRY, source(engine(HttpStatusCode.InternalServerError)).unlike("q1"))
+        assertEquals(LikeOutcome.RETRY, source(engine(HttpStatusCode.Forbidden)).unlike("q1"))
     }
 
     @Test

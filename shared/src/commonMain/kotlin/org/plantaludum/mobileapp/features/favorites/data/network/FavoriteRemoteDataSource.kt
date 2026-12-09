@@ -26,7 +26,11 @@ enum class LikeOutcome {
     /** Any other client error: retrying would not help. */
     REJECTED,
 
-    /** Network failure, 401, 408, 429 or 5xx: keep the operation for a later attempt. */
+    /**
+     * Network failure, 401, 403, 408, 429 or 5xx: keep the operation for a later attempt. A 403
+     * says the account lacks the API role (server or realm setup), not that the quiz is wrong, so
+     * dropping the favorite would lose it for a configuration error.
+     */
     RETRY,
 }
 
@@ -85,7 +89,7 @@ class PlantaludumFavoriteRemoteDataSource(
         return when (status) {
             in 200..299, alreadyDone -> LikeOutcome.DONE
             404 -> LikeOutcome.GONE
-            401, 408, 429, in 500..599 -> LikeOutcome.RETRY
+            401, 403, 408, 429, in 500..599 -> LikeOutcome.RETRY
             else -> LikeOutcome.REJECTED
         }
     }

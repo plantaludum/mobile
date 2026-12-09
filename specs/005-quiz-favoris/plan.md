@@ -121,9 +121,11 @@ Puis `sync()` est lancé sur le scope applicatif. Le cœur suit le flux Room : l
 | 2xx / 409 (like) / 404 (unlike) | opération retirée | opération retirée |
 | 404 `like` (quiz invisible ou absent) | opération **et favori** retirés | — |
 | autre 4xx (hors 401, 408, 429) | opération et favori retirés, log | opération retirée, log |
-| réseau, 401, 408, 429, 5xx | arrêt du flush, tout reste | idem |
+| réseau, 401, **403**, 408, 429, 5xx | arrêt du flush, tout reste | idem |
 
    L'opération n'est retirée que si elle porte toujours le même `liked` et le même compte (un toggle pendant l'envoi est conservé).
+
+   *(Amendé 2026-12-09, retour de validation T303 : **403 rejoint les réponses « à réessayer »**. Un 403 vient d'un compte sans le rôle API `USER` (realm Keycloak non configuré), pas du quiz ; le classer « autre 4xx » retirait le favori de l'utilisateur pour une erreur de configuration. L'hydratation `GET /quiz-likes` en 403 était déjà retentée au déclencheur suivant, sans perte.)*
 2. Si le compte n'est pas encore hydraté dans ce processus et que la file est vide : `GET /quiz-likes`.
 3. **`reconcile(subject, serveur)`** (une transaction), en ignorant tout quiz ayant une opération en attente :
    - ligne d'un **autre** compte → retirée (son opération éventuelle reste en file pour lui) ;

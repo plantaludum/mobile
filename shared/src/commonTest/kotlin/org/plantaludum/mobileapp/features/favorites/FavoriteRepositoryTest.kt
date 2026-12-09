@@ -268,4 +268,18 @@ class FavoriteRepositoryTest {
         assertEquals("2026-01-01T09:00:00.000Z", likedAtOf("2026-01-01T10:00:00+01:00"))
         assertTrue(likedAtOf("2026-01-01T10:00:00") < likedAtOf("2026-01-01T10:00:00.001"))
     }
+
+    @Test
+    fun aForbiddenLikeKeepsTheFavoriteAndItsOperationForALaterAttempt() = runTest {
+        profile.signIn(USER)
+        remote.outcomes["q1"] = LikeOutcome.RETRY
+        val repo = repository()
+
+        repo.toggle(quiz("q1"))
+        advanceUntilIdle()
+
+        assertEquals(setOf("q1"), dao.favorites.value.keys)
+        assertEquals(setOf("q1"), dao.ops.keys)
+    }
 }
+
