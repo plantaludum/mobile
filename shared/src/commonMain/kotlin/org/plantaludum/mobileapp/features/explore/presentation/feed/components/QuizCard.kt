@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.features.explore.presentation.feed.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,10 +41,10 @@ import plantaludum.shared.generated.resources.feed_quiz_species_count
  * A quiz entry in the explore feed: name, plant count, then a carousel of its species with
  * name and cover image.
  *
- * The favorite heart at the end of the title row is the card's only action: there is no
- * share/menu or play button, and a tap on the card body does nothing until the detail screen
- * exists. Explore, Search and the favorites screen share this card, so the heart state comes from
- * the caller, which reads it from the favorites store.
+ * A tap on the card body opens the quiz detail ([onQuizClick]); the favorite heart at the end of
+ * the title row is a separate control that never opens it. There is no share/menu or play button
+ * on the card. Explore, Search and the favorites screen share this card, so the heart state comes
+ * from the caller, which reads it from the favorites store.
  */
 @Composable
 fun QuizCard(
@@ -51,10 +52,12 @@ fun QuizCard(
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier,
+    onQuizClick: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .clickable(onClick = onQuizClick)
             .padding(vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -151,7 +154,7 @@ fun favoriteButtonUi(isFavorite: Boolean): FavoriteButtonUi =
     else FavoriteButtonUi(Lucide.Heart, Res.string.feed_cd_favorite, isFilled = false)
 
 @Composable
-private fun FavoriteButton(isFavorite: Boolean, onClick: () -> Unit) {
+internal fun FavoriteButton(isFavorite: Boolean, onClick: () -> Unit) {
     val ui = favoriteButtonUi(isFavorite)
     IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
         Icon(

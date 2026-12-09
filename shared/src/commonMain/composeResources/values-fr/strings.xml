@@ -77,4 +77,16 @@
         <item quantity="other">%d actifs</item>
     </plurals>
     <string name="search_filtered_empty">Aucun quiz ne correspond à « %1$s » avec ces filtres.</string>
+    <string name="detail_action_start">Lancer une partie</string>
+    <plurals name="detail_species_count">
+        <item quantity="one">%1$d espèce</item>
+        <item quantity="other">%1$d espèces</item>
+    </plurals>
+    <string name="detail_coming_soon">Bientôt disponible</string>
+    <string name="detail_images_loading">Chargement des images…</string>
+    <string name="detail_not_found">Ce quiz n’est plus disponible.</string>
+    <string name="detail_info_show">Voir les informations</string>
+    <string name="detail_info_hide">Revoir l’image</string>
+    <string name="detail_info_title">Informations</string>
+    <string name="detail_by_author">Par %1$s</string>
 </resources>
