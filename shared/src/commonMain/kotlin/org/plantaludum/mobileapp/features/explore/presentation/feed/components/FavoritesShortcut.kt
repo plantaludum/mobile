@@ -40,7 +40,7 @@ fun FavoritesShortcut(onClick: () -> Unit, modifier: Modifier = Modifier) {
             .fillMaxWidth()
             // 8 dp at the bottom because the segment row below adds its own 8 dp, which gives the
             // 16 dp gap of the mockup.
-            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp)
+            .padding(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 8.dp)
             .clip(RoundedCornerShape(16.dp)),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
