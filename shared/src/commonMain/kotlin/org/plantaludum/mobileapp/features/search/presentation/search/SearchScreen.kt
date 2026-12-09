@@ -78,13 +78,17 @@ private const val LOAD_MORE_THRESHOLD = 3
 fun SearchScreenRoot(
     contentPadding: PaddingValues = PaddingValues(),
     onShowAllQuizzes: () -> Unit = {},
+    onQuizClick: (String) -> Unit = {},
     viewModel: SearchViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     SearchScreen(
         state = state,
-        onAction = viewModel::onAction,
+        onAction = { action ->
+            // Navigation belongs to the caller; the rest is state.
+            if (action is SearchAction.OnQuizClick) onQuizClick(action.quizId) else viewModel.onAction(action)
+        },
         contentPadding = contentPadding,
         onShowAllQuizzes = onShowAllQuizzes,
         scrollToTopEvents = viewModel.scrollToTopEvents,
@@ -195,6 +199,7 @@ fun SearchScreen(
                             quiz = quiz,
                             isFavorite = quiz.id in state.favoriteIds,
                             onToggleFavorite = { onAction(SearchAction.OnToggleFavorite(quiz)) },
+                            onQuizClick = { onAction(SearchAction.OnQuizClick(quiz.id)) },
                         )
                     }
 

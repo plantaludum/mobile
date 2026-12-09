@@ -14,6 +14,9 @@ sealed interface SearchAction {
     /** Infinite scroll: asks for the next page when the end of the list is reached. */
     data object OnLoadMore : SearchAction
 
+    /** A tap on a result card body: opens the quiz detail. */
+    data class OnQuizClick(val quizId: String) : SearchAction
+
     /** Opens the sheet; the choices it shows are the applied ones. */
     data object OnOpenFilters : SearchAction
 

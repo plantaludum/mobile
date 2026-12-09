@@ -76,6 +76,7 @@ fun FeedScreenRoot(
     contentPadding: PaddingValues = PaddingValues(),
     onProfileClick: () -> Unit = {},
     onFavoritesClick: () -> Unit = {},
+    onQuizClick: (String) -> Unit = {},
     viewModel: FeedViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -87,6 +88,7 @@ fun FeedScreenRoot(
             when (action) {
                 FeedAction.OnProfileClick -> onProfileClick()
                 FeedAction.OnFavoritesClick -> onFavoritesClick()
+                is FeedAction.OnQuizClick -> onQuizClick(action.quizId)
                 else -> viewModel.onAction(action)
             }
         },
@@ -193,6 +195,7 @@ fun FeedScreen(
                             quiz = quiz,
                             isFavorite = quiz.id in state.favoriteIds,
                             onToggleFavorite = { onAction(FeedAction.OnToggleFavorite(quiz)) },
+                            onQuizClick = { onAction(FeedAction.OnQuizClick(quiz.id)) },
                         )
                     }
 

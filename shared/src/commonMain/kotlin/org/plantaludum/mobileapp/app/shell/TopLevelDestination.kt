@@ -26,6 +26,23 @@ import plantaludum.shared.generated.resources.feed_tab_species
 /** Favorite quizzes, pushed from Explore; not a tab, so the bottom bar keeps Explore selected. */
 @Serializable data object FavoritesRoute
 
+/**
+ * Quiz detail, pushed on the stack of the tab it was opened from. [origin] tells the bottom bar
+ * which tab to keep selected, because the shell has one NavHost for every tab and a pushed route
+ * belongs to none of them.
+ */
+@Serializable data class QuizDetailRoute(val quizId: String, val origin: DetailOrigin)
+
+/** Screen a quiz detail was opened from. */
+@Serializable enum class DetailOrigin { Explore, Search, Favorites }
+
+/** The tab that stays selected while a detail opened from this screen is shown. */
+fun DetailOrigin.selectedTab(): TopLevelDestination = when (this) {
+    // The favorites screen is pushed from Explore.
+    DetailOrigin.Explore, DetailOrigin.Favorites -> TopLevelDestination.Explore
+    DetailOrigin.Search -> TopLevelDestination.Search
+}
+
 /** The top-level destinations reachable from the bottom navigation bar. */
 enum class TopLevelDestination(
     val route: Any,

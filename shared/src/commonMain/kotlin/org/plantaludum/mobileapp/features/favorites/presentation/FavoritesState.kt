@@ -39,4 +39,5 @@ sealed interface FavoritesAction {
     data class OnToggleFavorite(val quiz: Quiz) : FavoritesAction
     data object OnBack : FavoritesAction
     data object OnProfileClick : FavoritesAction
+    data class OnQuizClick(val quizId: String) : FavoritesAction
 }

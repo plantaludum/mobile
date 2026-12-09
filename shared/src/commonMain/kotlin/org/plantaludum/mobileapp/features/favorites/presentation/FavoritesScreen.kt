@@ -53,6 +53,7 @@ fun FavoritesScreenRoot(
     contentPadding: PaddingValues = PaddingValues(),
     onBack: () -> Unit = {},
     onProfileClick: () -> Unit = {},
+    onQuizClick: (String) -> Unit = {},
     viewModel: FavoritesViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -62,6 +63,7 @@ fun FavoritesScreenRoot(
             when (action) {
                 FavoritesAction.OnBack -> onBack()
                 FavoritesAction.OnProfileClick -> onProfileClick()
+                is FavoritesAction.OnQuizClick -> onQuizClick(action.quizId)
                 else -> viewModel.onAction(action)
             }
         },
@@ -130,6 +132,7 @@ fun FavoritesScreen(
                             quiz = quiz,
                             isFavorite = quiz.id in state.favoriteIds,
                             onToggleFavorite = { onAction(FavoritesAction.OnToggleFavorite(quiz)) },
+                            onQuizClick = { onAction(FavoritesAction.OnQuizClick(quiz.id)) },
                         )
                     }
                     if (state.isLoadingMore) item { PageLoadingFooter() }

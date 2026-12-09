@@ -82,6 +82,8 @@ class SearchViewModel(
             is SearchAction.OnSortChange -> applyFilters(_state.value.filters.copy(sort = action.sort))
             SearchAction.OnResetFilters -> applyFilters(QuizFilters.SearchDefault)
             is SearchAction.OnToggleFavorite -> viewModelScope.launch { favoriteRepository.toggle(action.quiz) }
+            // Handled by SearchScreenRoot (navigation).
+            is SearchAction.OnQuizClick -> Unit
         }
     }
 

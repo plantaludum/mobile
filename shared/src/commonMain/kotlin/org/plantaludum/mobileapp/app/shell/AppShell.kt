@@ -13,6 +13,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.QuizDetailScreenRoot
 import org.plantaludum.mobileapp.features.`debug-profile`.presentation.DebugProfileScreenRoot
 import org.plantaludum.mobileapp.features.explore.presentation.feed.FeedScreenRoot
 import org.plantaludum.mobileapp.features.favorites.data.FavoriteSessionSync
@@ -59,6 +61,7 @@ fun AppShell() {
                     contentPadding = innerPadding,
                     onProfileClick = { nestedNav.navigateToTab(ProfileRoute) },
                     onFavoritesClick = { nestedNav.navigate(FavoritesRoute) },
+                    onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, DetailOrigin.Explore)) },
                 )
             }
             composable<FavoritesRoute> {
@@ -66,6 +69,15 @@ fun AppShell() {
                     contentPadding = innerPadding,
                     onBack = { nestedNav.popBackStack() },
                     onProfileClick = { nestedNav.navigateToTab(ProfileRoute) },
+                    onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, DetailOrigin.Favorites)) },
+                )
+            }
+            composable<QuizDetailRoute> { entry ->
+                val route = entry.toRoute<QuizDetailRoute>()
+                QuizDetailScreenRoot(
+                    quizId = route.quizId,
+                    contentPadding = innerPadding,
+                    onBack = { nestedNav.popBackStack() },
                 )
             }
             composable<RankingRoute> { PlaceholderScreen(Res.string.feed_tab_ranking, innerPadding) }
@@ -75,6 +87,7 @@ fun AppShell() {
                     // FR-010 (M1): "See all quizzes" from an offline filtered search opens the
                     // Explorer tab; Search keeps its term and filters (saveState/restoreState).
                     onShowAllQuizzes = { nestedNav.navigateToTab(ExploreRoute) },
+                    onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, DetailOrigin.Search)) },
                 )
             }
             composable<SpeciesRoute> { PlaceholderScreen(Res.string.feed_tab_species, innerPadding) }

@@ -15,6 +15,9 @@ sealed interface FeedAction {
     /** Infinite scroll: asks for the next page when the end of the list is reached. */
     data object OnLoadMore : FeedAction
 
+    /** A tap on a card body: opens the quiz detail. */
+    data class OnQuizClick(val quizId: String) : FeedAction
+
     /** The heart of a card: adds or removes the quiz from the favorites. */
     data class OnToggleFavorite(val quiz: Quiz) : FeedAction
 }

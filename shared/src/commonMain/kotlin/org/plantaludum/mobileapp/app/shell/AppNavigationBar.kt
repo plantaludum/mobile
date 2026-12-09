@@ -13,6 +13,7 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.toRoute
 import org.jetbrains.compose.resources.stringResource
 
 /** Switches to a top-level tab, preserving each tab's own back stack and state. */
@@ -29,13 +30,18 @@ fun AppNavigationBar(
     modifier: Modifier = Modifier,
 ) {
     val currentDestination by navController.currentBackStackEntryAsState()
+    val detailTab = currentDestination
+        ?.takeIf { it.destination.hasRoute(QuizDetailRoute::class) }
+        ?.toRoute<QuizDetailRoute>()
+        ?.origin
+        ?.selectedTab()
     NavigationBar(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         TopLevelDestination.entries.forEach { dest ->
             val hierarchy = currentDestination?.destination?.hierarchy
-            val selected = hierarchy?.any {
+            val selected = if (detailTab != null) dest == detailTab else hierarchy?.any {
                 it.hasRoute(dest.route::class) ||
                     (dest == TopLevelDestination.Explore && it.hasRoute(FavoritesRoute::class))
             } == true

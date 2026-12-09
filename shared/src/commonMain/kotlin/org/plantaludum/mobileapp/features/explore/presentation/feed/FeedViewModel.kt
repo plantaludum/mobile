@@ -52,7 +52,7 @@ class FeedViewModel(
             FeedAction.OnMenuClick -> Logger.i { "Open menu" }
             FeedAction.OnCreateQuiz -> Logger.i { "Create quiz" }
             // Handled by FeedScreenRoot (navigation).
-            FeedAction.OnProfileClick, FeedAction.OnFavoritesClick -> Unit
+            FeedAction.OnProfileClick, FeedAction.OnFavoritesClick, is FeedAction.OnQuizClick -> Unit
             is FeedAction.OnToggleFavorite -> viewModelScope.launch { favoriteRepository.toggle(action.quiz) }
         }
     }
