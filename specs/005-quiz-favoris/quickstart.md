@@ -33,12 +33,22 @@ Ce guide couvre la validation **sur appareil/émulateur** (V1–V12) et les vér
 - **Seed** : `./seed up --type dev` (quiz démo) ; sur une base déjà seedée, `./seed replay quiz:demo-quizzes` puis `./seed up --type dev`. Des favoris préalables ne sont **pas** requis (les scénarios en créent) sauf pour la fixture de volumétrie de V5.
 - **SDK** : développement via l'`includeBuild` existant ; **validation finale au tag `sdk-v0.5.0`** (api T265), consommé par l'`includeBuild` — le build mobile ne résout jamais le dépôt Maven. Après le tag : `plantaludum-apiSdk = "0.5.0"` dans `gradle/libs.versions.toml` (T296). **Ne pas valider sur 0.4.0** : `liked` y est absent et `LIKED_AT` inconnu.
 - **Ordre de déploiement** : API EXP-05 **avant** l'app (une app 0.5.0 contre une API ancienne verrait `liked` ignoré et `LIKED_AT` en 400).
-- **Comptes Keycloak de dev** : compte **A** (et **B** pour V8), connectés via le parcours normal de l'app. Keycloak de dev : `http://localhost:8095`, realm `plantaludum`, client `plantaludum-mobile` (valeurs de `shared/build.gradle.kts`) ; sur émulateur Android, `adb reverse tcp:8095 tcp:8095` si le navigateur système doit joindre Keycloak.
-- **Jeton `$TOKEN` pour les curls authentifiés** (V4/V5/V6/V9) : le récupérer depuis la session de l'app (proxy/trace) **ou** par un grant direct si le client l'autorise :
+- **Realm Keycloak de dev configuré (obligatoire, sinon 403)** : les endpoints like (et parties, amitiés) exigent le rôle API `USER`, lu dans un claim **plat `roles`** du jeton. Un realm neuf n'a ni ce rôle ni ce claim : le jeton est valide (pas de 401) mais tous ces appels répondent **403** (cause du retour de validation du 2026-12-09). Configuration idempotente, depuis `plantaludum/api` :
+  ```bash
+  # PWD_A / PWD_B : mots de passe de votre choix pour les comptes de test, jamais commités
+  DEV_ACCOUNTS=1 PWD_A='<mot de passe A>' PWD_B='<mot de passe B>' dev/keycloak-dev-setup.sh
+  # attendu en fin de sortie : token check OK: roles=[..., 'USER']
+  ```
+  Le script crée le rôle `USER`, l'ajoute à `default-roles-plantaludum` (comptes existants compris), ajoute le mapper « flat realm roles » au scope `roles`, puis, avec `DEV_ACCOUNTS=1`, les comptes **`dev-user-a`** / **`dev-user-b`** et le client **`plantaludum-dev-cli`** (grant password pour curl ; le client mobile garde le seul flux navigateur). Détail : `api/docs/roles-and-permissions.md`.
+- **Session de l'app après la configuration** : un jeton émis avant reste sans `roles` jusqu'à son expiration (300 s) ; se déconnecter puis se reconnecter dans l'app (ou attendre le rafraîchissement) avant V4.
+- **Comptes de l'app** : **A** = `dev-user-a` (ou votre compte), **B** = `dev-user-b` pour V8, connectés via le parcours normal de l'app. Keycloak de dev : `http://localhost:8095`, realm `plantaludum`, client `plantaludum-mobile` (valeurs de `shared/build.gradle.kts`) ; sur émulateur Android, `adb reverse tcp:8095 tcp:8095` si le navigateur système doit joindre Keycloak.
+- **Jeton `$TOKEN` pour les curls authentifiés** (V4/V5/V6/V9) :
   ```bash
   TOKEN=$(curl -s -X POST 'http://localhost:8095/realms/plantaludum/protocol/openid-connect/token' \
-    -d grant_type=password -d client_id=plantaludum-mobile \
-    -d username='<compte A>' -d password='<mot de passe>' | jq -r .access_token)
+    -d grant_type=password -d client_id=plantaludum-dev-cli \
+    -d username=dev-user-a -d password='<mot de passe A>' | jq -r .access_token)
+  # contrôle : le claim roles doit contenir USER
+  python3 -c 'import sys,json,base64;p=sys.argv[1].split(".")[1];print(json.loads(base64.urlsafe_b64decode(p+"="*(-len(p)%4)))["roles"])' "$TOKEN"
   ```
   Les vérifications **SQL sont la preuve de référence** (elles ne dépendent d'aucun jeton) ; les curls servent à prouver le contrat HTTP.
 - **V1** exige un build de `main` (Room **v3**) installé **avant** le build de la branche (v4), sans désinstaller entre les deux.
@@ -330,13 +340,40 @@ cd plantaludum/mobile
 5. Se reconnecter avec A.
    **Attendu** : les favoris du compte sont toujours côté serveur ; la liste se recharge.
 
+## Logs
+
+**API (Spring Boot)** : aucun fichier de log n'est configuré (pas de `logback.xml` en production) ; tout part sur la **sortie standard du terminal qui a lancé le serveur**, `org.plantaludum` au niveau DEBUG (`server/src/main/resources/application.yml`).
+
+```bash
+cd plantaludum/api
+SERVER_PORT=8081 mvn -pl server spring-boot:run                         # logs dans ce terminal
+# ou en gardant une copie dans un fichier (Spring Boot écrit aussi dans LOGGING_FILE_NAME) :
+SERVER_PORT=8081 LOGGING_FILE_NAME=/tmp/plantaludum-api.log mvn -pl server spring-boot:run
+tail -f /tmp/plantaludum-api.log
+# instance lancée en jar :
+SERVER_PORT=8081 java -jar server/target/server-1.0-SNAPSHOT.jar 2>&1 | tee /tmp/plantaludum-api.log
+```
+
+Un 403 sur `/quiz-likes` ne produit pas de pile d'erreur : c'est un refus d'autorisation. Vérifier d'abord le claim `roles` du jeton (Prérequis).
+
+**Keycloak et PostgreSQL (docker compose)** :
+
+```bash
+cd plantaludum/api/dev
+docker compose logs -f keycloak          # ou : docker logs -f plantaludum-keycloak
+docker compose logs -f postgres          # ou : docker logs -f plantaludum-postgres
+docker compose logs --since 10m keycloak # fenêtre récente
+```
+
+**App Android** : `adb logcat | grep -E "Favorite|Session|HTTP"` (les logs Kermit des favoris et le statut HTTP de chaque appel).
+
 ## 5. Points d'attention
 
 - **SDK 0.5.0 additif** : l'app envoie `liked`/`LIKED_AT` ; une API **ancienne** les ignore (`liked` absent = tout le catalogue) et répond 400 sur `LIKED_AT` ⇒ **déployer l'API avant l'app**. Ne pas valider la liste connectée sur 0.4.0.
 - **Aucun changeSet EXP-05** : si `quiz_like` n'a pas `liked_at` ou l'unicité `(user_id, quiz_id)`, la base ou la branche n'est pas la bonne — ne pas créer de migration « pour réparer ».
 - **Cœur = store Room** : `quiz.isFavorite` doit rester **0** partout (C-M1). Un cœur rempli qui met `isFavorite = 1` signale une régression.
 - **Ordre de la liste connectée** : `liked_at DESC, created_at DESC, id ASC` (départage serveur). Un ordre local différent après merge est attendu si deux likes ont la même seconde (M-2, plan §B.3).
-- **Hors ligne** : un 401 sur une écriture favori = « à réessayer », jamais une déconnexion ; seule une réponse **400/401 du point de refresh** déconnecte (FR-014).
+- **Hors ligne / droits** : un 401 ou un **403** sur une écriture favori = « à réessayer » (le favori reste, l'opération reste en file), jamais une déconnexion ; seule une réponse **400/401 du point de refresh** déconnecte (FR-014).
 - **Retrait fantôme** : un favori rattaché à un compte, retiré pendant une session anonyme, est rejoué à la reconnexion (C-M4) ; c'est le comportement attendu, pas une perte.
 - **V1** : ne pas désinstaller entre le build v3 et le build v4 — sinon la migration n'est pas testée (le test automatisé `RoomMigration3To4Test` reste la preuve de référence).
 - **Attentes longues (V7/V7bis)** : utiliser la révocation Keycloak plutôt qu'attendre 30 min quand c'est possible ; consigner la méthode employée.

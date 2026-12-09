@@ -238,3 +238,12 @@ API EXP-05 mergée et déployée ⇒ `sdk-v0.5.0` publié ⇒ bump mobile T296 �
 | # | Scénario | Résultat |
 |---|---|---|
 | V1..V12 | `quickstart.md` §4 | **en attente de la validation utilisateur** |
+
+## Retour de validation utilisateur (T303 en cours, 2026-12-09)
+
+- **403 sur `POST`/`GET /quiz-likes`** (logs : `Server refused like … dropped`, `Unexpected HTTP status 403`). Cause racine côté **realm Keycloak de dev**, pas côté code : ni rôle `USER` ni claim plat `roles` ⇒ aucune autorité ⇒ `HasRole.USER` refuse. Corrigé par `api/dev/keycloak-dev-setup.sh` (api `7a4361b`) ; preuve : un vrai jeton passe de 403 à 201/200/204.
+- **Comportement mobile face au 403** : le plan classait 403 en « autre 4xx » ⇒ favori **et** opération supprimés, ce qui perdait le favori pour une erreur de configuration. **403 rejoint « à réessayer »** (`722f1d6`, plan §B amendé, tests `FavoriteRemoteDataSourceTest` + `FavoriteRepositoryTest.aForbiddenLike…`). L'hydratation (`likes not read (UNKNOWN)`) était déjà retentée au déclencheur suivant, sans perte : inchangée. Le favori `0a6cb886…` supprimé sur l'appareil pendant l'essai est à recocher.
+- **Raccourci « Quiz favoris »** restylé selon Figma `878:4765` (`c1bdbb3`) : groupe inset 16 dp, coins 16 dp, ligne 44 dp à coins 4 dp sur `surfaceContainer`, cœur **plein** 18 dp `onSurfaceVariant`, libellé `titleMedium` `onSurface`, chevron 20 dp, padding 16/10 dp, 16 dp d'écart avec les segments.
+- **Quickstart** : prérequis Keycloak (script, comptes `dev-user-a`/`dev-user-b`, client `plantaludum-dev-cli`, contrôle du claim `roles`) et section « Logs ».
+- Gates rejouées : Android host **159/159**, iOS **165** (seul échec : GBIF pré-existant), `assembleDebug` OK ; api `mvn clean test` **446**, 0 échec.
+
