@@ -7,13 +7,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import org.plantaludum.mobileapp.features.`debug-profile`.presentation.DebugProfileScreenRoot
 import org.plantaludum.mobileapp.features.explore.presentation.feed.FeedScreenRoot
+import org.plantaludum.mobileapp.features.favorites.data.FavoriteSessionSync
+import org.plantaludum.mobileapp.features.favorites.domain.FavoriteRepository
 import org.plantaludum.mobileapp.features.search.presentation.search.SearchScreenRoot
+import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.feed_tab_ranking
 import plantaludum.shared.generated.resources.feed_tab_species
@@ -27,6 +33,14 @@ import plantaludum.shared.generated.resources.feed_tab_species
 @Composable
 fun AppShell() {
     val nestedNav = rememberNavController()
+    val favoriteRepository = koinInject<FavoriteRepository>()
+    koinInject<FavoriteSessionSync>()
+    val scope = rememberCoroutineScope()
+    // Coming back to the foreground is one of the triggers that sends favorites queued offline.
+    LifecycleResumeEffect(favoriteRepository) {
+        scope.launch { favoriteRepository.sync() }
+        onPauseOrDispose { }
+    }
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.surface,

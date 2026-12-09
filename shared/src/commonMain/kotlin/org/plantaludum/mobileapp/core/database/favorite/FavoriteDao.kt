@@ -52,12 +52,25 @@ interface FavoriteDao {
     @Upsert
     suspend fun upsertPendingOp(op: FavoritePendingOpEntity)
 
+    @Query("SELECT * FROM favorite_pending_op WHERE quizId = :quizId")
+    suspend fun getPendingOp(quizId: String): FavoritePendingOpEntity?
+
     @Query("DELETE FROM favorite_pending_op WHERE quizId = :quizId")
     suspend fun deletePendingOp(quizId: String)
 
-    /** Removes a sent operation only if no newer toggle replaced it while the request was in flight. */
-    @Query("DELETE FROM favorite_pending_op WHERE quizId = :quizId AND subject = :subject AND liked = :liked")
-    suspend fun deletePendingOpIfUnchanged(quizId: String, subject: String, liked: Boolean)
+    /**
+     * Closes [sent] once the server answered. Nothing happens if a newer toggle replaced the
+     * operation while the request was in flight (other wanted state or other account), so that
+     * the newer action is still sent. [dropFavorite] also removes the favorite, for a like the
+     * server refused.
+     */
+    @Transaction
+    suspend fun completePendingOp(sent: FavoritePendingOpEntity, dropFavorite: Boolean) {
+        val current = getPendingOp(sent.quizId) ?: return
+        if (current.subject != sent.subject || current.liked != sent.liked) return
+        deletePendingOp(sent.quizId)
+        if (dropFavorite) deleteFavorite(sent.quizId)
+    }
 
     /**
      * Flips the favorite state of [favorite]'s quiz and returns the new state. A signed-in [subject]
