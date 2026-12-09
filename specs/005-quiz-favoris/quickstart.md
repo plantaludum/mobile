@@ -345,4 +345,4 @@ cd plantaludum/mobile
 
 ## 6. État de la tranche
 
-**Phase actuelle** : `speckit-tasks` (2026-12-09) — guide écrit, **aucune validation exécutée** (aucun code, aucun commit, aucune branche). Les résultats V1–V12 et les écarts seront consignés ici et dans `tasks.md` (§Implémentation → Validation) en phase implement, après la tâche T303.
+**Phase implement (2026-12-09)** : code livré sur les branches locales `feat/exp-05-quiz-favoris` (api et mobile, non mergées, non poussées), gates automatisées vertes (voir `tasks.md` §Implémentation). **V1–V12 restent à jouer par l'utilisateur.** Deux préalables ne sont pas encore remplis : le tag `sdk-v0.5.0` (publication bloquée jusqu'au merge api) et une API EXP-05 sur `:8081` (l'instance actuelle sert l'ancien code). En attendant le tag, valider avec l'`includeBuild` sur le checkout de la branche api, puis revalider V4/V5 au tag.

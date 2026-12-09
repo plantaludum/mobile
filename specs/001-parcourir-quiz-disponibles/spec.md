@@ -135,7 +135,7 @@ Si l'utilisateur a déjà consulté la liste et se retrouve sans réseau, les qu
 - **FR-007**: Le système DOIT charger automatiquement la page suivante lorsque l'utilisateur atteint le bas de la liste (défilement infini), et s'arrêter proprement en fin de liste.
 - **FR-008**: Le système DOIT servir le cache local en repli (best-effort) lorsque le réseau échoue, sans promettre un fonctionnement hors ligne complet.
 - **FR-009**: Le système DOIT afficher l'attribution/licence des images de couverture conformément aux exigences GBIF.
-- **FR-010**: Le système NE DOIT PAS inclure d'action de favori sur la carte dans EXP-01 (l'action « ajouter aux favoris » est différée à EXP-05).
+- **FR-010**: Le système NE DOIT PAS inclure d'action de favori sur la carte dans EXP-01 (l'action « ajouter aux favoris » est différée à EXP-05). *(Supersédée le 2026-12-09 par EXP-05 : la carte porte le cœur des favoris, cf. Révision en fin de document.)*
 - **FR-011**: Le système DOIT mettre en cache localement **toutes les métadonnées taxon/plante utiles** (nom scientifique, nom vernaculaire, classification, URL de prévisualisation et autres métadonnées plante exposées) avec un **TTL long de 30 jours** ; le cache sert les données existantes (serve stale, jamais bloquant) et ne les rafraîchit qu'en cas d'absence/péremption, avec rafraîchissement à l'usage et purge à la déconnexion ; le cache est **borné par une politique LRU configurable**, afin de ne pas re-solliciter inutilement l'API Plantaludum ni GBIF.
 - **FR-012**: Le nom vernaculaire DOIT être exposé par le contrat quiz/feed (via l'API Plantaludum, pas par un appel GBIF direct du mobile) et provenir de GBIF (filtre FR) ; **quand le vernaculaire FR manque, le repli est le nom scientifique**.
 - **FR-013**: Le tap sur une carte NE DOIT PAS encore ouvrir l'écran de détail (EXP-04) ; comportement sans effet ou placeholder.
@@ -206,3 +206,9 @@ Si l'utilisateur a déjà consulté la liste et se retrouve sans réseau, les qu
 - Le feed est appelé avec `includeAuthor=true` (SDK 0.4.0).
 - **Cache Room v3** (`MIGRATION_2_3`, additive) : `quiz.authorName` (nullable) et `quiz.isOfficial` (`NOT NULL DEFAULT 0`), persistés au rafraîchissement du feed ; une entrée antérieure n'affiche ni ligne ni badge jusqu'au prochain rafraîchissement. Le cache reste un cache de consultation.
 - Détail : `specs/004-rechercher-quiz-par-auteur/`.
+
+## Révision 2026-12-09 — flow-back EXP-05 (PLANT-18/PLANT-53)
+
+- **FR-010 supersédée** : la carte de quiz porte désormais un **bouton cœur** en fin de rangée de titre (ajout/retrait des favoris, toggle optimiste, état partagé avec Rechercher et l'écran favoris). C'est la seule action de la carte : pas de partage, pas de « Jouer », tap sur le corps toujours sans effet (EXP-04).
+- Explorer gagne la rangée raccourci **« Quiz favoris »** au-dessus des segments (visible connecté ou anonyme) ; le feed par défaut, son cache et son repli hors ligne sont inchangés.
+- Détail : `specs/005-quiz-favoris/`.

@@ -253,3 +253,8 @@ La maquette guide mais n'est pas l'interface finale ; l'identité visuelle du ro
 - Tranche API : `api/specs/EXP-02B-filtrer-trier-quiz/` (`spec.md`, `data-model.md`, `plan.md`).
 - Specs antérieures : `specs/001-parcourir-quiz-disponibles/`, `specs/002-rechercher-quiz/`.
 - claude-mem : observations #7080–#7083 (clarify) et notes de la phase plan.
+
+## Révision 2026-12-09 — flow-back EXP-05 (PLANT-18/PLANT-53)
+
+- Explorer reste sans filtres ni tris ; l'écran « Quiz favoris » n'ajoute rien à la feuille de filtres (aucune origine « Favoris », extension future possible avec `liked=true`). Les cartes ne changent que par le cœur.
+- Détail : `specs/005-quiz-favoris/`.

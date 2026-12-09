@@ -178,3 +178,8 @@ Quatrième US de l'épic « Explorer les Quiz » après EXP-01 (feed paginé), E
 - Specs antérieures et **flow-backs à exécuter en fin de tranche** : `specs/001-parcourir-quiz-disponibles/` (carte enrichie : ligne auteur + badge ; cache v3) ; `specs/002-rechercher-quiz/` (la recherche matche aussi l'auteur — élargit « titre seul ») ; `specs/003-filtrer-trier-quiz/` (**FR-016 supersédée pour la ligne auteur ET le badge « Officiel »** ; les autres invariances restent).
 - Constitution : `.specify/memory/constitution.md` (SDK publié avant validation, i18n 3 dossiers, gates, `includeBuild` dev-only, cache = consultation seule).
 - claude-mem : observations des phases specify/clarify/plan.
+
+## Révision 2026-12-09 — flow-back EXP-05 (PLANT-18/PLANT-53)
+
+- Ligne auteur et badge « Officiel » inchangés ; le cœur des favoris s'ajoute en fin de rangée de titre, la ligne auteur garde son ellipse.
+- Détail : `specs/005-quiz-favoris/`.
