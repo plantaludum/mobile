@@ -204,7 +204,7 @@ Depuis Explorer, le raccourci « Quiz favoris » ouvre l'écran dédié : la lis
 
 ## Out of Scope
 
-- Rangée « Quiz récemment consultés » (maquette `878:4778`, non planifiée) ; recherche/filtres/tris **dans** l'écran favoris ; origine « Favoris » dans la sheet EXP-02B (extension future, Q4=C) ; compteurs de likes ; partage ; boutons « Jouer »/FAB de la variante Full de carte ; détail de quiz au tap (EXP-04) ; scoping des favoris par compte (une liste par appareil en v1) ; sync bidirectionnelle/moteur offline complet ; iOS spécifique au-delà du code commun (`iosSimulatorArm64Test` requis) ; modification des 5 onglets de la bottom bar ; refonte du flux d'authentification (connexion, inscription, déconnexion volontaire — inchangés, FR-014).
+- Rangée « Quiz récemment consultés » (maquette `878:4778`, non planifiée) ; recherche/filtres/tris **dans** l'écran favoris ; origine « Favoris » dans la sheet EXP-02B (extension future, Q4=C) ; compteurs de likes ; partage ; boutons « Jouer »/FAB de la variante Full de carte ; détail de quiz au tap (EXP-04, **livré** le 2026-12-09 : `specs/006-detail-quiz/`, le cœur du détail lit ce même store) ; scoping des favoris par compte (une liste par appareil en v1) ; sync bidirectionnelle/moteur offline complet ; iOS spécifique au-delà du code commun (`iosSimulatorArm64Test` requis) ; modification des 5 onglets de la bottom bar ; refonte du flux d'authentification (connexion, inscription, déconnexion volontaire — inchangés, FR-014).
 - Landing EXP-02C (terminé) ; `.specify` non tracké côté api — non touchés.
 
 ## Traçabilité
