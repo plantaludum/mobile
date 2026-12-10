@@ -6,9 +6,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -35,22 +36,24 @@ class QuizDetailViewModel(
     private val favoriteRepository: FavoriteRepository,
 ) : ViewModel() {
 
+    /** What the API answered, before the favorite state is applied. */
     private val _state = MutableStateFlow<QuizDetailState>(QuizDetailState.Loading)
-    val state = _state.asStateFlow()
+
+    /**
+     * The screen state with the heart taken from the favorites store at every emission. The store
+     * is the only source of the favorite state: copying it when the detail loads would keep a stale
+     * value whenever the store emits while the request is still in flight.
+     */
+    val state: StateFlow<QuizDetailState> = combine(_state, favoriteRepository.favoriteIds) { screen, ids ->
+        screen.withFavorite(quizId in ids)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, QuizDetailState.Loading)
 
     private val _events = Channel<QuizDetailEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
-    private var favoriteIds: Set<String> = emptySet()
     private var loadJob: Job? = null
 
     init {
-        favoriteRepository.favoriteIds
-            .onEach { ids ->
-                favoriteIds = ids
-                _state.update { it.withFavorite(quizId in ids) }
-            }
-            .launchIn(viewModelScope)
         load()
     }
 
@@ -69,13 +72,12 @@ class QuizDetailViewModel(
         loadJob?.cancel()
         _state.value = QuizDetailState.Loading
         loadJob = viewModelScope.launch {
-            val isFavorite = quizId in favoriteIds
             when (val result = repository.load(quizId)) {
                 is QuizDetailResult.Loaded -> {
-                    _state.value = QuizDetailState.Content(result.detail, isFavorite)
+                    _state.value = QuizDetailState.Content(result.detail, isFavorite = false)
                     retryWhilePending(result.detail)
                 }
-                is QuizDetailResult.OfflineSnapshot -> _state.value = QuizDetailState.Snapshot(result.quiz, isFavorite)
+                is QuizDetailResult.OfflineSnapshot -> _state.value = QuizDetailState.Snapshot(result.quiz, isFavorite = false)
                 QuizDetailResult.NotFound -> _state.value = QuizDetailState.NotFound
                 is QuizDetailResult.Error -> _state.value = QuizDetailState.Error(result.error)
             }
@@ -102,7 +104,7 @@ class QuizDetailViewModel(
     }
 
     private fun toggleFavorite() {
-        val quiz = when (val current = _state.value) {
+        val quiz = when (val current = state.value) {
             is QuizDetailState.Content -> current.detail.toQuiz()
             is QuizDetailState.Snapshot -> current.quiz
             else -> return

@@ -158,4 +158,43 @@ class QuizDetailViewModelTest {
 
         assertEquals(QuizDetailEvent.ShowComingSoon, viewModel.events.first())
     }
+
+    /** A detail request that stays in flight until the test lets it answer. */
+    private class GatedRepository(private val answer: QuizDetailResult) : org.plantaludum.mobileapp.features.`quiz-detail`.domain.QuizDetailRepository {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        override suspend fun load(quizId: String): QuizDetailResult {
+            gate.await()
+            return answer
+        }
+    }
+
+    @Test
+    fun aFavoriteThatTheStoreReportsDuringTheRequestIsShownLiked() = runTest(dispatcher) {
+        // Gate 3: the heart showed "not liked" for a liked quiz because the store emitted while the
+        // detail was loading.
+        val favorites = FakeFavoriteRepository()
+        val repository = GatedRepository(loaded(READY))
+        val viewModel = QuizDetailViewModel("q1", repository, favorites)
+        runCurrent()
+
+        favorites.toggle(quiz("q1"))
+        runCurrent()
+        repository.gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.content.isFavorite)
+    }
+
+    @Test
+    fun theHeartFollowsTheStoreAfterTheDetailIsShown() = runTest(dispatcher) {
+        val favorites = FakeFavoriteRepository()
+        val viewModel = viewModel(FakeQuizDetailRepository(loaded(READY)), favorites)
+        advanceUntilIdle()
+        assertEquals(false, viewModel.content.isFavorite)
+
+        favorites.toggle(quiz("q1"))
+        advanceUntilIdle()
+
+        assertTrue(viewModel.content.isFavorite)
+    }
 }
