@@ -23,6 +23,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,10 +33,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.ArrowLeft
+import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
@@ -102,8 +106,11 @@ fun QuizDetailScreen(
     formatter: LocaleFormatter = PlatformLocaleFormatter,
 ) {
     val header = state.header()
+    val scrollBehavior =
+        TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+
     Scaffold(
-        modifier = Modifier.fillMaxSize().padding(contentPadding),
+        modifier = Modifier.fillMaxSize().padding(contentPadding).nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -124,7 +131,7 @@ fun QuizDetailScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = { onAction(QuizDetailAction.OnBack) }) {
-                        Icon(Lucide.ArrowLeft, contentDescription = stringResource(Res.string.favorites_cd_back))
+                        Icon(Lucide.ChevronLeft, contentDescription = stringResource(Res.string.favorites_cd_back))
                     }
                 },
                 actions = {
@@ -132,6 +139,7 @@ fun QuizDetailScreen(
                         FavoriteButton(isFavorite = header.isFavorite, onClick = { onAction(QuizDetailAction.OnToggleFavorite) })
                     }
                 },
+                scrollBehavior = scrollBehavior
             )
         },
     ) { innerPadding ->
@@ -183,13 +191,13 @@ private fun SpeciesList(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             // Room for the play button, so the last species is never hidden behind it.
-            contentPadding = PaddingValues(bottom = PLAY_AREA_HEIGHT),
+            contentPadding = PaddingValues(bottom = PLAY_AREA_HEIGHT, top = 16.dp),
         ) {
             banner?.let { item { OfflineBanner(it) } }
             item {
                 Text(
                     text = pluralStringResource(Res.plurals.detail_species_count, speciesCount, speciesCount),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
@@ -208,7 +216,11 @@ private fun PlayButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .height(PLAY_AREA_HEIGHT)
-            .background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.surface)))
+            .background(Brush.verticalGradient(
+                listOf(Color.Transparent, MaterialTheme.colorScheme.surface),
+                startY = 1f,
+                endY = 100f
+            ))
             .padding(horizontal = 16.dp, vertical = 16.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.Bottom,

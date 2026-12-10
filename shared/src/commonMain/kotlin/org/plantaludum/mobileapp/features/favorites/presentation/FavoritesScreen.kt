@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.ArrowLeft
+import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.compose.resources.stringResource
@@ -101,7 +102,7 @@ fun FavoritesScreen(
                 title = { Text(stringResource(Res.string.favorites_title)) },
                 navigationIcon = {
                     IconButton(onClick = { onAction(FavoritesAction.OnBack) }) {
-                        Icon(Lucide.ArrowLeft, contentDescription = stringResource(Res.string.favorites_cd_back))
+                        Icon(Lucide.ChevronLeft, contentDescription = stringResource(Res.string.favorites_cd_back))
                     }
                 },
                 actions = {
