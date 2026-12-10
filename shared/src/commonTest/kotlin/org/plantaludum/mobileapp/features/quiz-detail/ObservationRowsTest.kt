@@ -32,13 +32,11 @@ private fun observation(
 class ObservationRowsTest {
 
     @Test
-    fun allRowsWhenEveryValueIsKnown() {
+    fun allRowsWhenEveryValueIsKnownWithoutTheCredit() {
         assertEquals(
             listOf(
-                InfoRow.Credit("Alex", "CC BY-NC"),
                 InfoRow.Place("Espagne", "Marroquina, 28030 Madrid, España"),
-                InfoRow.Date("date(2021-05-21)"),
-                InfoRow.Time("10:59"),
+                InfoRow.When("date(2021-05-21)", "10:59"),
                 InfoRow.Institution("iNaturalist"),
             ),
             observationRows(observation(), FakeFormatter),
@@ -46,10 +44,20 @@ class ObservationRowsTest {
     }
 
     @Test
-    fun aMissingTimeHidesItsRowInsteadOfShowingAPlaceholder() {
-        val rows = observationRows(observation(eventTime = null), FakeFormatter)
-        assertTrue(rows.none { it is InfoRow.Time })
-        assertTrue(observationRows(observation(eventTime = "  "), FakeFormatter).none { it is InfoRow.Time })
+    fun theAuthorAndTheLicenceAreNeverPanelRows() {
+        val rows = observationRows(observation(creator = "Alex", rightsHolder = "Jane"), FakeFormatter)
+        assertTrue(rows.none { it.toString().contains("Alex") || it.toString().contains("Jane") || it.toString().contains("CC") })
+    }
+
+    @Test
+    fun theTimeSharesTheDateRowAndAMissingTimeIsNeverAPlaceholder() {
+        assertEquals(InfoRow.When("date(2021-05-21)", null), observationRows(observation(eventTime = null), FakeFormatter).filterIsInstance<InfoRow.When>().single())
+        assertEquals(InfoRow.When("date(2021-05-21)", null), observationRows(observation(eventTime = "  "), FakeFormatter).filterIsInstance<InfoRow.When>().single())
+    }
+
+    @Test
+    fun aTimeWithoutADateStillHasItsRow() {
+        assertEquals(InfoRow.When(null, "10:59"), observationRows(observation(eventDate = ""), FakeFormatter).filterIsInstance<InfoRow.When>().single())
     }
 
     @Test
@@ -62,12 +70,6 @@ class ObservationRowsTest {
     fun noCountryAndNoLocalityHidesThePlaceRow() {
         val rows = observationRows(observation(countryCode = null, locality = null), FakeFormatter)
         assertTrue(rows.none { it is InfoRow.Place })
-    }
-
-    @Test
-    fun theRightsHolderStandsInForAMissingCreator() {
-        val rows = observationRows(observation(creator = " ", rightsHolder = "Jane"), FakeFormatter)
-        assertEquals(InfoRow.Credit("Jane", "CC BY-NC"), rows.first())
     }
 
     @Test

@@ -40,8 +40,6 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
 import com.composables.icons.lucide.Calendar
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.CircleUserRound
 import com.composables.icons.lucide.Clock4
 import com.composables.icons.lucide.Database
 import com.composables.icons.lucide.Earth
@@ -169,10 +167,8 @@ private fun InformationPanel(rows: List<InfoRow>) {
         )
         rows.forEach { row ->
             when (row) {
-                is InfoRow.Credit -> InfoLine(Lucide.CircleUserRound, listOfNotNull(row.author, row.licence).joinToString(" • "))
-                is InfoRow.Place -> PlaceLine(row)
-                is InfoRow.Date -> InfoLine(Lucide.Calendar, row.date)
-                is InfoRow.Time -> InfoLine(Lucide.Clock4, row.time)
+                is InfoRow.Place -> PlaceLines(row)
+                is InfoRow.When -> WhenLine(row)
                 is InfoRow.Institution -> InfoLine(Lucide.Database, row.name)
             }
         }
@@ -180,14 +176,35 @@ private fun InformationPanel(rows: List<InfoRow>) {
 }
 
 @Composable
-private fun PlaceLine(row: InfoRow.Place) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun PlaceLines(row: InfoRow.Place) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         InfoIcon(Lucide.Earth)
-        row.country?.let { InfoText(it, modifier = Modifier) }
-        if (row.country != null && row.locality != null) {
-            Icon(Lucide.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            row.country?.let { InfoText(it, modifier = Modifier, maxLines = 1) }
+            row.locality?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
-        row.locality?.let { InfoText(it, modifier = Modifier.weight(1f, fill = false)) }
+    }
+}
+
+@Composable
+private fun WhenLine(row: InfoRow.When) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        row.date?.let {
+            InfoIcon(Lucide.Calendar)
+            InfoText(it, modifier = Modifier, maxLines = 1)
+        }
+        row.time?.let {
+            InfoIcon(Lucide.Clock4)
+            InfoText(it, modifier = Modifier, maxLines = 1)
+        }
     }
 }
 
@@ -205,12 +222,12 @@ private fun InfoIcon(icon: ImageVector) {
 }
 
 @Composable
-private fun InfoText(text: String, modifier: Modifier) {
+private fun InfoText(text: String, modifier: Modifier, maxLines: Int = 2) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurface,
-        maxLines = 2,
+        maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier,
     )
