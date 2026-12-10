@@ -47,7 +47,10 @@ class SearchViewModel(
     private val _state = MutableStateFlow(SearchState())
     val state = _state.asStateFlow()
 
-    /** One-shot "the list restarted": the screen scrolls back to the first result. */
+    /**
+     * One-shot "the list restarted" (new term, filter or sort change): the screen scrolls back to
+     * the first result. Without replay, so a screen that comes back from a detail keeps its position.
+     */
     private val _scrollToTopEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val scrollToTopEvents = _scrollToTopEvents.asSharedFlow()
 
@@ -163,6 +166,7 @@ class SearchViewModel(
     private fun searchFirstPage(term: String) {
         debounceJob = null
         val token = ++requestToken
+        _scrollToTopEvents.tryEmit(Unit)
         val filters = _state.value.filters
         val authorId = authorIdFor(filters)
         _state.update {

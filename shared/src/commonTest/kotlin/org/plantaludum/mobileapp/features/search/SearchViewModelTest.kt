@@ -7,6 +7,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -500,6 +501,33 @@ class SearchViewModelTest {
 
         assertEquals(listOf("a"), favorites.toggled)
         assertEquals(setOf("a", "b"), viewModel.state.value.favoriteIds)
+    }
+
+    // --- Scroll position (gate 3, return from a quiz detail) ---
+
+    @Test
+    fun aNewTermAsksForTheTopOnceAndAReturningScreenGetsNoReplay() = runTest(dispatcher) {
+        val repo = FakeSearchRepository()
+        repo.succeed("fleur", page = 0, "a", "b", totalPages = 2)
+        repo.succeed("fleur", page = 1, "c")
+        val viewModel = SearchViewModel(repo, FakeProfileSource(), FakeFavoriteRepository())
+        val firstScreen = mutableListOf<Unit>()
+        val collector = backgroundScope.launch { viewModel.scrollToTopEvents.collect { firstScreen += it } }
+        runCurrent()
+
+        viewModel.onAction(SearchAction.OnQueryChange("fleur"))
+        advanceUntilIdle()
+        viewModel.onAction(SearchAction.OnLoadMore)
+        advanceUntilIdle()
+        assertEquals(1, firstScreen.size, "one restart for the new term, none for the next page")
+
+        // The screen leaves for the detail, then comes back and subscribes again.
+        collector.cancel()
+        val returningScreen = mutableListOf<Unit>()
+        backgroundScope.launch { viewModel.scrollToTopEvents.collect { returningScreen += it } }
+        advanceUntilIdle()
+        assertEquals(0, returningScreen.size, "coming back must keep the restored scroll position")
+        assertEquals(listOf("a", "b", "c"), viewModel.state.value.quizzes.map { it.id })
     }
 }
 

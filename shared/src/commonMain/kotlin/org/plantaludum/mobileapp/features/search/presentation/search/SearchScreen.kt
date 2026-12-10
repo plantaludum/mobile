@@ -112,12 +112,10 @@ fun SearchScreen(
 ) {
     val listState = rememberLazyListState()
 
-    // A new term replaces the list and restarts it at the top for that term.
-    LaunchedEffect(state.term) {
-        if (state.term != null) listState.scrollToItem(0)
-    }
-
-    // A filter/tri change restarts the list too (the term is unchanged).
+    // A new term or a filter/sort change restarts the list at the top. This is a one-shot event,
+    // not an effect keyed on the term: the screen comes back into composition when the user
+    // returns from a quiz detail, and an effect keyed on the unchanged term would run again and
+    // drop the scroll position that the list state restored.
     LaunchedEffect(scrollToTopEvents) {
         scrollToTopEvents.collect { listState.scrollToItem(0) }
     }
