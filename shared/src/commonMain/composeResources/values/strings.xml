@@ -76,6 +76,7 @@
         <item quantity="other">%d active</item>
     </plurals>
     <string name="search_filtered_empty">No quiz matches “%1$s” with these filters.</string>
+    <string name="feed_cd_open_quiz">Open the quiz details</string>
     <string name="detail_action_start">Start a game</string>
     <plurals name="detail_species_count">
         <item quantity="one">%1$d species</item>

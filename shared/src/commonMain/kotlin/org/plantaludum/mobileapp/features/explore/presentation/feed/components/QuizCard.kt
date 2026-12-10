@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -35,15 +36,17 @@ import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.feed_cd_author
 import plantaludum.shared.generated.resources.feed_cd_favorite
 import plantaludum.shared.generated.resources.feed_cd_favorite_remove
+import plantaludum.shared.generated.resources.feed_cd_open_quiz
 import plantaludum.shared.generated.resources.feed_quiz_species_count
 
 /**
  * A quiz entry in the explore feed: name, plant count, then a carousel of its species with
  * name and cover image.
  *
- * A tap on the card body opens the quiz detail ([onQuizClick]); the favorite heart at the end of
- * the title row is a separate control that never opens it. There is no share/menu or play button
- * on the card. Explore, Search and the favorites screen share this card, so the heart state comes
+ * A tap on the title block of the header (name, plant count, author) opens the quiz detail
+ * ([onQuizClick]). The species carousel does not navigate, so that swiping or tapping an image
+ * never opens the detail by accident, and the favorite heart at the end of the title row is a
+ * separate control. There is no share/menu or play button on the card. Explore, Search and the favorites screen share this card, so the heart state comes
  * from the caller, which reads it from the favorites store.
  */
 @Composable
@@ -57,7 +60,6 @@ fun QuizCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onQuizClick)
             .padding(vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -67,6 +69,7 @@ fun QuizCard(
             trailing = quiz.toCardTrailing(),
             isFavorite = isFavorite,
             onToggleFavorite = onToggleFavorite,
+            onQuizClick = onQuizClick,
         )
 
         LazyRow(
@@ -90,7 +93,9 @@ private fun QuizHeader(
     trailing: QuizCardTrailing,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
+    onQuizClick: () -> Unit,
 ) {
+    val openLabel = stringResource(Res.string.feed_cd_open_quiz)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -101,7 +106,9 @@ private fun QuizHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .clickable(onClickLabel = openLabel, role = Role.Button, onClick = onQuizClick),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
