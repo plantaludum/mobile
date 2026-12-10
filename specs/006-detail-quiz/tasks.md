@@ -210,3 +210,26 @@ Tests ajoutés : `ObservationRowsTest` 8, `LocaleFormatterAndroidTest` 5 (`andro
 ### Ordre de déploiement (rappel, non exécuté)
 
 API EXP-04 déployée **avec** `observation-3`/`-4` et le backfill ⇒ app. Le SDK api 0.6.0 n'est **pas publié** : l'app se construit via `includeBuild("../api/sdk")` sur un checkout api qui contient EXP-04. Aucun merge sans accord du lead, gates vertes et `/speckit.analyze` sans divergence critique/élevée.
+
+## Retours de gate 3 (2026-12-10)
+
+L'utilisateur a validé l'app sur la branche et remonté quatre points, corrigés avant merge (même branche, aucune modification de l'API ni du SDK 0.6.0).
+
+| # | Retour | Cause | Correction | Commit |
+|---|---|---|---|---|
+| 1 | Rechercher : la liste revient en haut au retour d'un détail (V2) | `SearchScreen` avait un `LaunchedEffect(state.term)` qui faisait défiler en haut ; l'écran rentre en composition au retour, l'effet se relançait avec le même terme et écrasait la position restaurée par le `LazyListState` | le retour en haut est l'événement ponctuel `scrollToTopEvents` du ViewModel, émis au redémarrage d'une première page (nouveau terme, filtre, tri), sans rejeu ; test `SearchViewModelTest.aNewTermAsksForTheTopOnceAndAReturningScreenGetsNoReplay` | `98473d1` |
+| 2 | Toute la carte ouvrait le détail | `clickable` sur la colonne entière de `QuizCard` | `clickable` sur le bloc titre de l'en-tête seulement (nom, nombre de plantes, auteur), rôle bouton et libellé `feed_cd_open_quiz` (3 dossiers) ; le carrousel ne navigue plus ; aucun test existant ne supposait la carte entière cliquable (pas d'infra Compose) | `f13f581` |
+| 3 | Un quiz liké s'affichait non liké sur le détail | `QuizDetailViewModel` copiait `quizId in favoriteIds` **avant** la requête ; si le store Room émettait pendant le chargement (état `Loading`), l'émission était ignorée | mobile seul, sans champ `isLiked` (EXP-05 Q6=A, store unique) : `state` = `combine(état d'écran, favoriteIds)` ; tests `aFavoriteThatTheStoreReportsDuringTheRequestIsShownLiked` (échoue sur l'ancien ViewModel, vérifié) et `theHeartFollowsTheStoreAfterTheDetailIsShown` | `e2fcd47` |
+| 4 | Panneau « Informations » | — | `InfoRow` : `Place(pays, localité)` affichée sur deux lignes, `When(date, heure)` sur une ligne, `Institution` ; ligne créateur•licence retirée (déjà sous l'image) ; aucun libellé devenu inutile ; `ObservationRowsTest` réécrit | `92755a8` |
+
+Flow-back : `spec.md` (FR-001, FR-004, FR-006, US1 #1, US2, § Retours de gate 3) et `quickstart.md` (V1, V2, V3, V7) mis à jour dans le commit de clôture.
+
+### Gates après correction
+
+| Commande | Résultat |
+|---|---|
+| `./gradlew :shared:testAndroidHostTest` | **195 tests, 0 échec** |
+| `./gradlew :shared:iosSimulatorArm64Test` | 201 tests, 1 échec : `SharedCommonTest.gbifOccurrenceTest` (préexistant, certificat GBIF) |
+| `./gradlew :androidApp:assembleDebug` | succès |
+
+À refumer par l'utilisateur : V1 (zone cliquable), V2 (position de Rechercher au retour), V3 (panneau), V7 (cœur d'un quiz déjà liké).

@@ -4,7 +4,7 @@
 
 **Produit (ID stable)**: `EXP-04` (Linear **PLANT-46** « Voir le détail (simple) d'un quiz » + sa sous-tâche **PLANT-59** pour son volet affichage ; miroir `api/specs/EXP-04-detail-quiz/spec.md`). **Numérotation** : `006` continue la séquence `001`..`005` du dépôt mobile (001=EXP-01, 002=EXP-02A, 003=EXP-02B, 004=EXP-02C, 005=EXP-05) ; l'identifiant produit `EXP-04` est celui **déjà réservé** pour le détail par `specs/001` FR-013 (« le tap NE DOIT PAS encore ouvrir l'écran de détail (EXP-04) »), `specs/002` FR-011 amendée, `specs/004` l. 169 et `specs/005` § Hors périmètre (« détail de quiz au tap (EXP-04) »). Slug `detail-quiz` commun aux deux dépôts, d'après le nom d'écran Figma (`890:4537` « Quiz Detail »).
 
-**Created**: 2026-12-09 | **Updated**: 2026-12-09 (revue de spec par l'utilisateur intégrée — **décisions actées**, phase `/speckit.plan` — light)
+**Created**: 2026-12-09 | **Updated**: 2026-12-10 (retours de la gate 3 intégrés : zone cliquable, panneau « Informations », état favori du détail, position de liste au retour — voir § Retours de gate 3)
 
 **Status**: **Specified — décisions de l'utilisateur intégrées (2026-12-09)** ; plan : [plan.md](./plan.md) (en attente de revue par l'utilisateur, gate 2). **Dépend de l'API EXP-04** (`api/specs/EXP-04-detail-quiz/`) et du SDK api **0.6.0** (via `includeBuild`, publication différée).
 
@@ -78,7 +78,7 @@ Arbre **propre** — aucun fichier non commité à préserver.
 
 **Acceptance Scenarios**:
 
-1. **Given** une carte du feed/de la recherche/des favoris, **When** tap sur le corps, **Then** navigation vers `QuizDetailRoute(quizId)` ; le cœur ne déclenche **jamais** la navigation.
+1. **Given** une carte du feed/de la recherche/des favoris, **When** tap sur l'en-tête (nom du quiz), **Then** navigation vers `QuizDetailRoute(quizId)` ; un tap sur le carrousel ne navigue pas *(gate 3)* ; le cœur ne déclenche **jamais** la navigation.
 2. **Given** le détail ouvert, **When** retour, **Then** retour à l'écran d'origine, état de liste préservé.
 3. **Given** un appelant anonyme (D1), **When** tap, **Then** le détail s'ouvre — aucune invitation à se connecter.
 4. **Given** un quiz invisible (privé/supprimé entre-temps), **When** l'API répond 404, **Then** message dédié + retour, ni crash ni écran vide.
@@ -87,13 +87,13 @@ Arbre **propre** — aucun fichier non commité à préserver.
 
 Chaque espèce affiche ses noms et **jusqu'à 3 images** ; un tap sur une image révèle le panneau « Informations ». Si l'API est encore en train de récupérer les images d'une espèce, un squelette s'affiche puis les images apparaissent.
 
-**Independent Test** : ouvrir un quiz seedé → chaque espèce montre jusqu'à 3 images ; tap sur une image iNaturalist → « Créateur • CC BY-NC », « Espagne › Marroquina, 28030 Madrid, España », date et heure locales, « iNaturalist ». Tap à nouveau → retour à l'image. Ouvrir un quiz contenant *Lotus corniculatus* (jamais rafraîchi) : squelette puis images (≤ 3 relances).
+**Independent Test** : ouvrir un quiz seedé → chaque espèce montre jusqu'à 3 images ; tap sur une image iNaturalist → *(gate 3 : sans ligne créateur•licence, déjà sous l'image)* « Espagne › Marroquina, 28030 Madrid, España », date et heure locales, « iNaturalist ». Tap à nouveau → retour à l'image. Ouvrir un quiz contenant *Lotus corniculatus* (jamais rafraîchi) : squelette puis images (≤ 3 relances).
 
 **Acceptance Scenarios**:
 
 1. **Given** une espèce `READY`, **Then** 1 à 3 cartes image (une observation = une image) ; **Given** `UNAVAILABLE` ou aucune observation, **Then** `feed_image_unavailable` (D5, pas de relance).
 2. **Given** une espèce `PENDING`, **Then** squelette + `detail_images_loading` ; **When** l'API la sert `READY` à une relance, **Then** les images remplacent le squelette sans scintillement de la liste ; après 3 relances, rendue comme `UNAVAILABLE`.
-3. **Given** une image, **When** tap, **Then** panneau Informations ; les 4 rangées n'apparaissent **que si leur donnée existe** (D7) ; le **pays** est affiché **dans la langue de l'appareil** depuis `countryCode` ; la **localisation** est la valeur source non traduite (D2) ; **date et heure** sont formatées selon la locale de l'appareil.
+3. **Given** une image, **When** tap, **Then** panneau Informations ; pays puis localisation dessous, date et heure sur une ligne, institution *(gate 3)* — chaque donnée n'apparaît **que si elle existe** (D7) ; le **pays** est affiché **dans la langue de l'appareil** depuis `countryCode` ; la **localisation** est la valeur source non traduite (D2) ; **date et heure** sont formatées selon la locale de l'appareil.
 4. **Given** une occurrence sans heure (cas fréquent), **Then** la rangée heure est absente — jamais « --:-- ».
 5. **Given** l'attribution d'une image, **Then** elle reste visible sur la vue Default (FR-009 de `specs/001`) et le créateur•licence est répété dans le panneau.
 6. **Given** un lecteur d'écran, **Then** le toggle annonce l'état dans l'action (« Voir les informations » / « Revoir l'image »).
@@ -120,12 +120,12 @@ Chaque espèce affiche ses noms et **jusqu'à 3 images** ; un tap sur une image 
 
 ## Requirements fonctionnels
 
-- **FR-001** *(D1)* : le tap sur le corps d'une `QuizCard` (Explorer, Rechercher, favoris) DOIT naviguer vers le détail, **anonyme compris** ; le cœur DOIT rester indépendant. `specs/001` FR-013 est **supersédée** (flow-back).
+- **FR-001** *(D1, amendée gate 3)* : le tap sur l'**en-tête** d'une `QuizCard` — le bloc nom du quiz, nombre de plantes, auteur — DOIT naviguer vers le détail (Explorer, Rechercher, favoris), **anonyme compris** ; le carrousel d'espèces NE DOIT PAS naviguer ; le cœur DOIT rester indépendant. L'action est annoncée au lecteur d'écran (« Ouvrir le détail du quiz »). Au **retour**, la liste d'origine DOIT retrouver sa position de défilement (Rechercher compris). `specs/001` FR-013 est **supersédée** (flow-back).
 - **FR-002** : l'écran DOIT exposer : titre, supporting « Par {auteur} » (USER_REGISTERED connu) **ou** badge Officiel (EDITORIAL) **ou** rien, ligne « N espèces », liste verticale des espèces, bouton « Lancer une partie » ; l'icône `97:2812` n'est PAS rendue.
 - **FR-003** *(D5)* : chaque espèce DOIT afficher noms (repli NQ1=A) + **jusqu'à 3 images** servies par l'API (une par observation) + attribution sur la vue par défaut ; le mobile ne sélectionne, ne complète ni ne cache aucune image.
-- **FR-004** *(D4, D7)* : un tap sur une image DOIT basculer le panneau (créateur•licence ; pays localisé › localisation ; date ; heure ; institution) ; **chaque rangée n'apparaît que si sa donnée existe** ; le marqueur d'organe n'est PAS rendu.
+- **FR-004** *(D4, D7, amendée gate 3)* : un tap sur une image DOIT basculer le panneau : pays localisé avec, **sous lui**, la localisation ; date avec l'**heure à sa droite sur la même ligne** ; institution. Le créateur et la licence ne sont **pas** dans le panneau (déjà sous l'image). **Chaque donnée n'apparaît que si elle existe** ; le marqueur d'organe n'est PAS rendu.
 - **FR-005** *(D2, note PLANT-46)* : le nom du pays DOIT être rendu dans la langue de l'utilisateur depuis `countryCode` (`expect/actual`, aucune dépendance) ; jamais un libellé anglais GBIF ; code inconnu ⇒ rangée pays masquée.
-- **FR-006** : l'état favori DOIT venir du store EXP-05 — **aucun** `isLiked` serveur, **aucune** nouvelle persistance.
+- **FR-006** *(précisée gate 3)* : l'état favori DOIT venir du store EXP-05 — **aucun** `isLiked` serveur, **aucune** nouvelle persistance — et le cœur du détail DOIT refléter le store **à chaque émission**, y compris une émission survenue pendant le chargement du détail (un quiz liké s'affiche liké, comme sur les cartes).
 - **FR-007** *(D3)* : bouton présent et actif, destination = placeholder localisé ; un seul `onPlayClick`.
 - **FR-008** *(D8)* : hors ligne, le détail d'un favori DOIT se rendre depuis l'instantané EXP-05 sans les rangées d'information ; un non-favori hors ligne rend l'erreur + retry.
 - **FR-009** : états loading / erreur / retry / 404 / offline DOIVENT exister (composants du feed réutilisés) ; retour système fonctionnel.
@@ -144,6 +144,15 @@ Flux de jeu réel (épic Jeu) ; écran Espèces ; `isLiked` serveur ; partage (i
 - Icône `97:2812` et marqueur d'organe non rendus (notes PLANT-46).
 - États **squelette** (`PENDING`) et **image indisponible** absents de la maquette (conséquence du remplissage GBIF à la demande).
 - Cible tactile du cœur 48 dp (précédent EXP-05 M-3).
+
+## Retours de gate 3 (2026-12-10)
+
+Retours de l'utilisateur après sa validation sur appareil, corrigés avant merge :
+
+1. **Position de liste au retour (V2)** : depuis Rechercher, le retour d'un détail remettait la liste en haut. Cause : un effet de composition indexé sur le terme se relançait quand l'écran revenait. Correction : le retour en haut est un événement ponctuel du ViewModel, émis au redémarrage d'une première page (nouveau terme, filtre, tri). FR-001.
+2. **Zone cliquable de la carte** : seule la zone du nom (en-tête) ouvre le détail. FR-001.
+3. **Cœur du détail** : un quiz liké s'affichait non liké sur le détail. Cause : l'état favori était copié avant la requête, et une émission du store pendant le chargement était ignorée. Correction côté mobile seul (pas de champ API) : l'état d'écran combine le store à chaque émission. FR-006.
+4. **Panneau « Informations »** : heure à droite de la date, localisation sous le pays, créateur et licence retirés. FR-004.
 
 ## Flow-back prévu
 

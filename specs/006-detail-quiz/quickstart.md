@@ -27,13 +27,13 @@
 
 | # | Étapes | Attendu |
 |---|---|---|
-| V1 | Sans compte (« Continuer sans compte »), Explorer, tap sur le **corps** d'une carte ; retour système. | Détail : titre, « Par {auteur} » ou badge officiel, « N espèces », espèces avec images, bouton « Lancer une partie ». Retour : même position dans la liste. Un tap sur le cœur d'une carte n'ouvre pas le détail. |
-| V2 | Même chose depuis Rechercher (un résultat) et depuis l'écran « Quiz favoris ». | Onglet sélectionné pendant le détail : Rechercher depuis Rechercher, Explorer depuis Explorer et depuis les favoris. |
-| V3 | Quiz seedé : faire défiler les images d'une espèce ; tap sur une image ; re-tap. | 1 à 3 images par espèce, crédit visible sous l'image. Tap : panneau « Informations » (créateur • licence ; pays › lieu ; date ; heure ; institution). Re-tap : retour à l'image. |
+| V1 | Sans compte (« Continuer sans compte »), Explorer, tap sur l'**en-tête** d'une carte (nom du quiz) ; tap sur une image du carrousel ; retour système. | Détail : titre, « Par {auteur} » ou badge officiel, « N espèces », espèces avec images, bouton « Lancer une partie ». Le carrousel n'ouvre pas le détail. Retour : même position dans la liste. Un tap sur le cœur d'une carte n'ouvre pas le détail. |
+| V2 | Même chose depuis Rechercher (faire défiler les résultats avant d'ouvrir) et depuis l'écran « Quiz favoris ». | Onglet sélectionné pendant le détail : Rechercher depuis Rechercher, Explorer depuis Explorer et depuis les favoris. Au retour, la liste de Rechercher garde sa position (retour de gate 3). |
+| V3 | Quiz seedé : faire défiler les images d'une espèce ; tap sur une image ; re-tap. | 1 à 3 images par espèce, crédit visible sous l'image. Tap : panneau « Informations » (pays, lieu dessous ; date avec l'heure à droite ; institution ; pas de créateur ni de licence). Re-tap : retour à l'image. |
 | V4 | Quiz froid (prérequis 6) ; ouvrir le détail ; puis rouvrir et quitter l'écran pendant le chargement. | Espèce *Lotus* : « Chargement des images… » puis les images (au plus 3 relances de 3 s, sans spinner plein écran). Après sortie de l'écran, plus d'appel `…/detail` dans les logs Ktor. |
 | V5 | Image d'une observation sans heure ou sans lieu (records `observation.org`, jeux institutionnels). | Rangée absente, pas de trou ni de « --:-- ». |
 | V6 | Appareil en français puis en anglais. | Pays « Espagne » / « Spain » ; lieu dans la langue source (« Marroquina, 28030 Madrid, España ») ; date et heure (`HH:mm`) au format de la locale. |
-| V7 | Cœur dans le détail (anonyme sans réseau, puis connecté) ; revenir à la liste. | Même état sur la carte et dans l'écran favoris ; anonyme hors ligne : bascule locale immédiate. |
+| V7 | Ouvrir le détail d'un quiz **déjà liké** (cœur plein sur sa carte) ; puis cœur dans le détail (anonyme sans réseau, puis connecté) ; revenir à la liste. | Le détail d'un quiz liké affiche le cœur plein (retour de gate 3). Même état sur la carte et dans l'écran favoris ; anonyme hors ligne : bascule locale immédiate. |
 | V8 | Mode avion : ouvrir le détail d'un favori, puis d'un non-favori. | Favori : bandeau hors ligne, noms et **une** image par espèce (instantané), pas de panneau. Non-favori : message d'erreur et « Réessayer ». |
 | V9 | Compte B rend `PRIVATE` un quiz ; compte A (ou anonyme) ouvre son détail depuis une liste déjà chargée. | « Ce quiz n'est plus disponible. » et bouton retour. |
 | V10 | Tap « Lancer une partie ». | Snackbar « Bientôt disponible », aucune navigation. |
