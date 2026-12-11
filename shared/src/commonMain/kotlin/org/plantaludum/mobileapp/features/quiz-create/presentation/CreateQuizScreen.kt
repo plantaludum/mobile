@@ -1,11 +1,14 @@
 package org.plantaludum.mobileapp.features.`quiz-create`.presentation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,12 +19,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -35,13 +41,20 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.ChevronLeft
@@ -52,6 +65,8 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.plantaludum.mobileapp.core.ui.components.SectionTitle
+import org.plantaludum.mobileapp.core.ui.components.SectionTitleDefaults
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.MIN_SPECIES
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.QuizCreateError
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.QuizVisibilityChoice
@@ -116,7 +131,9 @@ fun CreateQuizScreen(
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     Scaffold(
-        modifier = Modifier.fillMaxSize().padding(contentPadding),
+        // The shell bottom bar is already under contentPadding; consuming it keeps imePadding from
+        // adding that height a second time when the keyboard opens.
+        modifier = Modifier.fillMaxSize().padding(contentPadding).consumeWindowInsets(contentPadding),
         containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -131,12 +148,13 @@ fun CreateQuizScreen(
             )
         },
     ) { innerPadding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(innerPadding).imePadding(),
-        ) {
+        val density = LocalDensity.current
+        var actionBarHeight by remember { mutableStateOf(0.dp) }
+        // The action bar is drawn over the scrolling content, so the content ends with room for it.
+        Box(Modifier.fillMaxSize().padding(innerPadding).imePadding()) {
             Column(
                 modifier = Modifier
-                    .weight(1f)
+                    .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -150,26 +168,29 @@ fun CreateQuizScreen(
                 )
                 VisibilitySection(state.visibility) { onAction(CreateQuizAction.OnVisibilityChange(it)) }
                 SpeciesSection(state.taxonIds.size) { onAction(CreateQuizAction.OnAddSpeciesClick) }
+                Spacer(Modifier.height(actionBarHeight))
             }
-            BottomActions(state, onAction)
+            ActionBar(
+                state = state,
+                onAction = onAction,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .onSizeChanged { actionBarHeight = with(density) { it.height.toDp() } },
+            )
         }
     }
 }
 
 @Composable
-private fun SectionTitle(text: StringResource) {
-    Text(
-        text = stringResource(text),
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.semantics { heading() },
-    )
-}
-
-@Composable
 private fun VisibilitySection(selected: QuizVisibilityChoice, onSelect: (QuizVisibilityChoice) -> Unit) {
     Column {
-        SectionTitle(Res.string.create_visibility_title)
-        Column(Modifier.selectableGroup()) {
+        SectionTitle(stringResource(Res.string.create_visibility_title))
+        Column(
+            modifier = Modifier
+                .selectableGroup()
+                .clip(RoundedCornerShape(16.dp)),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             QuizVisibilityChoice.entries.forEach { choice ->
                 VisibilityRow(choice, selected = choice == selected, onClick = { onSelect(choice) })
             }
@@ -185,36 +206,40 @@ private fun VisibilityRow(choice: QuizVisibilityChoice, selected: Boolean, onCli
     }
     // The whole row is the radio button, so that TalkBack reads the label, the description and
     // the selected state as one control.
-    Row(
+    ListItem(
         modifier = Modifier
             .fillMaxWidth()
-            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Spacer(Modifier.width(12.dp))
-        Column {
-            Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
-            Text(
-                stringResource(description),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
+            .clip(RoundedCornerShape(4.dp))
+            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton),
+        colors = ListItemDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            headlineColor = MaterialTheme.colorScheme.onSurface,
+            supportingColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+        leadingContent = { RadioButton(selected = selected, onClick = null) },
+        headlineContent = { Text(stringResource(label), style = MaterialTheme.typography.bodyLarge) },
+        supportingContent = { Text(stringResource(description), style = MaterialTheme.typography.bodyMedium) },
+    )
 }
 
 @Composable
 private fun SpeciesSection(count: Int, onAddSpecies: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionTitle(Res.string.create_species_title)
-        Text(
-            pluralStringResource(Res.plurals.detail_species_count, count, count),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Column {
+        SectionTitle(
+            title = stringResource(Res.string.create_species_title),
+            trailing = {
+                SectionTitleDefaults.TrailingText(pluralStringResource(Res.plurals.detail_species_count, count, count))
+            },
         )
-        TextButton(onClick = onAddSpecies) {
+        if (count < MIN_SPECIES) {
+            Text(
+                stringResource(Res.string.create_species_min_hint, MIN_SPECIES),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(SectionTitleDefaults.ContentPadding),
+            )
+        }
+        TextButton(modifier = Modifier.fillMaxWidth(), onClick = onAddSpecies) {
             Icon(Lucide.Plus, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(stringResource(Res.string.create_species_add))
@@ -222,11 +247,23 @@ private fun SpeciesSection(count: Int, onAddSpecies: () -> Unit) {
     }
 }
 
+/** "Create the quiz" and "Cancel" on one row, on a gradient over the end of the form (Figma `469:6116`). */
 @Composable
-private fun BottomActions(state: CreateQuizState, onAction: (CreateQuizAction) -> Unit) {
-    val hint = if (state.hasEnoughSpecies) null else stringResource(Res.string.create_species_min_hint, MIN_SPECIES)
+private fun ActionBar(state: CreateQuizState, onAction: (CreateQuizAction) -> Unit, modifier: Modifier = Modifier) {
+    // The species section shows the hint; the disabled button also reads it, because a disabled
+    // button gives no reason by itself.
+    val disabledReason = if (state.hasEnoughSpecies) null else stringResource(Res.string.create_species_min_hint, MIN_SPECIES)
     Column(
-        modifier = Modifier.fillMaxWidth().padding(16.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color.Transparent, MaterialTheme.colorScheme.surface),
+                    startY = 1f,
+                    endY = 100f,
+                ),
+            )
+            .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         state.error?.let { error ->
@@ -236,32 +273,29 @@ private fun BottomActions(state: CreateQuizState, onAction: (CreateQuizAction) -
                 color = MaterialTheme.colorScheme.error,
             )
         }
-        hint?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Button(
-            onClick = { onAction(CreateQuizAction.OnSubmit) },
-            enabled = state.canSubmit,
-            // A disabled button gives no reason by itself, so the hint is read with it.
-            modifier = Modifier.fillMaxWidth().semantics { hint?.let { stateDescription = it } },
-        ) {
-            if (state.isSubmitting) {
-                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(Res.string.create_publishing))
-            } else {
-                Text(stringResource(Res.string.create_action_publish))
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Button(
+                onClick = { onAction(CreateQuizAction.OnSubmit) },
+                enabled = state.canSubmit,
+                modifier = Modifier.weight(1f).semantics { disabledReason?.let { stateDescription = it } },
+            ) {
+                if (state.isSubmitting) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(Res.string.create_publishing), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                } else {
+                    Text(stringResource(Res.string.create_action_publish), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            // Leaving during the request would hide its outcome; the quiz could be created unseen.
+            OutlinedButton(
+                onClick = { onAction(CreateQuizAction.OnBack) },
+                enabled = !state.isSubmitting,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(stringResource(Res.string.create_action_cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        // Leaving during the request would hide its outcome; the quiz could be created unseen.
-        OutlinedButton(
-            onClick = { onAction(CreateQuizAction.OnBack) },
-            enabled = !state.isSubmitting,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(Res.string.create_action_cancel))
-        }
-        Spacer(Modifier.height(4.dp))
     }
 }
 
