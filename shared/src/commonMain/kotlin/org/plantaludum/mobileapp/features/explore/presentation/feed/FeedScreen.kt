@@ -52,6 +52,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.plantaludum.mobileapp.core.auth.components.AvatarButton
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
 import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
+import org.plantaludum.mobileapp.features.explore.presentation.feed.components.CreationFabMenu
 import org.plantaludum.mobileapp.features.explore.presentation.feed.components.FavoritesShortcut
 import org.plantaludum.mobileapp.features.explore.presentation.feed.components.QuizCard
 import plantaludum.shared.generated.resources.Res
@@ -77,6 +78,7 @@ fun FeedScreenRoot(
     onProfileClick: () -> Unit = {},
     onFavoritesClick: () -> Unit = {},
     onQuizClick: (String) -> Unit = {},
+    onCreateQuizClick: () -> Unit = {},
     viewModel: FeedViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -89,6 +91,7 @@ fun FeedScreenRoot(
                 FeedAction.OnProfileClick -> onProfileClick()
                 FeedAction.OnFavoritesClick -> onFavoritesClick()
                 is FeedAction.OnQuizClick -> onQuizClick(action.quizId)
+                FeedAction.OnCreateQuiz -> onCreateQuizClick()
                 else -> viewModel.onAction(action)
             }
         },
@@ -157,70 +160,80 @@ fun FeedScreen(
             )
         }
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
-            // In the list the shortcut scrolls with the content; in the other states it stays on top,
-            // so that the favorites remain reachable while the feed is loading, failed or offline.
-            val showsList = state.quizzes.isNotEmpty() || !(state.isLoading || state.error != null || state.isEmpty)
-            if (!showsList) FavoritesShortcut(onClick = { onAction(FeedAction.OnFavoritesClick) })
-            when {
-                state.isLoading && state.quizzes.isEmpty() ->
-                    LoadingState()
+        // Same rule as the avatar: an anonymous user has no creation entry and no sign-in prompt.
+        val canCreate = state.profile != null
+        Box(Modifier.fillMaxSize().padding(innerPadding)) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                // In the list the shortcut scrolls with the content; in the other states it stays on top,
+                // so that the favorites remain reachable while the feed is loading, failed or offline.
+                val showsList = state.quizzes.isNotEmpty() || !(state.isLoading || state.error != null || state.isEmpty)
+                if (!showsList) FavoritesShortcut(onClick = { onAction(FeedAction.OnFavoritesClick) })
+                when {
+                    state.isLoading && state.quizzes.isEmpty() ->
+                        LoadingState()
 
-                state.error != null && state.quizzes.isEmpty() ->
-                    ErrorState(
-                        message = feedErrorMessage(state.error),
-                        onRetry = { onAction(FeedAction.OnRetry) },
-                    )
-
-                state.isEmpty ->
-                    MessageState(stringResource(Res.string.feed_empty))
-
-                else -> LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    item { FavoritesShortcut(onClick = { onAction(FeedAction.OnFavoritesClick) }) }
-                    item { FeedFilters() }
-
-                    if (state.isFromCache) {
-                        item { OfflineBanner(stringResource(Res.string.feed_offline)) }
-                    }
-
-                    items(state.quizzes, key = { it.id }) { quiz ->
-                        QuizCard(
-                            quiz = quiz,
-                            isFavorite = quiz.id in state.favoriteIds,
-                            onToggleFavorite = { onAction(FeedAction.OnToggleFavorite(quiz)) },
-                            onQuizClick = { onAction(FeedAction.OnQuizClick(quiz.id)) },
+                    state.error != null && state.quizzes.isEmpty() ->
+                        ErrorState(
+                            message = feedErrorMessage(state.error),
+                            onRetry = { onAction(FeedAction.OnRetry) },
                         )
-                    }
 
-                    if (state.isLoadingMore) {
-                        item { PageLoadingFooter() }
-                    }
+                    state.isEmpty ->
+                        MessageState(stringResource(Res.string.feed_empty))
 
-                    if (state.loadMoreError) {
-                        item {
-                            PageErrorFooter(
-                                message = stringResource(Res.string.feed_error),
-                                retryLabel = stringResource(Res.string.feed_retry),
-                                onRetry = { onAction(FeedAction.OnRetry) },
+                    else -> LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        item { FavoritesShortcut(onClick = { onAction(FeedAction.OnFavoritesClick) }) }
+                        item { FeedFilters() }
+
+                        if (state.isFromCache) {
+                            item { OfflineBanner(stringResource(Res.string.feed_offline)) }
+                        }
+
+                        items(state.quizzes, key = { it.id }) { quiz ->
+                            QuizCard(
+                                quiz = quiz,
+                                isFavorite = quiz.id in state.favoriteIds,
+                                onToggleFavorite = { onAction(FeedAction.OnToggleFavorite(quiz)) },
+                                onQuizClick = { onAction(FeedAction.OnQuizClick(quiz.id)) },
                             )
                         }
-                    }
 
-                    if (state.endReached && state.quizzes.isNotEmpty()) {
-                        item { Spacer(Modifier.height(16.dp)) }
+                        if (state.isLoadingMore) {
+                            item { PageLoadingFooter() }
+                        }
+
+                        if (state.loadMoreError) {
+                            item {
+                                PageErrorFooter(
+                                    message = stringResource(Res.string.feed_error),
+                                    retryLabel = stringResource(Res.string.feed_retry),
+                                    onRetry = { onAction(FeedAction.OnRetry) },
+                                )
+                            }
+                        }
+
+                        if (state.endReached && state.quizzes.isNotEmpty()) {
+                            item { Spacer(Modifier.height(16.dp)) }
+                        }
+                        // Room under the last card so that the FAB does not cover its heart.
+                        if (canCreate) {
+                            item { Spacer(Modifier.height(FAB_CLEARANCE)) }
+                        }
                     }
                 }
             }
+            if (canCreate) CreationFabMenu(onCreateQuiz = { onAction(FeedAction.OnCreateQuiz) })
         }
     }
 }
+
+/** Height of the closed FAB (56 dp) plus its margins. */
+private val FAB_CLEARANCE = 88.dp
 
 @Composable
 internal fun LoadingState() {

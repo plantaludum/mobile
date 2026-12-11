@@ -14,6 +14,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import org.plantaludum.mobileapp.features.`quiz-create`.presentation.CreateQuizScreenRoot
 import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.QuizDetailScreenRoot
 import org.plantaludum.mobileapp.features.`debug-profile`.presentation.DebugProfileScreenRoot
 import org.plantaludum.mobileapp.features.explore.presentation.feed.FeedScreenRoot
@@ -62,6 +63,19 @@ fun AppShell() {
                     onProfileClick = { nestedNav.navigateToTab(ProfileRoute) },
                     onFavoritesClick = { nestedNav.navigate(FavoritesRoute) },
                     onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, DetailOrigin.Explore)) },
+                    onCreateQuizClick = { nestedNav.navigate(CreateQuizRoute) },
+                )
+            }
+            composable<CreateQuizRoute> {
+                CreateQuizScreenRoot(
+                    contentPadding = innerPadding,
+                    onBack = { nestedNav.popBackStack() },
+                    // The form leaves the stack, so going back from the new quiz returns to the feed.
+                    onCreated = { quizId ->
+                        nestedNav.navigate(QuizDetailRoute(quizId, DetailOrigin.Explore)) {
+                            popUpTo<CreateQuizRoute> { inclusive = true }
+                        }
+                    },
                 )
             }
             composable<FavoritesRoute> {
