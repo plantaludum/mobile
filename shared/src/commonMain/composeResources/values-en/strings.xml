@@ -90,4 +90,24 @@
     <string name="detail_info_hide">See the image again</string>
     <string name="detail_info_title">Information</string>
     <string name="detail_by_author">By %1$s</string>
+    <string name="create_fab_cd_open">Open the creation menu</string>
+    <string name="create_fab_cd_close">Close the creation menu</string>
+    <string name="create_menu_quiz">Create a quiz</string>
+    <string name="create_screen_title">Create a quiz</string>
+    <string name="create_name_label">Quiz name</string>
+    <string name="create_visibility_title">Visibility</string>
+    <string name="create_visibility_public">Public</string>
+    <string name="create_visibility_public_desc">Everyone can see the quiz</string>
+    <string name="create_visibility_private">Private</string>
+    <string name="create_visibility_private_desc">Only you can see the quiz</string>
+    <string name="create_species_title">Species</string>
+    <string name="create_species_add">Add a species</string>
+    <string name="create_species_min_hint">%1$d species minimum</string>
+    <string name="create_action_publish">Create the quiz</string>
+    <string name="create_action_cancel">Cancel</string>
+    <string name="create_publishing">Creating the quiz…</string>
+    <string name="create_error_network">The quiz could not be sent. Check your connection and try again.</string>
+    <string name="create_error_server">The server could not create the quiz. Try again later.</string>
+    <string name="create_error_validation">The server refused this quiz. Check its name and species.</string>
+    <string name="create_error_auth">Your session has expired or does not allow creating a quiz. Sign in again.</string>
 </resources>

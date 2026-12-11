@@ -43,7 +43,7 @@ fun AppNavigationBar(
             val hierarchy = currentDestination?.destination?.hierarchy
             val selected = if (detailTab != null) dest == detailTab else hierarchy?.any {
                 it.hasRoute(dest.route::class) ||
-                    (dest == TopLevelDestination.Explore && it.hasRoute(FavoritesRoute::class))
+                    (dest == TopLevelDestination.Explore && (it.hasRoute(FavoritesRoute::class) || it.hasRoute(CreateQuizRoute::class)))
             } == true
             val label = stringResource(dest.labelRes)
             NavigationBarItem(

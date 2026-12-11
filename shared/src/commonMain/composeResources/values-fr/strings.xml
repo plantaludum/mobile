@@ -90,4 +90,24 @@
     <string name="detail_info_hide">Revoir l’image</string>
     <string name="detail_info_title">Informations</string>
     <string name="detail_by_author">Par %1$s</string>
+    <string name="create_fab_cd_open">Ouvrir le menu de création</string>
+    <string name="create_fab_cd_close">Fermer le menu de création</string>
+    <string name="create_menu_quiz">Créer un quiz</string>
+    <string name="create_screen_title">Créer un quiz</string>
+    <string name="create_name_label">Nom du quiz</string>
+    <string name="create_visibility_title">Visibilité</string>
+    <string name="create_visibility_public">Public</string>
+    <string name="create_visibility_public_desc">Le quiz est visible par tout le monde</string>
+    <string name="create_visibility_private">Privé</string>
+    <string name="create_visibility_private_desc">Le quiz est uniquement visible par vous</string>
+    <string name="create_species_title">Espèces</string>
+    <string name="create_species_add">Ajouter une espèce</string>
+    <string name="create_species_min_hint">%1$d espèces minimum</string>
+    <string name="create_action_publish">Créer le quiz</string>
+    <string name="create_action_cancel">Annuler</string>
+    <string name="create_publishing">Création du quiz…</string>
+    <string name="create_error_network">Le quiz n’a pas pu être envoyé. Vérifiez votre connexion et réessayez.</string>
+    <string name="create_error_server">Le serveur n’a pas pu créer le quiz. Réessayez plus tard.</string>
+    <string name="create_error_validation">Le serveur a refusé ce quiz. Vérifiez son nom et ses espèces.</string>
+    <string name="create_error_auth">Votre session a expiré ou ne permet pas de créer un quiz. Reconnectez-vous.</string>
 </resources>

@@ -26,6 +26,9 @@ import plantaludum.shared.generated.resources.feed_tab_species
 /** Favorite quizzes, pushed from Explore; not a tab, so the bottom bar keeps Explore selected. */
 @Serializable data object FavoritesRoute
 
+/** Quiz creation form, pushed from Explore; not a tab, so the bottom bar keeps Explore selected. */
+@Serializable data object CreateQuizRoute
+
 /**
  * Quiz detail, pushed on the stack of the tab it was opened from. [origin] tells the bottom bar
  * which tab to keep selected, because the shell has one NavHost for every tab and a pushed route
