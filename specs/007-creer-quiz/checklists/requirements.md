@@ -182,3 +182,12 @@
 - FR-010 et FR-012 sont `traceable` par nature (contrat serveur, parité i18n) ; FR-001/FR-002/FR-003/FR-006/FR-008/FR-014 sont `testable` faute d'infra Compose (preuve appareil V1..V7 + revue du diff).
 - **Aucune décision restante avant `tasks`** : M-1 est une renumérotation, M-2/M-3/M-4 des précisions à porter en `tasks`, M-5/M-6 des notes de forme. Aucun ne change une FR, une décision ou le contrat.
 - Le découpage est cohérent avec l'API : le formulaire n'a aucune dépendance de build nouvelle, le contrat est déjà épinglé côté api, et la publication reste prouvée par les tests seuls jusqu'à PLANT-35 (C-M3).
+
+## Résolution en implement (2026-12-11)
+
+- **M-1** : pas de renumérotation ; FR-009 est déclarée *retirée* (D4) dans `spec.md` et `plan.md` §Couverture.
+- **M-2** : libellés lecteur d'écran posés élément par élément (T409) ; preuve finale V7, non jouée.
+- **M-3** : « Annuler » désactivé pendant l'envoi (écran) ; précision ajoutée à FR-011.
+- **M-4** : `detail_species_count` réutilisée, aucune clé `create_species_count` (20 nouvelles clés dans les 3 dossiers).
+- **M-5** : corrigé en phase `tasks`.
+- Flow-back `specs/001` : sans objet (vérifié), mention retirée de la spec et du plan.

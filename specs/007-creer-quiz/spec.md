@@ -100,8 +100,9 @@ Arbre propre — aucun fichier non commité à préserver.
 - **FR-006** *(frontière PLANT-35)* : la section « Espèces » DOIT rendre le compte courant (« 0 espèce sélectionnée — 4 minimum ») et un bouton « Ajouter une espèce » **placeholder** (snackbar « bientôt disponible », un seul `onAddSpeciesClick`) ; aucune sélection réelle dans ce lot.
 - **FR-007** *(PLANT-30.1)* : « Créer le quiz » (actif) DOIT appeler `QuizzesApi.createQuiz` (`CreateQuizDtoIn(name, visibility ∈ {GLOBAL, PRIVATE}, species)`) via un repository dédié `features/quiz-create/data` ; une seule requête en vol (bouton en progression) ; les appels passent par le client HTTP Bearer existant.
 - **FR-008** *(PLANT-30.4, D6)* : une création réussie (2xx) DOIT **naviguer directement** vers `QuizDetailRoute(<id>, DetailOrigin.Explore)` en retirant le formulaire de la pile ; pas de snackbar de succès ; aucune double création (FR-005/FR-007).
+- **FR-009** : *retirée* avec le segment « Identification » du FAB menu (D4). Les numéros suivants sont conservés, car la checklist, le plan et les tâches les citent.
 - **FR-010** *(PLANT-30.3)* : aucune couche serveur ne doit être ajoutée pour la visibilité : publique ⇒ visible des autres, privée ⇒ invisible des tiers (contrat existant, miroir api US1) ; le mobile n'ajoute **aucun** scoping local.
-- **FR-011** : états d'écran obligatoires (constitution) : saisie, soumission, succès (navigation), erreur réseau + nouvel essai, `400` (validation serveur), `401`/`403` (session/permissions), retour système.
+- **FR-011** : états d'écran obligatoires (constitution) : saisie, soumission, succès (navigation), erreur réseau + nouvel essai, `400` (validation serveur), `401`/`403` (session/permissions), retour système ; pendant la soumission, « Annuler » est **désactivé** (le retour système reste possible, risque accepté au plan).
 - **FR-012** : i18n complète des nouveaux libellés dans **les trois dossiers** ; libellés lecteur d'écran (FAB, option du menu, radios, bouton désactivé) avec état dans l'action quand pertinent.
 - **FR-013** : la feature NE DOIT PAS écrire le cache Room (feed/taxon) ni créer une nouvelle table ; aucune promesse offline.
 - **FR-014** : quitter le formulaire (« Annuler », retour système) NE DOIT PAS demander de confirmation dans ce lot (décision technique 7) ; aucun brouillon n'est persisté.
@@ -131,7 +132,8 @@ Sélection des espèces, recherche d'espèces, Specie Card d'ajout, épinglage d
 
 ## Flow-back prévu
 
-- `FeedAction.OnCreateQuiz` (`FeedViewModel`, no-op actuel) : remplacé par le routage réel (FR-002) ; note croisée dans `specs/001` si sa doc mentionne le no-op (à vérifier en implement).
+- `FeedAction.OnCreateQuiz` : **livré** — émis par le FAB menu, routé par `FeedScreenRoot` vers `AppShell` ; la branche `Logger.i` du `FeedViewModel` est retirée. `specs/001` ne mentionne pas `OnCreateQuiz` : aucune note croisée.
+- **i18n (checklist M-4)** : le compte d'espèces réutilise le pluriel `detail_species_count` ; aucune clé `create_species_count`.
 - **PLANT-35** reprendra `007` : destination du bouton « Ajouter une espèce » et retour de la sélection au formulaire ; validation sur appareil du parcours de publication.
 - **Épic Profil** : onglet « Créés » (critère PLANT-30, D5).
 

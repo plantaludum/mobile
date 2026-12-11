@@ -39,6 +39,7 @@ Un FAB menu à une option sur Explorer (connecté seulement) ouvre `CreateQuizRo
 | FR-006 espèces | section placeholder, `OnAddSpeciesClick` | D, E |
 | FR-007 soumission | `DefaultQuizCreateRepository` | C, D |
 | FR-008 succès | événement `Created`, `popUpTo` | B, D |
+| FR-009 | *retirée* avec le segment « Identification » (D4) | — |
 | FR-010 visibilité serveur | aucun code | — |
 | FR-011 états | `CreateQuizState` | D, E |
 | FR-012 i18n, accessibilité | | F |
