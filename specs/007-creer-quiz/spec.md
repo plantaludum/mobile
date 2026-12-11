@@ -111,6 +111,16 @@ Arbre propre — aucun fichier non commité à préserver.
 
 Sélection des espèces, recherche d'espèces, Specie Card d'ajout, épinglage d'observations (**PLANT-35/63**) ; entrée « Identification » du FAB menu (D4) ; **écran « Mes quiz » / onglet « Créés »** (épic Profil, D5) ; brouillon/enregistrement automatique ; visibilité « Amis »/« Non répertorié » ; édition/suppression d'un quiz créé ; jeu (« Lancer une partie ») ; UI iPad/paysage ; offline-first ; publication différée.
 
+## Retours de revue d'implémentation — boucle 1 (2026-12-11)
+
+L'utilisateur a demandé un rendu plus proche de la maquette `469:6116`. Aucune FR ne change ; seule la présentation de l'écran évolue.
+
+- Rangées de visibilité en `ListItem` groupés sur `surfaceContainer`, titres de section en couleur `primary` (modifications de l'utilisateur, reprises).
+- « Créer le quiz » et « Annuler » sur **une seule ligne**, dans une barre **toujours visible** en bas, au-dessus du contenu défilant, qui remonte avec le clavier.
+- L'aide « 4 espèces minimum » est affichée **dans la section Espèces** (plus sous les boutons) ; le bouton désactivé la lit toujours au lecteur d'écran (FR-012).
+- Le nombre d'espèces est affiché **à droite du titre** de la section Espèces.
+- Les titres de section utilisent un composant partagé `SectionTitle` (`core/ui/components`).
+
 ## Écarts maquette assumés
 
 - **FAB menu à une option** : le segment « Identification » n'est pas rendu (D4).

@@ -95,7 +95,9 @@ shared/src/commonTest/kotlin/…/features/quiz-create/{QuizCreateRepositoryTest,
 
 ### E. Écran (FR-003, FR-004, FR-006, FR-011)
 
-`Scaffold` + `TopAppBar` small (retour) + `SnackbarHost` ; colonne défilante : `OutlinedTextField` une ligne ; titre « Visibilité » et deux rangées radio (`Modifier.selectable`, rôle `RadioButton`, libellé + description) ; section « Espèces » (compte, bouton « Ajouter une espèce ») ; en bas, message d'erreur éventuel, aide « 4 espèces minimum » tant que le compte est insuffisant, « Créer le quiz » (indicateur de progression pendant l'envoi) et « Annuler » (désactivé pendant l'envoi). `imePadding` pour garder les boutons accessibles clavier ouvert.
+`Scaffold` + `TopAppBar` small (retour) + `SnackbarHost` ; colonne défilante : `OutlinedTextField` une ligne ; section « Visibilité » : `SectionTitle` (`core/ui/components`) puis deux `ListItem` radio sur `surfaceContainer`, groupés dans un bloc arrondi (16 dp dehors, 4 dp dedans, 2 dp d'écart ; `Modifier.selectable`, rôle `RadioButton`, libellé + description) ; section « Espèces » : `SectionTitle` avec le **compte à droite** (`detail_species_count`), aide « 4 espèces minimum » **dans la section** tant que le compte est insuffisant, bouton « Ajouter une espèce » pleine largeur. **Barre d'actions fixée en bas**, superposée au contenu sur le dégradé du détail : message d'erreur éventuel, puis **« Créer le quiz » et « Annuler » sur une seule ligne** (largeurs égales ; indicateur de progression pendant l'envoi ; « Annuler » désactivé pendant l'envoi). La colonne réserve la hauteur mesurée de la barre. `imePadding` sur l'écran, après `consumeWindowInsets(contentPadding)` pour ne pas compter deux fois la bottom bar du shell.
+
+*Révisé après la revue d'implémentation, boucle 1 (2026-12-11) : barre d'actions sur une ligne et toujours visible, aide dans la section Espèces, compte dans le titre, `SectionTitle` partagé.*
 
 ### F. i18n et accessibilité (FR-012)
 

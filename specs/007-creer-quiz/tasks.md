@@ -214,3 +214,15 @@ Aucune assertion existante modifiée ; aucune dépendance Gradle, aucune table/m
 ### Ce qui reste — T415 (non jouée, aucun appareil piloté)
 
 V1..V7 à valider par l'utilisateur sur appareil/émulateur : (V1) anonyme sans FAB ; (V2) FAB connecté au-dessus de la bottom bar, ouverture/fermeture par re-tap, hors-menu, retour système ; (V3) « Créer un quiz » ⇒ formulaire, Explorer sélectionné, retour ⇒ même position ; (V4) Privé par défaut, bouton désactivé même avec un nom, aide visible ; (V5) « Ajouter une espèce » ⇒ snackbar, « Annuler » ⇒ retour sans dialogue ; (V6) rotation, changement d'onglet ; (V7) TalkBack (libellés de T409), thèmes, FR/EN, clavier ouvert. La publication réelle (201 puis détail) n'est **pas** atteignable avant PLANT-35 (C-M3). SDK 0.6.0 non publié, consommé par `includeBuild`.
+
+## Retours de revue d'implémentation — boucle 1 (2026-12-11)
+
+| # | Retour | Traitement | Fichiers |
+|---|---|---|---|
+| 0 | Modifications de l'utilisateur, non commitées (rendu plus proche de la maquette) | **Reprises telles quelles** : rangées de visibilité en `ListItem` sur `surfaceContainer`, groupées dans un bloc arrondi 16 dp (coins de rangée 4 dp, écart 2 dp) ; titres de section en `primary`, décalés de 16 dp ; bouton « Ajouter une espèce » pleine largeur. Le titre local est remplacé par le composant partagé, avec le même style et le même décalage par défaut. | `features/quiz-create/presentation/CreateQuizScreen.kt` |
+| 1 | « Annuler » et « Créer le quiz » sur une ligne, toujours visibles en bas | `ActionBar` : barre fixée en bas, superposée au contenu sur le dégradé du détail ; les deux boutons sur un `Row` en largeurs égales (« Créer le quiz » plein à gauche, « Annuler » contour à droite, comme dans la maquette) ; le message d'erreur reste au-dessus des boutons ; la colonne réserve la hauteur mesurée de la barre ; `imePadding` après `consumeWindowInsets(contentPadding)`, sinon la hauteur de la bottom bar du shell serait comptée deux fois clavier ouvert | `CreateQuizScreen.kt` |
+| 2 | Aide de la section Espèces dans la section | « 4 espèces minimum » sous le titre Espèces, tant que le compte est inférieur à `MIN_SPECIES` ; plus de texte d'aide sous les boutons ; le bouton désactivé garde l'aide en `stateDescription` (lecteur d'écran) | `CreateQuizScreen.kt` |
+| 3 | Compte d'espèces à droite du titre | slot `trailing` de `SectionTitle` avec `detail_species_count` (pluriel existant) | `CreateQuizScreen.kt` |
+| 4 | Composant générique `SectionTitle` | `core/ui/components/SectionTitle.kt` (NOUVEAU), utilisé pour « Visibilité » et « Espèces ». Les autres textes de type titre (compte du détail, panneau « Informations », écran de debug) ne sont pas des titres de section : les migrer changerait leur rendu sans demande, donc ils ne changent pas. | `core/ui/components/SectionTitle.kt` |
+
+i18n : aucun libellé nouveau ni modifié (réutilisation de `detail_species_count` et `create_species_min_hint`).
