@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -312,6 +313,9 @@ private fun ActionBar(state: SpeciesSelectState, onAction: (SpeciesSelectAction)
         Button(
             onClick = { onAction(SpeciesSelectAction.OnConfirm) },
             enabled = state.canConfirm,
+            colors = ButtonDefaults.buttonColors(
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            ),
             modifier = Modifier.weight(1f),
         ) {
             val label = if (count == 0) {
@@ -321,7 +325,13 @@ private fun ActionBar(state: SpeciesSelectState, onAction: (SpeciesSelectAction)
             }
             Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        OutlinedButton(onClick = { onAction(SpeciesSelectAction.OnCancel) }, modifier = Modifier.weight(1f)) {
+        OutlinedButton(
+            onClick = { onAction(SpeciesSelectAction.OnCancel) },
+            modifier = Modifier.weight(1f),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+            )
+        ) {
             Text(stringResource(Res.string.select_cancel_action), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
