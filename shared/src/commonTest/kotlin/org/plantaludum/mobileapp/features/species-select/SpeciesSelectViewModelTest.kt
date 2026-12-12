@@ -1,0 +1,308 @@
+package org.plantaludum.mobileapp.features.`species-select`
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.plantaludum.mobileapp.core.domain.Result
+import org.plantaludum.mobileapp.features.`species-select`.domain.SPECIES_DEBOUNCE_MILLIS
+import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesCandidate
+import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesPage
+import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesSearchError
+import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesSearchRepository
+import org.plantaludum.mobileapp.features.`species-select`.presentation.SpeciesSelectAction
+import org.plantaludum.mobileapp.features.`species-select`.presentation.SpeciesSelectEvent
+import org.plantaludum.mobileapp.features.`species-select`.presentation.SpeciesSelectViewModel
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+private fun candidate(id: Long) = SpeciesCandidate(id, "Species $id L.", "Espèce $id", emptyList())
+
+/** Pages of 5 over [catalogue]; [answers] overrides the answer of a given page. */
+private class FakeSpeciesSearchRepository(
+    private val catalogue: List<SpeciesCandidate> = (1L..12L).map(::candidate),
+) : SpeciesSearchRepository {
+    data class Call(val term: String, val excluded: List<Long>, val page: Int)
+
+    val calls = mutableListOf<Call>()
+    val answers = mutableMapOf<Int, Result<SpeciesPage, SpeciesSearchError>>()
+
+    /** When set for a term, the call waits for it, so that a test can type during the request. */
+    val gates = mutableMapOf<String, CompletableDeferred<Unit>>()
+
+    override suspend fun search(term: String, excludeTaxonIds: List<Long>, page: Int): Result<SpeciesPage, SpeciesSearchError> {
+        calls += Call(term, excludeTaxonIds, page)
+        gates[term]?.await()
+        answers[page]?.let { return it }
+        val items = catalogue.drop(page * 5).take(5)
+        return Result.Success(SpeciesPage(items, page, catalogue.size.toLong(), hasMore = (page + 1) * 5 < catalogue.size))
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SpeciesSelectViewModelTest {
+
+    private val dispatcher = StandardTestDispatcher()
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun viewModel(
+        repository: FakeSpeciesSearchRepository = FakeSpeciesSearchRepository(),
+        excluded: List<Long> = listOf(90L, 91L),
+        remainingSlots: Int = 6,
+    ) = SpeciesSelectViewModel(repository, excluded, remainingSlots)
+
+    private fun TestScope.type(viewModel: SpeciesSelectViewModel, query: String) {
+        viewModel.onAction(SpeciesSelectAction.OnQueryChange(query))
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun theScreenOpensEmptyWithNothingSelected() {
+        val state = viewModel().state.value
+
+        assertNull(state.term)
+        assertTrue(state.results.isEmpty())
+        assertTrue(state.selected.isEmpty())
+        assertFalse(state.canConfirm)
+        assertEquals(6, state.remainingSlots)
+    }
+
+    @Test
+    fun belowTwoCharactersNothingIsRequested() = runTest(dispatcher) {
+        val repository = FakeSpeciesSearchRepository()
+        val viewModel = viewModel(repository)
+
+        type(viewModel, "p")
+        type(viewModel, "  p  ")
+
+        assertTrue(repository.calls.isEmpty())
+        assertNull(viewModel.state.value.term)
+    }
+
+    @Test
+    fun oneRequestPerTypingPause() = runTest(dispatcher) {
+        val repository = FakeSpeciesSearchRepository()
+        val viewModel = viewModel(repository)
+
+        viewModel.onAction(SpeciesSelectAction.OnQueryChange("pa"))
+        advanceTimeBy(SPECIES_DEBOUNCE_MILLIS / 2)
+        viewModel.onAction(SpeciesSelectAction.OnQueryChange("pap"))
+        advanceTimeBy(SPECIES_DEBOUNCE_MILLIS / 2)
+        assertTrue(repository.calls.isEmpty())
+        advanceUntilIdle()
+
+        assertEquals(listOf(FakeSpeciesSearchRepository.Call("pap", listOf(90L, 91L), 0)), repository.calls)
+        assertEquals(5, viewModel.state.value.results.size)
+    }
+
+    @Test
+    fun spacesAroundTheSameTermSendNoNewRequest() = runTest(dispatcher) {
+        val repository = FakeSpeciesSearchRepository()
+        val viewModel = viewModel(repository)
+
+        type(viewModel, "pavot")
+        type(viewModel, "pavot  ")
+
+        assertEquals(1, repository.calls.size)
+    }
+
+    @Test
+    fun aLateAnswerForAnOldTermIsIgnored() = runTest(dispatcher) {
+        val repository = FakeSpeciesSearchRepository().apply { gates["old"] = CompletableDeferred() }
+        val viewModel = viewModel(repository)
+
+        type(viewModel, "old")
+        type(viewModel, "new")
+        repository.gates.getValue("old").complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals("new", viewModel.state.value.term)
+        assertEquals(listOf("old", "new"), repository.calls.map { it.term })
+    }
+
+    @Test
+    fun loadMoreAppendsTheNextPageUntilTheEndAndKeepsTheExclusion() = runTest(dispatcher) {
+        val repository = FakeSpeciesSearchRepository()
+        val viewModel = viewModel(repository)
+
+        type(viewModel, "pa")
+        viewModel.onAction(SpeciesSelectAction.OnLoadMore)
+        advanceUntilIdle()
+        viewModel.onAction(SpeciesSelectAction.OnLoadMore)
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals((1L..12L).toList(), state.results.map { it.taxonId })
+        assertFalse(state.hasMore)
+        assertEquals(listOf(0, 1, 2), repository.calls.map { it.page })
+        assertTrue(repository.calls.all { it.excluded == listOf(90L, 91L) })
+
+        viewModel.onAction(SpeciesSelectAction.OnLoadMore)
+        advanceUntilIdle()
+        assertEquals(3, repository.calls.size)
+    }
+
+    @Test
+    fun aFailingNextPageKeepsTheResultsAndCanBeRetried() = runTest(dispatcher) {
+        val repository = FakeSpeciesSearchRepository().apply { answers[1] = Result.Error(SpeciesSearchError.Network) }
+        val viewModel = viewModel(repository)
+
+        type(viewModel, "pa")
+        viewModel.onAction(SpeciesSelectAction.OnLoadMore)
+        advanceUntilIdle()
+
+        assertEquals(5, viewModel.state.value.results.size)
+        assertTrue(viewModel.state.value.loadMoreError)
+        assertNull(viewModel.state.value.error)
+
+        repository.answers.remove(1)
+        viewModel.onAction(SpeciesSelectAction.OnRetry)
+        advanceUntilIdle()
+
+        assertEquals(10, viewModel.state.value.results.size)
+        assertFalse(viewModel.state.value.loadMoreError)
+    }
+
+    @Test
+    fun aDuplicateAcrossPagesIsShownOnce() = runTest(dispatcher) {
+        val repository = FakeSpeciesSearchRepository().apply {
+            answers[1] = Result.Success(SpeciesPage(listOf(candidate(5), candidate(6)), 1, 7, hasMore = false))
+        }
+        val viewModel = viewModel(repository)
+
+        type(viewModel, "pa")
+        viewModel.onAction(SpeciesSelectAction.OnLoadMore)
+        advanceUntilIdle()
+
+        assertEquals(listOf(1L, 2L, 3L, 4L, 5L, 6L), viewModel.state.value.results.map { it.taxonId })
+    }
+
+    @Test
+    fun toggleSelectsInOrderAndUnselects() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        type(viewModel, "pa")
+
+        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate(3)))
+        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate(1)))
+        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate(2)))
+        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate(1)))
+
+        assertEquals(listOf(3L, 2L), viewModel.state.value.selected.map { it.taxonId })
+    }
+
+    @Test
+    fun theRemainingSlotsCapTheSelection() = runTest(dispatcher) {
+        val viewModel = viewModel(remainingSlots = 2)
+        type(viewModel, "pa")
+
+        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate(1)))
+        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate(2)))
+        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate(3)))
+
+        val state = viewModel.state.value
+        assertEquals(listOf(1L, 2L), state.selected.map { it.taxonId })
+        assertTrue(state.isAtCapacity)
+        assertFalse(state.isSelectable(candidate(3)))
+        assertTrue(state.isSelectable(candidate(1)))
+
+        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate(1)))
+        assertFalse(viewModel.state.value.isAtCapacity)
+    }
+
+    @Test
+    fun theSelectionSurvivesAFailureAndANewSearch() = runTest(dispatcher) {
+        val repository = FakeSpeciesSearchRepository()
+        val viewModel = viewModel(repository)
+        type(viewModel, "pa")
+        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate(2)))
+
+        repository.answers[0] = Result.Error(SpeciesSearchError.Server)
+        type(viewModel, "papaver")
+        assertEquals(SpeciesSearchError.Server, viewModel.state.value.error)
+        repository.answers.remove(0)
+        type(viewModel, "bellis")
+
+        assertEquals(listOf(2L), viewModel.state.value.selected.map { it.taxonId })
+        assertTrue(2L in viewModel.state.value.selectedIds)
+    }
+
+    @Test
+    fun anExpiredSessionIsAnErrorNotAnEmptyResult() = runTest(dispatcher) {
+        val repository = FakeSpeciesSearchRepository().apply { answers[0] = Result.Error(SpeciesSearchError.Auth) }
+        val viewModel = viewModel(repository)
+
+        type(viewModel, "pa")
+
+        assertEquals(SpeciesSearchError.Auth, viewModel.state.value.error)
+        assertFalse(viewModel.state.value.isEmptyResult)
+    }
+
+    @Test
+    fun aSearchWithoutMatchIsAnEmptyResult() = runTest(dispatcher) {
+        val viewModel = viewModel(FakeSpeciesSearchRepository(catalogue = emptyList()))
+
+        type(viewModel, "zz")
+
+        assertTrue(viewModel.state.value.isEmptyResult)
+        assertNull(viewModel.state.value.error)
+    }
+
+    @Test
+    fun retryRepeatsAFailedFirstPage() = runTest(dispatcher) {
+        val repository = FakeSpeciesSearchRepository().apply { answers[0] = Result.Error(SpeciesSearchError.Network) }
+        val viewModel = viewModel(repository)
+        type(viewModel, "pa")
+
+        repository.answers.remove(0)
+        viewModel.onAction(SpeciesSelectAction.OnRetry)
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.error)
+        assertEquals(5, viewModel.state.value.results.size)
+    }
+
+    @Test
+    fun confirmIsIgnoredWithoutSelectionAndSendsTheSelectionInOrder() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        type(viewModel, "pa")
+
+        viewModel.onAction(SpeciesSelectAction.OnConfirm)
+        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate(4)))
+        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate(2)))
+        viewModel.onAction(SpeciesSelectAction.OnConfirm)
+        runCurrent()
+
+        val event = viewModel.events.first()
+        assertEquals(SpeciesSelectEvent.Confirmed(listOf(candidate(4), candidate(2))), event)
+    }
+
+    @Test
+    fun cancelSendsNoSelection() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        type(viewModel, "pa")
+        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate(1)))
+
+        viewModel.onAction(SpeciesSelectAction.OnCancel)
+        runCurrent()
+
+        assertEquals(SpeciesSelectEvent.Cancelled, viewModel.events.first())
+    }
+}
