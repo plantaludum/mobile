@@ -143,3 +143,10 @@ Clés ×3 dossiers : `select_title`, `select_search_label`, `select_instruction`
 4. Synchronisation i18n des 3 dossiers ; aucune chaîne en dur ; aucun nom d'espèce en dur.
 5. SDK 0.7.0 résolu **par `includeBuild`** (pas de release) ; `libs.versions.toml` cohérent.
 6. Validation appareil (parcours complet : ajouter ×2, exclusion visible, plafond 10, suppression, publication) — après l'api.
+
+## Addendum — revue d'implémentation (utilisateur, 2026-12-12) — statut Approved maintenu
+
+- §A/§E : `SpeciesCandidate.photo: MediaUi?` remplace `media: List<MediaUi>` ; le repository mappe `previewMedia`. `SpecieCard` : une photo pleine largeur (hauteur 223, coins 12, `Crop`), badge de crédit, « Image indisponible » sans photo ; la galerie 3/2/1/0 est supprimée.
+- §C/§G : `CreateQuizState.pendingRemoval: DraftSpecies?` ; actions `OnRemoveSpeciesClick` (ouvre la modal), `OnSpeciesRemoved` (confirmation, inchangée), `OnRemovalDismissed` (annulation). `AlertDialog` avec « Supprimer » en couleur `error`.
+- §H : clés `create_species_remove_title`, `create_species_remove_message`, `create_species_remove_confirm` ×3 ; « Annuler » réutilise `create_action_cancel`.
+- §Tests : `CreateQuizViewModelTest` (corbeille ⇒ demande sans changement ; annuler ⇒ rien ne change ; confirmer ⇒ retrait), `SpeciesSearchRepositoryTest` (photo unique, champ absent ou `null`).

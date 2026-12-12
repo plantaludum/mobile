@@ -165,3 +165,8 @@ Arbre propre — aucun fichier non commité.
 
 1. **PLANT-35** : préciser que la recherche porte sur le **catalogue enregistré** (Q2=A) et reformuler « cartes avec 3 photos » en « jusqu'à 3 photos » ; ajouter le node de la Specie Card (déjà lié par PLANT-63).
 2. **PLANT-63** : la description n'est qu'un lien ; proposer : « Carte d'espèce réutilisable des résultats de recherche (node `109:4462`) : nom vernaculaire + nom scientifique italique, jusqu'à 3 photos avec attribution obligatoire, état sélectionné (bordure `primary` + coche) togglable par tap ; 5 variantes au fichier, seules `Selection=True, Rounded=True` sont utilisées par 008. »
+
+## Addendum — revue d'implémentation (utilisateur, 2026-12-12) — statut Approved maintenu
+
+1. **Un seul média preview par taxon** : l'API sert `previewMedia` (un média ou `null`) au lieu de ≤ 3 médias. La Specie Card affiche **une seule photo** pleine largeur, avec son crédit posé dessus, ou « Image indisponible » sans photo. Écart maquette assumé (la maquette `109:4462` montre 3 photos). FR-003 se lit « une photo avec attribution ».
+2. **Modal de confirmation avant suppression** : dans le formulaire, l'icône corbeille d'une ligne ouvre une modal (titre, nom de l'espèce, « Supprimer » destructif, « Annuler »). « Annuler » laisse le brouillon inchangé ; « Supprimer » retire l'espèce. FR-005 (« aucune des trois actions ne demande de dialogue ») et FR-007 (« sans dialogue ») sont révisées sur ce point pour la suppression seulement ; le toggle, « Ajouter » et « Annuler » de l'écran d'ajout restent sans dialogue.
