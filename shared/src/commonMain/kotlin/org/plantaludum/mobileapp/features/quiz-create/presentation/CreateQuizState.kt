@@ -13,6 +13,8 @@ data class CreateQuizState(
     val species: List<DraftSpecies> = emptyList(),
     val isSubmitting: Boolean = false,
     val error: QuizCreateError? = null,
+    /** The species whose removal waits for the user's confirmation; null when no dialog is open. */
+    val pendingRemoval: DraftSpecies? = null,
 ) {
     val taxonIds: List<Long> get() = species.map { it.taxonId }
 
@@ -32,7 +34,15 @@ sealed interface CreateQuizAction {
 
     /** The species screen confirmed a selection; it goes after the species already in the draft. */
     data class OnSpeciesAdded(val species: List<DraftSpecies>) : CreateQuizAction
+
+    /** The trash icon of a row: asks for a confirmation, the draft does not change yet. */
+    data class OnRemoveSpeciesClick(val taxonId: Long) : CreateQuizAction
+
+    /** The confirmation of the dialog: the species leaves the draft. */
     data class OnSpeciesRemoved(val taxonId: Long) : CreateQuizAction
+
+    /** "Cancel" or a dismissal of the dialog: the draft stays as it is. */
+    data object OnRemovalDismissed : CreateQuizAction
     data object OnAddSpeciesClick : CreateQuizAction
     data object OnSubmit : CreateQuizAction
     data object OnBack : CreateQuizAction

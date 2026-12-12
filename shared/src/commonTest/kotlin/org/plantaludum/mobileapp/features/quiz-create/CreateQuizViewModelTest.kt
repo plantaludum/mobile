@@ -237,6 +237,41 @@ class CreateQuizViewModelTest {
     }
 
     @Test
+    fun theTrashIconAsksForAConfirmationWithoutChangingTheDraft() {
+        val viewModel = CreateQuizViewModel(FakeQuizCreateRepository())
+        viewModel.setSpecies(listOf(1L, 2L, 3L))
+
+        viewModel.onAction(CreateQuizAction.OnRemoveSpeciesClick(2L))
+
+        assertEquals(draft(2), viewModel.state.value.pendingRemoval)
+        assertEquals(listOf(1L, 2L, 3L), viewModel.state.value.taxonIds)
+    }
+
+    @Test
+    fun cancellingTheConfirmationKeepsTheDraft() {
+        val viewModel = CreateQuizViewModel(FakeQuizCreateRepository())
+        viewModel.setSpecies(listOf(1L, 2L, 3L))
+
+        viewModel.onAction(CreateQuizAction.OnRemoveSpeciesClick(2L))
+        viewModel.onAction(CreateQuizAction.OnRemovalDismissed)
+
+        assertNull(viewModel.state.value.pendingRemoval)
+        assertEquals(listOf(1L, 2L, 3L), viewModel.state.value.taxonIds)
+    }
+
+    @Test
+    fun confirmingTheRemovalRemovesTheSpecies() {
+        val viewModel = CreateQuizViewModel(FakeQuizCreateRepository())
+        viewModel.setSpecies(listOf(1L, 2L, 3L))
+
+        viewModel.onAction(CreateQuizAction.OnRemoveSpeciesClick(2L))
+        viewModel.onAction(CreateQuizAction.OnSpeciesRemoved(2L))
+
+        assertNull(viewModel.state.value.pendingRemoval)
+        assertEquals(listOf(1L, 3L), viewModel.state.value.taxonIds)
+    }
+
+    @Test
     fun atTenSpeciesTheSpeciesScreenDoesNotOpen() = runTest(dispatcher) {
         val viewModel = CreateQuizViewModel(FakeQuizCreateRepository())
         viewModel.fill(taxonIds = (1L..10L).toList())

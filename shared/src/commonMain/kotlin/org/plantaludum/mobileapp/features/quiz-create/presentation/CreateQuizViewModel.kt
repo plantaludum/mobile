@@ -34,7 +34,13 @@ class CreateQuizViewModel(
             is CreateQuizAction.OnNameChange -> edit { copy(name = action.name) }
             is CreateQuizAction.OnVisibilityChange -> edit { copy(visibility = action.visibility) }
             is CreateQuizAction.OnSpeciesAdded -> edit { copy(species = mergeSpecies(species, action.species)) }
-            is CreateQuizAction.OnSpeciesRemoved -> edit { copy(species = species.filterNot { it.taxonId == action.taxonId }) }
+            is CreateQuizAction.OnRemoveSpeciesClick -> _state.update { form ->
+                form.copy(pendingRemoval = form.species.firstOrNull { it.taxonId == action.taxonId })
+            }
+            is CreateQuizAction.OnSpeciesRemoved -> edit {
+                copy(species = species.filterNot { it.taxonId == action.taxonId }, pendingRemoval = null)
+            }
+            CreateQuizAction.OnRemovalDismissed -> _state.update { it.copy(pendingRemoval = null) }
             CreateQuizAction.OnAddSpeciesClick -> openSpeciesSelect()
             CreateQuizAction.OnSubmit -> submit()
             // Navigation belongs to the screen root.

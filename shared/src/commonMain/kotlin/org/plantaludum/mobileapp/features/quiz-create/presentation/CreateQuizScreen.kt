@@ -21,7 +21,9 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -86,6 +88,9 @@ import plantaludum.shared.generated.resources.create_species_add
 import plantaludum.shared.generated.resources.create_species_max_reached
 import plantaludum.shared.generated.resources.create_species_min_hint
 import plantaludum.shared.generated.resources.create_species_remove
+import plantaludum.shared.generated.resources.create_species_remove_confirm
+import plantaludum.shared.generated.resources.create_species_remove_message
+import plantaludum.shared.generated.resources.create_species_remove_title
 import plantaludum.shared.generated.resources.create_species_title
 import plantaludum.shared.generated.resources.create_visibility_private
 import plantaludum.shared.generated.resources.create_visibility_private_desc
@@ -182,7 +187,7 @@ fun CreateQuizScreen(
                     species = state.species,
                     canAdd = !state.isAtCapacity,
                     onAddSpecies = { onAction(CreateQuizAction.OnAddSpeciesClick) },
-                    onRemove = { onAction(CreateQuizAction.OnSpeciesRemoved(it)) },
+                    onRemove = { onAction(CreateQuizAction.OnRemoveSpeciesClick(it)) },
                 )
                 Spacer(Modifier.height(actionBarHeight))
             }
@@ -192,6 +197,13 @@ fun CreateQuizScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .onSizeChanged { actionBarHeight = with(density) { it.height.toDp() } },
+            )
+        }
+        state.pendingRemoval?.let { species ->
+            RemoveSpeciesDialog(
+                species = species,
+                onConfirm = { onAction(CreateQuizAction.OnSpeciesRemoved(species.taxonId)) },
+                onDismiss = { onAction(CreateQuizAction.OnRemovalDismissed) },
             )
         }
     }
@@ -322,6 +334,27 @@ private fun SpeciesRow(species: DraftSpecies, onRemove: () -> Unit) {
             IconButton(onClick = onRemove) {
                 Icon(Lucide.Trash2, contentDescription = stringResource(Res.string.create_species_remove, species.displayName))
             }
+        },
+    )
+}
+
+/** Removing a species asks first (user decision of 2026-12-12, spec 008); "Remove" is destructive. */
+@Composable
+private fun RemoveSpeciesDialog(species: DraftSpecies, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.create_species_remove_title)) },
+        text = { Text(stringResource(Res.string.create_species_remove_message, species.displayName)) },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) {
+                Text(stringResource(Res.string.create_species_remove_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.create_action_cancel)) }
         },
     )
 }

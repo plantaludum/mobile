@@ -136,4 +136,7 @@
     <string name="select_error_server">Le serveur n’a pas pu chercher les espèces. Réessayez plus tard.</string>
     <string name="select_error_auth">Votre session a expiré. Reconnectez-vous pour chercher des espèces.</string>
     <string name="select_error_unknown">La recherche a échoué. Réessayez.</string>
+    <string name="create_species_remove_title">Supprimer cette espèce ?</string>
+    <string name="create_species_remove_message">« %1$s » ne fera plus partie du quiz.</string>
+    <string name="create_species_remove_confirm">Supprimer</string>
 </resources>
