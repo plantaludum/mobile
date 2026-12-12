@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.plantaludum.mobileapp.core.domain.Result
+import org.plantaludum.mobileapp.features.`quiz-create`.domain.DraftSpecies
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.QuizCreateError
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.QuizCreateRepository
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.QuizVisibilityChoice
@@ -55,9 +56,17 @@ class CreateQuizViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
+    private fun draft(id: Long) = DraftSpecies(id, "Espèce $id", "Species $id L.")
+
+    /** Replaces the draft's species, through the two actions the form offers. */
+    private fun CreateQuizViewModel.setSpecies(taxonIds: List<Long>) {
+        state.value.taxonIds.forEach { onAction(CreateQuizAction.OnSpeciesRemoved(it)) }
+        onAction(CreateQuizAction.OnSpeciesAdded(taxonIds.map(::draft)))
+    }
+
     private fun CreateQuizViewModel.fill(name: String = "Fleurs", taxonIds: List<Long> = fourSpecies) {
         onAction(CreateQuizAction.OnNameChange(name))
-        onAction(CreateQuizAction.OnSpeciesChanged(taxonIds))
+        setSpecies(taxonIds)
     }
 
     @Test
@@ -79,7 +88,7 @@ class CreateQuizViewModelTest {
         viewModel.fill(name = "Fleurs", taxonIds = listOf(1L, 2L, 3L))
         assertFalse(viewModel.state.value.canSubmit)
 
-        viewModel.onAction(CreateQuizAction.OnSpeciesChanged(fourSpecies))
+        viewModel.setSpecies(fourSpecies)
         assertTrue(viewModel.state.value.canSubmit)
     }
 
@@ -188,14 +197,85 @@ class CreateQuizViewModelTest {
     }
 
     @Test
-    fun addingASpeciesShowsComingSoonWithoutAnyRequest() = runTest(dispatcher) {
+    fun addingASpeciesOpensTheSpeciesScreenWithTheDraftAndTheFreeSlots() = runTest(dispatcher) {
         val repository = FakeQuizCreateRepository()
         val viewModel = CreateQuizViewModel(repository)
+        viewModel.setSpecies(listOf(7L, 3L))
 
         viewModel.onAction(CreateQuizAction.OnAddSpeciesClick)
         advanceUntilIdle()
 
-        assertEquals(CreateQuizEvent.ShowComingSoon, viewModel.events.first())
+        assertEquals(CreateQuizEvent.OpenSpeciesSelect(listOf(7L, 3L), remainingSlots = 8), viewModel.events.first())
         assertTrue(repository.calls.isEmpty())
+    }
+
+    @Test
+    fun addedSpeciesGoAfterTheDraftInSelectionOrder() {
+        val viewModel = CreateQuizViewModel(FakeQuizCreateRepository())
+
+        viewModel.onAction(CreateQuizAction.OnSpeciesAdded(listOf(draft(5), draft(2))))
+        viewModel.onAction(CreateQuizAction.OnSpeciesAdded(listOf(draft(9), draft(1))))
+
+        assertEquals(listOf(5L, 2L, 9L, 1L), viewModel.state.value.taxonIds)
+        assertEquals("Espèce 9", viewModel.state.value.species[2].vernacularName)
+    }
+
+    @Test
+    fun removingASpeciesUpdatesTheCountAndThePublishRule() {
+        val viewModel = CreateQuizViewModel(FakeQuizCreateRepository())
+        viewModel.fill(taxonIds = listOf(1L, 2L, 3L, 4L, 5L))
+        assertTrue(viewModel.state.value.canSubmit)
+
+        viewModel.onAction(CreateQuizAction.OnSpeciesRemoved(3L))
+        assertEquals(listOf(1L, 2L, 4L, 5L), viewModel.state.value.taxonIds)
+        assertTrue(viewModel.state.value.canSubmit)
+
+        viewModel.onAction(CreateQuizAction.OnSpeciesRemoved(1L))
+        assertEquals(3, viewModel.state.value.species.size)
+        assertFalse(viewModel.state.value.hasEnoughSpecies)
+        assertFalse(viewModel.state.value.canSubmit)
+    }
+
+    @Test
+    fun atTenSpeciesTheSpeciesScreenDoesNotOpen() = runTest(dispatcher) {
+        val viewModel = CreateQuizViewModel(FakeQuizCreateRepository())
+        viewModel.fill(taxonIds = (1L..10L).toList())
+
+        assertTrue(viewModel.state.value.isAtCapacity)
+        assertEquals(0, viewModel.state.value.remainingSlots)
+        assertTrue(viewModel.state.value.canSubmit)
+
+        viewModel.onAction(CreateQuizAction.OnAddSpeciesClick)
+        advanceUntilIdle()
+
+        viewModel.onAction(CreateQuizAction.OnSpeciesRemoved(10L))
+        viewModel.onAction(CreateQuizAction.OnAddSpeciesClick)
+        advanceUntilIdle()
+        // Only the second click, below the cap, emitted an event.
+        assertEquals(CreateQuizEvent.OpenSpeciesSelect((1L..9L).toList(), remainingSlots = 1), viewModel.events.first())
+    }
+
+    @Test
+    fun duplicatesAndSpeciesBeyondTheCapAreDroppedAsADefence() {
+        val viewModel = CreateQuizViewModel(FakeQuizCreateRepository())
+        viewModel.setSpecies((1L..8L).toList())
+
+        // The server exclusion and the species screen cap make this unreachable from the UI.
+        viewModel.onAction(CreateQuizAction.OnSpeciesAdded(listOf(draft(2), draft(9), draft(10), draft(11))))
+
+        assertEquals((1L..10L).toList(), viewModel.state.value.taxonIds)
+    }
+
+    @Test
+    fun tenSpeciesArePublishedInTheirOrder() = runTest(dispatcher) {
+        val repository = FakeQuizCreateRepository()
+        val viewModel = CreateQuizViewModel(repository)
+        val order = listOf(10L, 3L, 7L, 1L, 9L, 2L, 8L, 4L, 6L, 5L)
+        viewModel.fill(taxonIds = order)
+
+        viewModel.onAction(CreateQuizAction.OnSubmit)
+        advanceUntilIdle()
+
+        assertEquals(order, repository.calls.single().taxonIds)
     }
 }

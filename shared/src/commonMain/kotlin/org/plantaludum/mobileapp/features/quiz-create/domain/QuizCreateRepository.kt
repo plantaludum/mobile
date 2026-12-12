@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.features.`quiz-create`.domain
 
+import kotlinx.serialization.Serializable
 import org.plantaludum.mobileapp.core.domain.Error
 import org.plantaludum.mobileapp.core.domain.Result
 
@@ -9,6 +10,28 @@ import org.plantaludum.mobileapp.core.domain.Result
  * must change together.
  */
 const val MIN_SPECIES = 4
+
+/**
+ * Largest number of species a quiz can be published with. Mirrors `MAX_SPECIES` of the API domain
+ * (`quiz/.../domain/Quiz.kt`, spec 008); the server rejects more species with a 400, so both values
+ * must change together. The taxon search caps its excluded ids at the same value.
+ */
+const val MAX_SPECIES = 10
+
+/**
+ * A species of the quiz draft, with the names the form lists. Serializable because the species
+ * screen hands its selection back through the saved state of the navigation entry.
+ */
+@Serializable
+data class DraftSpecies(
+    val taxonId: Long,
+    val vernacularName: String?,
+    val scientificNameFull: String,
+) {
+    /** Same rule as the species cards: the French name when known, otherwise the scientific name. */
+    val displayName: String
+        get() = vernacularName?.takeIf { it.isNotBlank() } ?: scientificNameFull
+}
 
 /**
  * The visibilities the creation form offers. The API also accepts `FRIEND` and `UNLISTED`, but

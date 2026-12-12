@@ -88,6 +88,15 @@ class QuizCreateRepositoryTest {
     }
 
     @Test
+    fun theServerRefusalOfMoreThanTenSpeciesIsAValidationError() = runTest {
+        val body = """{"code":"VALIDATION_ERROR","message":"A quiz must cover at most 10 species, got 11"}"""
+        val result = repository(engine(HttpStatusCode.BadRequest, body))
+            .create("Onze", QuizVisibilityChoice.Private, (1L..11L).toList())
+
+        assertEquals(Result.Error(QuizCreateError.Validation), result)
+    }
+
+    @Test
     fun aNetworkFailureIsReportedAsNetwork() = runTest {
         val failing = MockEngine { throw IllegalStateException("offline") }
 

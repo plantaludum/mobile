@@ -33,8 +33,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -54,19 +52,23 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
+import com.composables.icons.lucide.Trash2
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.plantaludum.mobileapp.core.ui.components.SectionTitle
 import org.plantaludum.mobileapp.core.ui.components.SectionTitleDefaults
+import org.plantaludum.mobileapp.features.`quiz-create`.domain.DraftSpecies
+import org.plantaludum.mobileapp.features.`quiz-create`.domain.MAX_SPECIES
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.MIN_SPECIES
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.QuizCreateError
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.QuizVisibilityChoice
@@ -81,14 +83,15 @@ import plantaludum.shared.generated.resources.create_name_label
 import plantaludum.shared.generated.resources.create_publishing
 import plantaludum.shared.generated.resources.create_screen_title
 import plantaludum.shared.generated.resources.create_species_add
+import plantaludum.shared.generated.resources.create_species_max_reached
 import plantaludum.shared.generated.resources.create_species_min_hint
+import plantaludum.shared.generated.resources.create_species_remove
 import plantaludum.shared.generated.resources.create_species_title
 import plantaludum.shared.generated.resources.create_visibility_private
 import plantaludum.shared.generated.resources.create_visibility_private_desc
 import plantaludum.shared.generated.resources.create_visibility_public
 import plantaludum.shared.generated.resources.create_visibility_public_desc
 import plantaludum.shared.generated.resources.create_visibility_title
-import plantaludum.shared.generated.resources.detail_coming_soon
 import plantaludum.shared.generated.resources.detail_species_count
 import plantaludum.shared.generated.resources.favorites_cd_back
 
@@ -97,37 +100,46 @@ fun CreateQuizScreenRoot(
     contentPadding: PaddingValues = PaddingValues(),
     onBack: () -> Unit = {},
     onCreated: (quizId: String) -> Unit = {},
+    onAddSpecies: (excludedTaxonIds: List<Long>, remainingSlots: Int) -> Unit = { _, _ -> },
+    /** Saved state of this screen's navigation entry, where the species screen leaves its selection. */
+    speciesResult: SavedStateHandle? = null,
     viewModel: CreateQuizViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                CreateQuizEvent.ShowComingSoon -> snackbarHostState.showSnackbar(getString(Res.string.detail_coming_soon))
+                is CreateQuizEvent.OpenSpeciesSelect -> onAddSpecies(event.excludedTaxonIds, event.remainingSlots)
                 is CreateQuizEvent.Created -> onCreated(event.quizId)
             }
+        }
+    }
+    if (speciesResult != null) {
+        val pending by speciesResult.getStateFlow<String?>(SpeciesSelectionResult.KEY, null).collectAsStateWithLifecycle()
+        LaunchedEffect(pending) {
+            val value = pending ?: return@LaunchedEffect
+            // Removed before use, so that a recomposition or a restored state cannot add it twice.
+            speciesResult.remove<String>(SpeciesSelectionResult.KEY)
+            SpeciesSelectionResult.decode(value)?.let { viewModel.onAction(CreateQuizAction.OnSpeciesAdded(it)) }
         }
     }
     CreateQuizScreen(
         state = state,
         onAction = { action -> if (action == CreateQuizAction.OnBack) onBack() else viewModel.onAction(action) },
-        snackbarHostState = snackbarHostState,
         contentPadding = contentPadding,
     )
 }
 
 /**
- * Quiz creation form (Figma `469:6116`). Deviations from the mockup are deliberate (spec
- * 007-creer-quiz): no "Friends" visibility, Private by default, no trailing close icon, and a
- * species summary instead of the species list until the species selection (PLANT-35) exists.
+ * Quiz creation form (Figma `469:6116`, species list `52:4099`). Deviations from the mockup are
+ * deliberate (specs 007 and 008): no "Friends" visibility, Private by default, no trailing close
+ * icon, and the "4 species minimum" hint while the draft has fewer species.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateQuizScreen(
     state: CreateQuizState,
     onAction: (CreateQuizAction) -> Unit,
-    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     Scaffold(
@@ -136,7 +148,6 @@ fun CreateQuizScreen(
         modifier = Modifier.fillMaxSize().padding(contentPadding).consumeWindowInsets(contentPadding),
         containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = WindowInsets(0),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(Res.string.create_screen_title)) },
@@ -167,7 +178,12 @@ fun CreateQuizScreen(
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
                 VisibilitySection(state.visibility) { onAction(CreateQuizAction.OnVisibilityChange(it)) }
-                SpeciesSection(state.taxonIds.size) { onAction(CreateQuizAction.OnAddSpeciesClick) }
+                SpeciesSection(
+                    species = state.species,
+                    canAdd = !state.isAtCapacity,
+                    onAddSpecies = { onAction(CreateQuizAction.OnAddSpeciesClick) },
+                    onRemove = { onAction(CreateQuizAction.OnSpeciesRemoved(it)) },
+                )
                 Spacer(Modifier.height(actionBarHeight))
             }
             ActionBar(
@@ -223,7 +239,13 @@ private fun VisibilityRow(choice: QuizVisibilityChoice, selected: Boolean, onCli
 }
 
 @Composable
-private fun SpeciesSection(count: Int, onAddSpecies: () -> Unit) {
+private fun SpeciesSection(
+    species: List<DraftSpecies>,
+    canAdd: Boolean,
+    onAddSpecies: () -> Unit,
+    onRemove: (taxonId: Long) -> Unit,
+) {
+    val count = species.size
     Column {
         SectionTitle(
             title = stringResource(Res.string.create_species_title),
@@ -239,12 +261,69 @@ private fun SpeciesSection(count: Int, onAddSpecies: () -> Unit) {
                 modifier = Modifier.padding(SectionTitleDefaults.ContentPadding),
             )
         }
-        TextButton(modifier = Modifier.fillMaxWidth(), onClick = onAddSpecies) {
+        if (species.isNotEmpty()) {
+            Column(
+                modifier = Modifier.padding(bottom = 8.dp).clip(RoundedCornerShape(16.dp)),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                species.forEach { item -> SpeciesRow(item, onRemove = { onRemove(item.taxonId) }) }
+            }
+        }
+        if (!canAdd) {
+            // A disabled button gives no reason by itself, so the cap is written out.
+            Text(
+                stringResource(Res.string.create_species_max_reached, MAX_SPECIES),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(SectionTitleDefaults.ContentPadding),
+            )
+        }
+        TextButton(modifier = Modifier.fillMaxWidth(), enabled = canAdd, onClick = onAddSpecies) {
             Icon(Lucide.Plus, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(stringResource(Res.string.create_species_add))
         }
     }
+}
+
+@Composable
+private fun SpeciesRow(species: DraftSpecies, onRemove: () -> Unit) {
+    val hasVernacular = !species.vernacularName.isNullOrBlank()
+    ListItem(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)),
+        colors = ListItemDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            headlineColor = MaterialTheme.colorScheme.onSurface,
+            supportingColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+        headlineContent = {
+            Text(
+                species.displayName.replaceFirstChar(Char::titlecase),
+                style = MaterialTheme.typography.bodyLarge,
+                fontStyle = if (hasVernacular) FontStyle.Normal else FontStyle.Italic,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        supportingContent = if (hasVernacular) {
+            {
+                Text(
+                    species.scientificNameFull,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontStyle = FontStyle.Italic,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        } else {
+            null
+        },
+        trailingContent = {
+            IconButton(onClick = onRemove) {
+                Icon(Lucide.Trash2, contentDescription = stringResource(Res.string.create_species_remove, species.displayName))
+            }
+        },
+    )
 }
 
 /** "Create the quiz" and "Cancel" on one row, on a gradient over the end of the form (Figma `469:6116`). */

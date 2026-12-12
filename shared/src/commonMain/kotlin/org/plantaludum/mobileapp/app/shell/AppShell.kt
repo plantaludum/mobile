@@ -14,7 +14,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import org.plantaludum.mobileapp.features.`quiz-create`.domain.DraftSpecies
 import org.plantaludum.mobileapp.features.`quiz-create`.presentation.CreateQuizScreenRoot
+import org.plantaludum.mobileapp.features.`quiz-create`.presentation.SpeciesSelectionResult
+import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesCandidate
+import org.plantaludum.mobileapp.features.`species-select`.presentation.SpeciesSelectScreenRoot
 import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.QuizDetailScreenRoot
 import org.plantaludum.mobileapp.features.`debug-profile`.presentation.DebugProfileScreenRoot
 import org.plantaludum.mobileapp.features.explore.presentation.feed.FeedScreenRoot
@@ -66,16 +70,35 @@ fun AppShell() {
                     onCreateQuizClick = { nestedNav.navigate(CreateQuizRoute) },
                 )
             }
-            composable<CreateQuizRoute> {
+            composable<CreateQuizRoute> { entry ->
                 CreateQuizScreenRoot(
                     contentPadding = innerPadding,
                     onBack = { nestedNav.popBackStack() },
+                    onAddSpecies = { excluded, remaining -> nestedNav.navigate(SpeciesSelectRoute(excluded, remaining)) },
+                    speciesResult = entry.savedStateHandle,
                     // The form leaves the stack, so going back from the new quiz returns to the feed.
                     onCreated = { quizId ->
                         nestedNav.navigate(QuizDetailRoute(quizId, DetailOrigin.Explore)) {
                             popUpTo<CreateQuizRoute> { inclusive = true }
                         }
                     },
+                )
+            }
+            composable<SpeciesSelectRoute> { entry ->
+                val route = entry.toRoute<SpeciesSelectRoute>()
+                SpeciesSelectScreenRoot(
+                    excludedTaxonIds = route.excludedTaxonIds,
+                    remainingSlots = route.remainingSlots,
+                    contentPadding = innerPadding,
+                    // The form reads the selection from its own entry once this screen is popped.
+                    onConfirmed = { species ->
+                        nestedNav.previousBackStackEntry?.savedStateHandle?.set(
+                            SpeciesSelectionResult.KEY,
+                            SpeciesSelectionResult.encode(species.map { it.toDraftSpecies() }),
+                        )
+                        nestedNav.popBackStack()
+                    },
+                    onCancel = { nestedNav.popBackStack() },
                 )
             }
             composable<FavoritesRoute> {
@@ -109,3 +132,6 @@ fun AppShell() {
         }
     }
 }
+
+// The shell maps between the two features, so that neither depends on the other.
+private fun SpeciesCandidate.toDraftSpecies() = DraftSpecies(taxonId, vernacularName, scientificNameFull)

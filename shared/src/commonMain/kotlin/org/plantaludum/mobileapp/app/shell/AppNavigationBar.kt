@@ -41,9 +41,11 @@ fun AppNavigationBar(
     ) {
         TopLevelDestination.entries.forEach { dest ->
             val hierarchy = currentDestination?.destination?.hierarchy
+            // Screens pushed from Explore keep Explore selected. SpeciesSelectRoute is the species
+            // screen of the creation form, not the "Species" tab (SpeciesRoute).
             val selected = if (detailTab != null) dest == detailTab else hierarchy?.any {
                 it.hasRoute(dest.route::class) ||
-                    (dest == TopLevelDestination.Explore && (it.hasRoute(FavoritesRoute::class) || it.hasRoute(CreateQuizRoute::class)))
+                    (dest == TopLevelDestination.Explore && EXPLORE_PUSHED_ROUTES.any { route -> it.hasRoute(route) })
             } == true
             val label = stringResource(dest.labelRes)
             NavigationBarItem(
@@ -55,3 +57,5 @@ fun AppNavigationBar(
         }
     }
 }
+
+private val EXPLORE_PUSHED_ROUTES = listOf(FavoritesRoute::class, CreateQuizRoute::class, SpeciesSelectRoute::class)
