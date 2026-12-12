@@ -29,7 +29,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-private fun candidate(id: Long) = SpeciesCandidate(id, "Species $id L.", "Espèce $id", emptyList())
+private fun candidate(id: Long) = SpeciesCandidate(id, "Species $id L.", "Espèce $id", photo = null)
 
 /** Pages of 5 over [catalogue]; [answers] overrides the answer of a given page. */
 private class FakeSpeciesSearchRepository(

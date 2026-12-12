@@ -30,9 +30,9 @@ private const val NO_CLASSIFICATION = """{"kingdom":null,"phylum":null,"clazz":n
 private val PAGE_BODY = """{
   "items": [
     {"id": 1, "scientificName": "Papaver dubium", "scientificNameFull": "Papaver dubium L.", "vernacularName": "Petit coquelicot",
-     "classification": $NO_CLASSIFICATION, "media": [${media(1)}, ${media(2)}, ${media(3)}, ${media(4)}]},
+     "classification": $NO_CLASSIFICATION, "previewMedia": ${media(1)}},
     {"id": 2, "scientificName": "Alcea rosea", "scientificNameFull": "", "vernacularName": null,
-     "classification": $NO_CLASSIFICATION, "media": []}
+     "classification": $NO_CLASSIFICATION, "previewMedia": null}
   ],
   "page": 0, "size": 5, "totalElements": 7, "totalPages": 2
 }"""
@@ -72,7 +72,7 @@ class SpeciesSearchRepositoryTest {
     }
 
     @Test
-    fun aPageMapsNamesPhotosAndHasMore() = runTest {
+    fun aPageMapsNamesThePhotoAndHasMore() = runTest {
         val page = (repository(engine(HttpStatusCode.OK)).search("pa", emptyList(), 0) as Result.Success<SpeciesPage>).data
 
         assertEquals(7L, page.totalElements)
@@ -80,13 +80,21 @@ class SpeciesSearchRepositoryTest {
         val first = page.items[0]
         assertEquals("Papaver dubium L.", first.scientificNameFull)
         assertEquals("Petit coquelicot", first.displayName)
-        assertEquals(3, first.media.size)
-        assertEquals(MediaUi("https://example.org/1.jpg", "Alex 1 — CC_BY", "CC_BY"), first.media[0])
+        assertEquals(MediaUi("https://example.org/1.jpg", "Alex 1 — CC_BY", "CC_BY"), first.photo)
         val second = page.items[1]
         assertNull(second.vernacularName)
         assertEquals("Alcea rosea", second.scientificNameFull)
         assertEquals("Alcea rosea", second.displayName)
-        assertTrue(second.media.isEmpty())
+        assertNull(second.photo)
+    }
+
+    @Test
+    fun aResultWithoutThePreviewFieldHasNoPhoto() = runTest {
+        val body = """{"items": [{"id": 3, "scientificName": "Bellis perennis", "scientificNameFull": "Bellis perennis L.",
+            "classification": $NO_CLASSIFICATION}], "page": 0, "size": 5, "totalElements": 1, "totalPages": 1}"""
+        val page = (repository(engine(HttpStatusCode.OK, body)).search("be", emptyList(), 0) as Result.Success<SpeciesPage>).data
+
+        assertNull(page.items.single().photo)
     }
 
     @Test

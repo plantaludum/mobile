@@ -17,10 +17,7 @@ const val SPECIES_MIN_TERM_LENGTH = 2
 const val SPECIES_DEBOUNCE_MILLIS = 300L
 const val SPECIES_MAX_QUERY_LENGTH = 100
 
-/** Photos a species card shows at most; the API already serves no more. */
-const val SPECIES_MAX_PHOTOS = 3
-
-/** One photo of a species card, with what the licence requires the app to show. */
+/** The photo of a species card, with what the licence requires the app to show. */
 data class MediaUi(
     val url: String,
     val attributionText: String,
@@ -29,13 +26,14 @@ data class MediaUi(
 
 /**
  * A taxon found by the search. [scientificNameFull] carries the authorship, which the mockup
- * shows ("Papaver dubium L.").
+ * shows ("Papaver dubium L."). [photo] is the one preview image the API serves; null when the
+ * server has no cached image for the taxon yet.
  */
 data class SpeciesCandidate(
     val taxonId: Long,
     val scientificNameFull: String,
     val vernacularName: String?,
-    val media: List<MediaUi>,
+    val photo: MediaUi?,
 ) {
     /** Same rule as the feed cards: the French name when known, otherwise the scientific name. */
     val displayName: String

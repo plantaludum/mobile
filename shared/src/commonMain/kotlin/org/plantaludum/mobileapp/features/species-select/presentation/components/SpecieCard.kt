@@ -48,12 +48,13 @@ import plantaludum.shared.generated.resources.feed_image_unavailable
 import plantaludum.shared.generated.resources.select_card_state_selected
 import plantaludum.shared.generated.resources.select_card_state_unselected
 
-private val GALLERY_HEIGHT = 223.dp
+private val PHOTO_HEIGHT = 223.dp
 private val PHOTO_SHAPE = RoundedCornerShape(12.dp)
 
 /**
- * Species card of the search results (PLANT-63, Figma `109:4462`): names, up to three photos with
- * their credit, and a selected state. The mockup uses a radio button, but a quiz needs several
+ * Species card of the search results (PLANT-63, Figma `109:4462`): names, one photo with its
+ * credit, and a selected state. The mockup shows three photos; the user decided on one preview
+ * photo per species (spec 008, 2026-12-12). The mockup uses a radio button, but a quiz needs several
  * species, so the card behaves as a checkbox. The selected state shows as a border and a check
  * mark, not as a colour only. The card has no dependency on the selection screen, so another
  * screen can reuse it.
@@ -84,7 +85,7 @@ fun SpecieCard(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Header(candidate, selected, enabled)
-            Gallery(candidate.media, modifier = Modifier.padding(horizontal = 12.dp))
+            PhotoArea(candidate.photo, modifier = Modifier.padding(horizontal = 12.dp))
         }
     }
 }
@@ -120,42 +121,28 @@ private fun Header(candidate: SpeciesCandidate, selected: Boolean, enabled: Bool
     }
 }
 
-/**
- * Photos share the width equally: three photos take a third each, one photo takes the whole
- * width. Without a photo (cold cache), one full-width box says the image is unavailable.
- */
+/** One full-width photo; without one (cold cache), the same box says the image is unavailable. */
 @Composable
-private fun Gallery(media: List<MediaUi>, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier.fillMaxWidth().height(GALLERY_HEIGHT),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        if (media.isEmpty()) {
-            PhotoBox(Modifier.weight(1f)) { UnavailableText() }
+private fun PhotoArea(photo: MediaUi?, modifier: Modifier = Modifier) {
+    PhotoBox(modifier.fillMaxWidth().height(PHOTO_HEIGHT)) {
+        if (photo == null) {
+            UnavailableText()
         } else {
-            media.forEach { photo -> Photo(photo, Modifier.weight(1f)) }
+            val painter = rememberAsyncImagePainter(model = displayImageUrl(photo.url))
+            val state by painter.state.collectAsState()
+            // The card label already names the species, so the photo itself is not announced.
+            Image(painter = painter, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            if (state is AsyncImagePainter.State.Error) UnavailableText()
+            AttributionBadge(photo, Modifier.align(Alignment.BottomStart).padding(6.dp))
         }
     }
 }
 
-@Composable
-private fun Photo(photo: MediaUi, modifier: Modifier) {
-    PhotoBox(modifier) {
-        val painter = rememberAsyncImagePainter(model = displayImageUrl(photo.url))
-        val state by painter.state.collectAsState()
-        // The card label already names the species, so the photo itself is not announced.
-        Image(painter = painter, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        if (state is AsyncImagePainter.State.Error) UnavailableText()
-        AttributionBadge(photo, Modifier.align(Alignment.BottomStart).padding(6.dp))
-    }
-}
-
-/** The surface colour stays visible while a photo loads, which is the loading placeholder. */
+/** The surface colour stays visible while the photo loads, which is the loading placeholder. */
 @Composable
 private fun PhotoBox(modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
     Box(
         modifier = modifier
-            .fillMaxSize()
             .clip(PHOTO_SHAPE)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh),
         contentAlignment = Alignment.Center,
@@ -163,7 +150,7 @@ private fun PhotoBox(modifier: Modifier, content: @Composable BoxScope.() -> Uni
     )
 }
 
-/** The credit of each photo, required by its licence, drawn over the photo like the mockup. */
+/** The credit of the photo, required by its licence, drawn over the photo like the mockup. */
 @Composable
 private fun AttributionBadge(photo: MediaUi, modifier: Modifier) {
     val label = attributionLabel(photo.attributionText, photo.licenseType) ?: return

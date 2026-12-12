@@ -8,7 +8,6 @@ import org.plantaludum.api.sdk.model.TaxonSearchPageDtoOut
 import org.plantaludum.mobileapp.core.data.ApiClient
 import org.plantaludum.mobileapp.core.domain.Result
 import org.plantaludum.mobileapp.features.`species-select`.domain.MediaUi
-import org.plantaludum.mobileapp.features.`species-select`.domain.SPECIES_MAX_PHOTOS
 import org.plantaludum.mobileapp.features.`species-select`.domain.SPECIES_PAGE_SIZE
 import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesCandidate
 import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesPage
@@ -16,8 +15,8 @@ import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesSearchE
 import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesSearchRepository
 
 /**
- * Searches taxa through the SDK. Names and photos come from the answer only: nothing is read from
- * or written to the local cache, and no other endpoint completes the photos.
+ * Searches taxa through the SDK. Names and the photo come from the answer only: nothing is read
+ * from or written to the local cache, and no other endpoint completes a missing photo.
  */
 class DefaultSpeciesSearchRepository(
     private val apiClient: ApiClient,
@@ -75,7 +74,7 @@ private fun TaxonSearchDtoOut.toCandidate() = SpeciesCandidate(
     taxonId = id,
     scientificNameFull = scientificNameFull.takeIf { it.isNotBlank() } ?: scientificName,
     vernacularName = vernacularName,
-    media = media.take(SPECIES_MAX_PHOTOS).map { it.toUi() },
+    photo = previewMedia?.toUi(),
 )
 
 private fun MediaDtoOut.toUi() = MediaUi(url = url, attributionText = attributionText, licenseType = licenseType)
