@@ -110,4 +110,30 @@
     <string name="create_error_server">Le serveur n’a pas pu créer le quiz. Réessayez plus tard.</string>
     <string name="create_error_validation">Le serveur a refusé ce quiz. Vérifiez son nom et ses espèces.</string>
     <string name="create_error_auth">Votre session a expiré ou ne permet pas de créer un quiz. Reconnectez-vous.</string>
+    <string name="create_species_remove">Retirer %1$s du quiz</string>
+    <string name="create_species_max_reached">%1$d espèces maximum : retirez-en une pour en ajouter une autre.</string>
+    <string name="select_title">Ajouter une espèce</string>
+    <string name="select_search_label">Nom scientifique ou vernaculaire</string>
+    <string name="select_instruction">Sélectionner l’espèce que vous souhaitez ajouter</string>
+    <string name="select_prompt">Saisissez au moins 2 lettres pour chercher dans le catalogue d’espèces.</string>
+    <string name="select_empty">Aucune espèce trouvée pour « %1$s ».</string>
+    <string name="select_cancel_action">Annuler</string>
+    <plurals name="select_add_action">
+        <item quantity="one">Ajouter (%1$d)</item>
+        <item quantity="other">Ajouter (%1$d)</item>
+    </plurals>
+    <string name="select_add_action_none">Ajouter</string>
+    <plurals name="select_remaining_slots">
+        <item quantity="one">Vous pouvez encore ajouter %1$d espèce.</item>
+        <item quantity="other">Vous pouvez encore ajouter %1$d espèces.</item>
+    </plurals>
+    <string name="select_capacity_reached">Le quiz est complet : désélectionnez une espèce pour en choisir une autre.</string>
+    <string name="select_card_state_selected">Sélectionnée</string>
+    <string name="select_card_state_unselected">Non sélectionnée</string>
+    <string name="select_retry">Réessayer</string>
+    <string name="select_load_more_error">Les résultats suivants n’ont pas pu être chargés.</string>
+    <string name="select_error_network">La recherche n’a pas pu joindre le serveur. Vérifiez votre connexion et réessayez.</string>
+    <string name="select_error_server">Le serveur n’a pas pu chercher les espèces. Réessayez plus tard.</string>
+    <string name="select_error_auth">Votre session a expiré. Reconnectez-vous pour chercher des espèces.</string>
+    <string name="select_error_unknown">La recherche a échoué. Réessayez.</string>
 </resources>

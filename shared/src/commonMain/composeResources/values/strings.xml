@@ -109,4 +109,30 @@
     <string name="create_error_server">The server could not create the quiz. Try again later.</string>
     <string name="create_error_validation">The server refused this quiz. Check its name and species.</string>
     <string name="create_error_auth">Your session has expired or does not allow creating a quiz. Sign in again.</string>
+    <string name="create_species_remove">Remove %1$s from the quiz</string>
+    <string name="create_species_max_reached">%1$d species maximum: remove one to add another.</string>
+    <string name="select_title">Add a species</string>
+    <string name="select_search_label">Scientific or common name</string>
+    <string name="select_instruction">Select the species you want to add</string>
+    <string name="select_prompt">Type at least 2 letters to search the species catalogue.</string>
+    <string name="select_empty">No species found for “%1$s”.</string>
+    <string name="select_cancel_action">Cancel</string>
+    <plurals name="select_add_action">
+        <item quantity="one">Add (%1$d)</item>
+        <item quantity="other">Add (%1$d)</item>
+    </plurals>
+    <string name="select_add_action_none">Add</string>
+    <plurals name="select_remaining_slots">
+        <item quantity="one">You can add %1$d more species.</item>
+        <item quantity="other">You can add %1$d more species.</item>
+    </plurals>
+    <string name="select_capacity_reached">The quiz is full: unselect a species to choose another one.</string>
+    <string name="select_card_state_selected">Selected</string>
+    <string name="select_card_state_unselected">Not selected</string>
+    <string name="select_retry">Retry</string>
+    <string name="select_load_more_error">The next results could not be loaded.</string>
+    <string name="select_error_network">The search could not reach the server. Check your connection and try again.</string>
+    <string name="select_error_server">The server could not search the species. Try again later.</string>
+    <string name="select_error_auth">Your session has expired. Sign in again to search the species.</string>
+    <string name="select_error_unknown">The search failed. Try again.</string>
 </resources>
