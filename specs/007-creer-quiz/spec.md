@@ -145,6 +145,7 @@ L'utilisateur a demandé un rendu plus proche de la maquette `469:6116`. Aucune 
 - `FeedAction.OnCreateQuiz` : **livré** — émis par le FAB menu, routé par `FeedScreenRoot` vers `AppShell` ; la branche `Logger.i` du `FeedViewModel` est retirée. `specs/001` ne mentionne pas `OnCreateQuiz` : aucune note croisée.
 - **i18n (checklist M-4)** : le compte d'espèces réutilise le pluriel `detail_species_count` ; aucune clé `create_species_count`.
 - **PLANT-35** reprendra `007` : destination du bouton « Ajouter une espèce » et retour de la sélection au formulaire ; validation sur appareil du parcours de publication.
+  > **Note croisée (008-creer-quiz-selection-especes, 2026-12-12)** : repris par 008. « Ajouter une espèce » ouvre l'écran d'ajout (`SpeciesSelectRoute`) ; `CreateQuizEvent.ShowComingSoon` est **supprimé** (plus aucun émetteur) au profit de `OpenSpeciesSelect` ; `CreateQuizAction.OnSpeciesChanged` est **remplacée** par `OnSpeciesAdded`/`OnSpeciesRemoved` et `CreateQuizState.taxonIds` devient une propriété dérivée de `species: List<DraftSpecies>` (les tests 007 de `CreateQuizViewModelTest` sont adaptés, assertions de fond inchangées). Plafond `MAX_SPECIES = 10`. La validation appareil de la publication de bout en bout est désormais jouable (V8 de 008).
 - **Épic Profil** : onglet « Créés » (critère PLANT-30, D5).
 
 ## Améliorations proposées aux descriptions Linear (signalées, non appliquées)
