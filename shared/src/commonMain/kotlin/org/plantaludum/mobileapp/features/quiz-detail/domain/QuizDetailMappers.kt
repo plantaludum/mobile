@@ -34,7 +34,6 @@ private fun SpeciesObservationDtoOut.toDomain(): SpeciesObservation = SpeciesObs
     imageUrl = image.url,
     attributionText = image.attributionText,
     licenseType = image.licenseType,
-    creator = image.creator,
     rightsHolder = image.rightsHolder,
     eventDate = eventDate,
     eventTime = eventTime,

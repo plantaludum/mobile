@@ -13,7 +13,7 @@ data class QuizDetail(
 )
 
 data class QuizDetailSpecies(
-    val taxonId: Long,
+    val taxonId: String,
     val scientificName: String?,
     val vernacularName: String?,
     val availability: ObservationsAvailability,
@@ -47,7 +47,6 @@ data class SpeciesObservation(
     val imageUrl: String,
     val attributionText: String,
     val licenseType: String,
-    val creator: String?,
     val rightsHolder: String?,
     /** ISO `yyyy-MM-dd`. */
     val eventDate: String,

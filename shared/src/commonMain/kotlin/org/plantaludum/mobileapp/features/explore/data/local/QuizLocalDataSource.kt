@@ -8,7 +8,7 @@ import org.plantaludum.mobileapp.features.explore.domain.TaxonMetadata
 interface QuizLocalDataSource {
     suspend fun getCachedQuizzes(): List<Quiz>
 
-    suspend fun getTaxons(taxonIds: List<Long>): List<TaxonMetadata>
+    suspend fun getTaxons(taxonIds: List<String>): List<TaxonMetadata>
 
     /**
      * Replaces the cached feed with [quizzes] (all pages loaded so far) and upserts the

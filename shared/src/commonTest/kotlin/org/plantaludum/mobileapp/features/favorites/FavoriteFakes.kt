@@ -98,7 +98,7 @@ internal class FakeProfileSource(subject: String? = null) : ProfileSource {
 
 internal class EmptyQuizLocalDataSource : QuizLocalDataSource {
     override suspend fun getCachedQuizzes(): List<Quiz> = emptyList()
-    override suspend fun getTaxons(taxonIds: List<Long>): List<TaxonMetadata> = emptyList()
+    override suspend fun getTaxons(taxonIds: List<String>): List<TaxonMetadata> = emptyList()
     override suspend fun replaceFeed(quizzes: List<Quiz>, taxons: List<TaxonMetadata>, now: Long, policy: TaxonCachePolicy) =
         error("favorites never write the feed cache")
 }
@@ -106,7 +106,7 @@ internal class EmptyQuizLocalDataSource : QuizLocalDataSource {
 internal fun quiz(id: String) = Quiz(
     id = id,
     name = "Quiz $id",
-    species = listOf(QuizSpecies(1, "Bellis perennis", "Pâquerette", "https://img/1.jpg", "© Jane", "CC-BY")),
+    species = listOf(QuizSpecies("1", "Bellis perennis", "Pâquerette", "https://img/1.jpg", "© Jane", "CC-BY")),
     createdAt = "2026-01-01T00:00:00",
     authorName = "jane",
 )

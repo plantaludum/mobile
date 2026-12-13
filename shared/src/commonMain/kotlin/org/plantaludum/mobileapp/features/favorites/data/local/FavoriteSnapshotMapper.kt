@@ -13,7 +13,7 @@ import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
  */
 @Serializable
 private data class SnapshotSpecies(
-    val taxonId: Long,
+    val taxonId: String,
     val scientificName: String,
     val vernacularName: String? = null,
     val imageUrl: String? = null,

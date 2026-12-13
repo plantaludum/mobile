@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
 
 private const val NOW = 1_700_000_000_000L
 
-private fun dtoTaxon(id: Long, scientificName: String, vernacularName: String? = null) =
+private fun dtoTaxon(id: String, scientificName: String, vernacularName: String? = null) =
     QuizTaxonDtoOut(
         id = id,
         scientificName = scientificName,
@@ -35,7 +35,7 @@ private fun dtoTaxon(id: Long, scientificName: String, vernacularName: String? =
 private fun dtoQuiz(
     id: String,
     name: String,
-    taxonId: Long = 1,
+    taxonId: String = "1",
     taxon: QuizTaxonDtoOut? = dtoTaxon(taxonId, "Remote sci $taxonId", "Remote vern $taxonId"),
 ) = QuizDtoOut(
     id = id,
@@ -86,9 +86,9 @@ private class RecordingRemote(
  * reading [getCachedQuizzes] or writing [replaceFeed] is forbidden on search.
  */
 private class FeedCacheForbiddenLocal(
-    val taxons: MutableMap<Long, TaxonMetadata> = mutableMapOf(),
+    val taxons: MutableMap<String, TaxonMetadata> = mutableMapOf(),
 ) : QuizLocalDataSource {
-    val requestedTaxonIds = mutableListOf<List<Long>>()
+    val requestedTaxonIds = mutableListOf<List<String>>()
     var forbiddenCalls = mutableListOf<String>()
 
     override suspend fun getCachedQuizzes(): List<Quiz> {
@@ -96,7 +96,7 @@ private class FeedCacheForbiddenLocal(
         return listOf(Quiz(id = "cached", name = "Cached quiz", species = emptyList()))
     }
 
-    override suspend fun getTaxons(taxonIds: List<Long>): List<TaxonMetadata> {
+    override suspend fun getTaxons(taxonIds: List<String>): List<TaxonMetadata> {
         requestedTaxonIds += taxonIds
         return taxonIds.mapNotNull { taxons[it] }
     }
@@ -122,7 +122,7 @@ private fun repository(
 )
 
 private fun taxonMeta(
-    id: Long,
+    id: String,
     scientificName: String = "Cached sci $id",
     vernacularName: String? = "Cached vern $id",
 ) = TaxonMetadata(
@@ -186,12 +186,12 @@ class SearchRepositoryNoCacheTest {
     @Test
     fun taxonCacheStaysReadableForResultCards() = runBlocking {
         val remote = RecordingRemote()
-        val local = FeedCacheForbiddenLocal(taxons = mutableMapOf(1L to taxonMeta(1)))
+        val local = FeedCacheForbiddenLocal(taxons = mutableMapOf("1" to taxonMeta("1")))
 
         val species = (repository(remote, local).searchQuizzes("flore") as Result.Success)
             .data.quizzes.single().species.single()
 
-        assertEquals(listOf(listOf(1L)), local.requestedTaxonIds, "taxon metadata is read")
+        assertEquals(listOf(listOf("1")), local.requestedTaxonIds, "taxon metadata is read")
         assertEquals("Cached vern 1", species.vernacularName, "cached taxon wins for the card")
         assertEquals(emptyList(), local.forbiddenCalls, "reading taxons is not a feed cache access")
     }
@@ -212,8 +212,8 @@ class SearchRepositoryNoCacheTest {
             result = Result.Success(
                 QuizPageDto(
                     items = listOf(
-                        dtoQuiz("b", "Flore B", taxonId = 1),
-                        dtoQuiz("a", "Flore A", taxonId = 2),
+                        dtoQuiz("b", "Flore B", taxonId = "1"),
+                        dtoQuiz("a", "Flore A", taxonId = "2"),
                     ),
                     page = 2,
                     size = 20,

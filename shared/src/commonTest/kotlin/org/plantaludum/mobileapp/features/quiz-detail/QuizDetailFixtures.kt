@@ -9,18 +9,18 @@ import org.plantaludum.mobileapp.features.`quiz-detail`.domain.SpeciesObservatio
 
 internal fun speciesObservation(id: Long) = SpeciesObservation(
     id = id, imageUrl = "https://example.org/$id.jpg", attributionText = "Alex — CC_BY", licenseType = "CC_BY",
-    creator = "Alex", rightsHolder = null, eventDate = "2021-05-21", eventTime = "10:59:13",
+    rightsHolder = null, eventDate = "2021-05-21", eventTime = "10:59:13",
     countryCode = "ES", locality = "Madrid", institutionCode = "iNaturalist",
 )
 
-internal fun detailSpecies(taxonId: Long, availability: ObservationsAvailability = ObservationsAvailability.READY) = QuizDetailSpecies(
+internal fun detailSpecies(taxonId: String, availability: ObservationsAvailability = ObservationsAvailability.READY) = QuizDetailSpecies(
     taxonId = taxonId, scientificName = "Taxon $taxonId", vernacularName = null, availability = availability,
-    observations = if (availability == ObservationsAvailability.READY) listOf(speciesObservation(taxonId * 10)) else emptyList(),
+    observations = if (availability == ObservationsAvailability.READY) listOf(speciesObservation(taxonId.toLong() * 10)) else emptyList(),
 )
 
 internal fun quizDetail(id: String = "q1", vararg availability: ObservationsAvailability) = QuizDetail(
     id = id, name = "Quiz $id", authorName = "alex", isOfficial = false, createdAt = "2026-01-01T00:00:00",
-    species = availability.mapIndexed { index, a -> detailSpecies(index + 1L, a) },
+    species = availability.mapIndexed { index, a -> detailSpecies("${index + 1}", a) },
 )
 
 /** Answers in order; the last answer repeats. */

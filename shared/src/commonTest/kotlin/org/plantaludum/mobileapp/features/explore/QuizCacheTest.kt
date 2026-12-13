@@ -43,7 +43,7 @@ private val TTL = TaxonCachePolicy.THIRTY_DAYS_MILLIS
  */
 private class FakeQuizDao : QuizDao {
     val quizzes = linkedMapOf<String, QuizEntity>()
-    val taxons = linkedMapOf<Long, TaxonEntity>()
+    val taxons = linkedMapOf<String, TaxonEntity>()
     val crossRefs = mutableListOf<QuizTaxonCrossRef>()
 
     override suspend fun getQuizzesWithTaxons(): List<QuizWithTaxons> =
@@ -89,12 +89,12 @@ private class FakeQuizDao : QuizDao {
         crossRefs.addAll(refs)
     }
 
-    override suspend fun getTaxons(taxonIds: List<Long>): List<TaxonEntity> =
+    override suspend fun getTaxons(taxonIds: List<String>): List<TaxonEntity> =
         taxonIds.mapNotNull { taxons[it] }
 
     override suspend fun countTaxons(): Int = taxons.size
 
-    override suspend fun touchTaxons(taxonIds: List<Long>, now: Long) {
+    override suspend fun touchTaxons(taxonIds: List<String>, now: Long) {
         taxonIds.forEach { id -> taxons[id]?.let { taxons[id] = it.copy(lastAccessedAt = now) } }
     }
 
@@ -122,12 +122,12 @@ private class FakeRemoteDataSource(
 
 private class FakeLocalDataSource(
     var cached: List<Quiz> = emptyList(),
-    val taxons: MutableMap<Long, TaxonMetadata> = mutableMapOf(),
+    val taxons: MutableMap<String, TaxonMetadata> = mutableMapOf(),
 ) : QuizLocalDataSource {
     var lastPolicy: TaxonCachePolicy? = null
 
     override suspend fun getCachedQuizzes(): List<Quiz> = cached
-    override suspend fun getTaxons(taxonIds: List<Long>): List<TaxonMetadata> =
+    override suspend fun getTaxons(taxonIds: List<String>): List<TaxonMetadata> =
         taxonIds.mapNotNull { taxons[it] }
 
     override suspend fun replaceFeed(
@@ -158,7 +158,7 @@ private class FixedTime(private val now: Long) : TimeProvider {
     override fun nowMillis(): Long = now
 }
 
-private fun quiz(id: String, taxonId: Long, createdAt: String = "2026-01-0${id.takeLast(1)}T10:00:00") = Quiz(
+private fun quiz(id: String, taxonId: String, createdAt: String = "2026-01-0${id.takeLast(1)}T10:00:00") = Quiz(
     id = id,
     name = "Quiz $id",
     createdAt = createdAt,
@@ -173,7 +173,7 @@ private fun quiz(id: String, taxonId: Long, createdAt: String = "2026-01-0${id.t
 )
 
 private fun taxonMeta(
-    id: Long,
+    id: String,
     cachedAt: Long,
     scientificName: String = "Sci $id",
     vernacularName: String? = "Vern $id",
@@ -189,7 +189,7 @@ private fun taxonMeta(
     cachedAt = cachedAt,
 )
 
-private fun dtoTaxon(id: Long, scientificName: String, vernacularName: String? = null) =
+private fun dtoTaxon(id: String, scientificName: String, vernacularName: String? = null) =
     QuizTaxonDtoOut(
         id = id,
         scientificName = scientificName,
@@ -200,7 +200,7 @@ private fun dtoTaxon(id: Long, scientificName: String, vernacularName: String? =
 private fun dtoQuiz(
     id: String,
     createdAt: String,
-    taxonId: Long = 1,
+    taxonId: String = "1",
     taxon: QuizTaxonDtoOut? = dtoTaxon(taxonId, "Remote sci $taxonId", "Remote vern $taxonId"),
     preview: MediaDtoOut? = null,
 ) = QuizDtoOut(
@@ -240,9 +240,9 @@ class QuizCacheTest {
     @Test
     fun localDataSourceRoundTripPreservesSpeciesMetadata() = runBlocking {
         val local = RoomQuizLocalDataSource(FakeQuizDao())
-        val original = quiz("a", 1)
+        val original = quiz("a", "1")
 
-        local.replaceFeed(listOf(original), listOf(taxonMeta(1, cachedAt = NOW)), NOW, TaxonCachePolicy())
+        local.replaceFeed(listOf(original), listOf(taxonMeta("1", cachedAt = NOW)), NOW, TaxonCachePolicy())
         val readBack = local.getCachedQuizzes()
 
         assertEquals(1, readBack.size)
@@ -257,12 +257,12 @@ class QuizCacheTest {
     fun replaceFeedKeepsFavoritesAndPurgesStale() = runBlocking {
         val dao = FakeQuizDao()
         // Seed A (soon-favorite) and B (plain) sharing no taxon.
-        val seed = listOf(quiz("A", 1), quiz("B", 2)).toCache(now = 1L)
+        val seed = listOf(quiz("A", "1"), quiz("B", "2")).toCache(now = 1L)
         dao.replaceFeed(seed.quizzes, emptyList(), seed.crossRefs)
         dao.quizzes["A"] = dao.quizzes.getValue("A").copy(isFavorite = true)
 
         // New feed contains only C.
-        val next = listOf(quiz("C", 3)).toCache(now = 2L)
+        val next = listOf(quiz("C", "3")).toCache(now = 2L)
         dao.replaceFeed(next.quizzes, emptyList(), next.crossRefs)
 
         val ids = dao.quizzes.keys
@@ -276,12 +276,12 @@ class QuizCacheTest {
     @Test
     fun favoriteFlagNotClobberedOnRefetch() = runBlocking {
         val dao = FakeQuizDao()
-        val seed = listOf(quiz("A", 1)).toCache(now = 1L)
+        val seed = listOf(quiz("A", "1")).toCache(now = 1L)
         dao.replaceFeed(seed.quizzes, emptyList(), seed.crossRefs)
         dao.quizzes["A"] = dao.quizzes.getValue("A").copy(isFavorite = true)
 
         // A comes back in a later feed (remote never sets isFavorite).
-        val again = listOf(quiz("A", 1)).toCache(now = 5L)
+        val again = listOf(quiz("A", "1")).toCache(now = 5L)
         dao.replaceFeed(again.quizzes, emptyList(), again.crossRefs)
 
         assertTrue(dao.quizzes.getValue("A").isFavorite, "local favorite must survive a re-fetch")
@@ -291,10 +291,10 @@ class QuizCacheTest {
     fun cacheOrdersByCreationThenId() = runBlocking {
         val local = RoomQuizLocalDataSource(FakeQuizDao())
         val quizzes = listOf(
-            quiz("a", 1, createdAt = "2026-01-01T10:00:00"),
-            quiz("b", 2, createdAt = "2026-03-01T10:00:00"),
-            quiz("c", 3, createdAt = "2026-02-01T10:00:00"),
-            quiz("d", 4, createdAt = "2026-02-01T10:00:00"),
+            quiz("a", "1", createdAt = "2026-01-01T10:00:00"),
+            quiz("b", "2", createdAt = "2026-03-01T10:00:00"),
+            quiz("c", "3", createdAt = "2026-02-01T10:00:00"),
+            quiz("d", "4", createdAt = "2026-02-01T10:00:00"),
         )
 
         local.replaceFeed(quizzes, quizzes.flatMap { it.species }.map { taxonMeta(it.taxonId, NOW) }, NOW, TaxonCachePolicy())
@@ -310,20 +310,20 @@ class QuizCacheTest {
             mutableMapOf(
                 0 to Result.Success(
                     QuizPageDto(
-                        items = listOf(dtoQuiz("a", "2026-01-01T10:00:00", taxonId = 1)),
+                        items = listOf(dtoQuiz("a", "2026-01-01T10:00:00", taxonId = "1")),
                         page = 0, size = 20, totalElements = 1, totalPages = 1,
                     )
                 )
             )
         )
-        val local = FakeLocalDataSource(taxons = mutableMapOf(1L to taxonMeta(1, cachedAt = NOW - DAY)))
+        val local = FakeLocalDataSource(taxons = mutableMapOf("1" to taxonMeta("1", cachedAt = NOW - DAY)))
         val repo = repository(remote, local)
 
         val result = repo.getQuizzes(0, 20)
 
         val species = (result as Result.Success).data.quizzes.single().species.single()
         assertEquals("Sci 1", species.scientificName, "fresh cache wins over payload")
-        assertEquals(NOW - DAY, local.taxons.getValue(1).cachedAt, "fresh entry must not reset its TTL")
+        assertEquals(NOW - DAY, local.taxons.getValue("1").cachedAt, "fresh entry must not reset its TTL")
     }
 
     @Test
@@ -332,20 +332,20 @@ class QuizCacheTest {
             mutableMapOf(
                 0 to Result.Success(
                     QuizPageDto(
-                        items = listOf(dtoQuiz("a", "2026-01-01T10:00:00", taxonId = 1)),
+                        items = listOf(dtoQuiz("a", "2026-01-01T10:00:00", taxonId = "1")),
                         page = 0, size = 20, totalElements = 1, totalPages = 1,
                     )
                 )
             )
         )
-        val local = FakeLocalDataSource(taxons = mutableMapOf(1L to taxonMeta(1, cachedAt = NOW - TTL)))
+        val local = FakeLocalDataSource(taxons = mutableMapOf("1" to taxonMeta("1", cachedAt = NOW - TTL)))
         val repo = repository(remote, local)
 
         val result = repo.getQuizzes(0, 20)
 
         val species = (result as Result.Success).data.quizzes.single().species.single()
         assertEquals("Remote sci 1", species.scientificName)
-        assertEquals(NOW, local.taxons.getValue(1).cachedAt, "stale entry must be refreshed at now")
+        assertEquals(NOW, local.taxons.getValue("1").cachedAt, "stale entry must be refreshed at now")
     }
 
     @Test
@@ -354,13 +354,13 @@ class QuizCacheTest {
             mutableMapOf(
                 0 to Result.Success(
                     QuizPageDto(
-                        items = listOf(dtoQuiz("a", "2026-01-01T10:00:00", taxonId = 1, taxon = null)),
+                        items = listOf(dtoQuiz("a", "2026-01-01T10:00:00", taxonId = "1", taxon = null)),
                         page = 0, size = 20, totalElements = 1, totalPages = 1,
                     )
                 )
             )
         )
-        val local = FakeLocalDataSource(taxons = mutableMapOf(1L to taxonMeta(1, cachedAt = NOW - 2 * TTL)))
+        val local = FakeLocalDataSource(taxons = mutableMapOf("1" to taxonMeta("1", cachedAt = NOW - 2 * TTL)))
         val repo = repository(remote, local)
 
         val species = (repo.getQuizzes(0, 20) as Result.Success).data.quizzes.single().species.single()
@@ -372,14 +372,14 @@ class QuizCacheTest {
     @Test
     fun lruEvictsLeastRecentlyAccessedTaxons() = runBlocking {
         val dao = FakeQuizDao()
-        dao.taxons[1] = TaxonEntity(taxonId = 1, scientificName = "old", cachedAt = 1, lastAccessedAt = 1)
-        dao.taxons[2] = TaxonEntity(taxonId = 2, scientificName = "mid", cachedAt = 1, lastAccessedAt = 2)
-        dao.taxons[3] = TaxonEntity(taxonId = 3, scientificName = "new", cachedAt = 1, lastAccessedAt = 3)
+        dao.taxons["1"] = TaxonEntity(taxonId = "1", scientificName = "old", cachedAt = 1, lastAccessedAt = 1)
+        dao.taxons["2"] = TaxonEntity(taxonId = "2", scientificName = "mid", cachedAt = 1, lastAccessedAt = 2)
+        dao.taxons["3"] = TaxonEntity(taxonId = "3", scientificName = "new", cachedAt = 1, lastAccessedAt = 3)
         val local = RoomQuizLocalDataSource(dao)
 
         local.replaceFeed(emptyList(), emptyList(), NOW, TaxonCachePolicy(maxEntries = 2))
 
-        assertEquals(setOf(2L, 3L), dao.taxons.keys)
+        assertEquals(setOf("2", "3"), dao.taxons.keys)
     }
 
     // --- Repository pagination + offline fallback ---
@@ -391,8 +391,8 @@ class QuizCacheTest {
                 0 to Result.Success(
                     QuizPageDto(
                         items = listOf(
-                            dtoQuiz("a", "2026-03-01T10:00:00", taxonId = 1),
-                            dtoQuiz("b", "2026-02-01T10:00:00", taxonId = 2),
+                            dtoQuiz("a", "2026-03-01T10:00:00", taxonId = "1"),
+                            dtoQuiz("b", "2026-02-01T10:00:00", taxonId = "2"),
                         ),
                         page = 0, size = 2, totalElements = 4, totalPages = 2,
                     )
@@ -400,8 +400,8 @@ class QuizCacheTest {
                 1 to Result.Success(
                     QuizPageDto(
                         items = listOf(
-                            dtoQuiz("c", "2026-01-15T10:00:00", taxonId = 3),
-                            dtoQuiz("d", "2026-01-01T10:00:00", taxonId = 4),
+                            dtoQuiz("c", "2026-01-15T10:00:00", taxonId = "3"),
+                            dtoQuiz("d", "2026-01-01T10:00:00", taxonId = "4"),
                         ),
                         page = 1, size = 2, totalElements = 4, totalPages = 2,
                     )
@@ -421,7 +421,7 @@ class QuizCacheTest {
 
     @Test
     fun networkErrorServesTheRequestedCachePage() = runBlocking {
-        val local = FakeLocalDataSource(cached = listOf(quiz("a", 1), quiz("b", 2), quiz("c", 3)))
+        val local = FakeLocalDataSource(cached = listOf(quiz("a", "1"), quiz("b", "2"), quiz("c", "3")))
 
         val page = (repository(FakeRemoteDataSource(), local).getQuizzes(1, 2) as Result.Success).data
 
@@ -455,8 +455,8 @@ class QuizCacheTest {
 
     @Test
     fun missingVernacularFallsBackToScientificName() {
-        val noVernacular = QuizSpecies(1, "Bellis perennis L.", vernacularName = null)
-        val blankVernacular = QuizSpecies(2, "Papaver dubium L.", vernacularName = " ")
+        val noVernacular = QuizSpecies("1", "Bellis perennis L.", vernacularName = null)
+        val blankVernacular = QuizSpecies("2", "Papaver dubium L.", vernacularName = " ")
 
         assertEquals("Bellis perennis L.", noVernacular.displayName)
         assertEquals("Papaver dubium L.", blankVernacular.displayName)
@@ -475,7 +475,7 @@ class QuizCacheTest {
             mutableMapOf(
                 0 to Result.Success(
                     QuizPageDto(
-                        items = listOf(dtoQuiz("a", "2026-01-01T10:00:00", taxonId = 1, preview = preview)),
+                        items = listOf(dtoQuiz("a", "2026-01-01T10:00:00", taxonId = "1", preview = preview)),
                         page = 0, size = 20, totalElements = 1, totalPages = 1,
                     )
                 )
@@ -496,10 +496,10 @@ class QuizCacheTest {
     @Test
     fun authorNameAndOfficialOriginRoundTripThroughTheCache() = runBlocking {
         val local = RoomQuizLocalDataSource(FakeQuizDao())
-        val community = quiz("a", 1).copy(authorName = "jane.doe")
-        val official = quiz("b", 2).copy(isOfficial = true)
+        val community = quiz("a", "1").copy(authorName = "jane.doe")
+        val official = quiz("b", "2").copy(isOfficial = true)
 
-        local.replaceFeed(listOf(community, official), listOf(taxonMeta(1, cachedAt = NOW), taxonMeta(2, cachedAt = NOW)), NOW, TaxonCachePolicy())
+        local.replaceFeed(listOf(community, official), listOf(taxonMeta("1", cachedAt = NOW), taxonMeta("2", cachedAt = NOW)), NOW, TaxonCachePolicy())
         val readBack = local.getCachedQuizzes().associateBy { it.id }
 
         assertEquals("jane.doe", readBack.getValue("a").authorName)
@@ -511,11 +511,11 @@ class QuizCacheTest {
     @Test
     fun aRefreshUpdatesTheAuthorNameAndKeepsTheFavorite() = runBlocking {
         val dao = FakeQuizDao()
-        val first = listOf(quiz("A", 1).copy(authorName = "old-name")).toCache(now = 1L)
+        val first = listOf(quiz("A", "1").copy(authorName = "old-name")).toCache(now = 1L)
         dao.replaceFeed(first.quizzes, emptyList(), first.crossRefs)
         dao.quizzes["A"] = dao.quizzes.getValue("A").copy(isFavorite = true)
 
-        val next = listOf(quiz("A", 1).copy(authorName = "new-name")).toCache(now = 2L)
+        val next = listOf(quiz("A", "1").copy(authorName = "new-name")).toCache(now = 2L)
         dao.replaceFeed(next.quizzes, emptyList(), next.crossRefs)
 
         assertEquals("new-name", dao.quizzes.getValue("A").authorName)

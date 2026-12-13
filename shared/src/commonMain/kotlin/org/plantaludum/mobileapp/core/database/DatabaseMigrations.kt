@@ -61,6 +61,37 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
     }
 }
 
+/**
+ * v4 -> v5 (REF-01): taxon ids become Catalogue of Life ids (TEXT). The cached ids are GBIF
+ * backbone keys the server no longer knows, so the taxon cache and the quiz cache it links are
+ * dropped and refilled at the next refresh. A favorite keeps its row but loses its species
+ * snapshot (it held the old ids); the next sync writes it again.
+ * The DDL is copied from `schemas/.../5.json`; Room validates it against the entities at startup.
+ */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.exec("DROP TABLE IF EXISTS `quiz_taxon_cross_ref`")
+        connection.exec("DROP TABLE IF EXISTS `taxon`")
+        connection.exec("DELETE FROM `quiz`")
+        connection.exec("UPDATE `favorite_quiz` SET `speciesJson` = NULL")
+        connection.exec(TAXON_V5_DDL)
+        connection.exec(QUIZ_TAXON_CROSS_REF_V5_DDL)
+        connection.exec("CREATE INDEX IF NOT EXISTS `index_quiz_taxon_cross_ref_taxonId` ON `quiz_taxon_cross_ref` (`taxonId`)")
+    }
+}
+
+private const val TAXON_V5_DDL =
+    "CREATE TABLE IF NOT EXISTS `taxon` (`taxonId` TEXT NOT NULL, `scientificName` TEXT NOT NULL, `commonName` TEXT, " +
+        "`vernacularName` TEXT, `imageUrl` TEXT, `imageAttributionText` TEXT, `imageLicenseType` TEXT, " +
+        "`classificationJson` TEXT, `metadataJson` TEXT, `cachedAt` INTEGER NOT NULL, `lastAccessedAt` INTEGER NOT NULL, " +
+        "PRIMARY KEY(`taxonId`))"
+
+private const val QUIZ_TAXON_CROSS_REF_V5_DDL =
+    "CREATE TABLE IF NOT EXISTS `quiz_taxon_cross_ref` (`quizId` TEXT NOT NULL, `taxonId` TEXT NOT NULL, " +
+        "PRIMARY KEY(`quizId`, `taxonId`), " +
+        "FOREIGN KEY(`quizId`) REFERENCES `quiz`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , " +
+        "FOREIGN KEY(`taxonId`) REFERENCES `taxon`(`taxonId`) ON UPDATE NO ACTION ON DELETE CASCADE )"
+
 /** Minimal DDL helper for a [SQLiteConnection] (no bindings needed for schema migrations). */
 private fun SQLiteConnection.exec(sql: String) {
     prepare(sql).use { it.step() }

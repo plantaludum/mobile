@@ -29,9 +29,9 @@ private const val NO_CLASSIFICATION = """{"kingdom":null,"phylum":null,"clazz":n
 
 private val PAGE_BODY = """{
   "items": [
-    {"id": 1, "scientificName": "Papaver dubium", "scientificNameFull": "Papaver dubium L.", "vernacularName": "Petit coquelicot",
+    {"id": "1", "scientificName": "Papaver dubium", "scientificNameFull": "Papaver dubium L.", "vernacularName": "Petit coquelicot",
      "classification": $NO_CLASSIFICATION, "previewMedia": ${media(1)}},
-    {"id": 2, "scientificName": "Alcea rosea", "scientificNameFull": "", "vernacularName": null,
+    {"id": "2", "scientificName": "Alcea rosea", "scientificNameFull": "", "vernacularName": null,
      "classification": $NO_CLASSIFICATION, "previewMedia": null}
   ],
   "page": 0, "size": 5, "totalElements": 7, "totalPages": 2
@@ -49,7 +49,7 @@ class SpeciesSearchRepositoryTest {
     @Test
     fun theRequestCarriesTheTermThePageSizeAndTheExcludedIds() = runTest {
         var request: HttpRequestData? = null
-        repository(engine(HttpStatusCode.OK) { request = it }).search("  coquelicot ", listOf(30L, 10L, 20L), page = 1)
+        repository(engine(HttpStatusCode.OK) { request = it }).search("  coquelicot ", listOf("30", "10", "20"), page = 1)
 
         val sent = request!!
         assertEquals(HttpMethod.Get, sent.method)
@@ -59,8 +59,8 @@ class SpeciesSearchRepositoryTest {
         assertEquals("5", sent.url.parameters["size"])
         assertEquals("1", sent.url.parameters["page"])
         // The generator may repeat the parameter or join it with commas: only the decoded set matters.
-        val excluded = sent.url.parameters.getAll("excludeTaxonIds").orEmpty().flatMap { it.split(',') }.map { it.toLong() }.toSet()
-        assertEquals(setOf(10L, 20L, 30L), excluded)
+        val excluded = sent.url.parameters.getAll("excludeTaxonIds").orEmpty().flatMap { it.split(',') }.toSet()
+        assertEquals(setOf("10", "20", "30"), excluded)
     }
 
     @Test
@@ -90,7 +90,7 @@ class SpeciesSearchRepositoryTest {
 
     @Test
     fun aResultWithoutThePreviewFieldHasNoPhoto() = runTest {
-        val body = """{"items": [{"id": 3, "scientificName": "Bellis perennis", "scientificNameFull": "Bellis perennis L.",
+        val body = """{"items": [{"id": "3", "scientificName": "Bellis perennis", "scientificNameFull": "Bellis perennis L.",
             "classification": $NO_CLASSIFICATION}], "page": 0, "size": 5, "totalElements": 1, "totalPages": 1}"""
         val page = (repository(engine(HttpStatusCode.OK, body)).search("be", emptyList(), 0) as Result.Success<SpeciesPage>).data
 

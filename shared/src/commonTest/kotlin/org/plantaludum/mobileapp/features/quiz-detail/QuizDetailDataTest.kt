@@ -35,10 +35,10 @@ private const val DETAIL_BODY = """{
   "id": "q1", "name": "Flore", "type": "USER_REGISTERED", "visibility": "GLOBAL", "authorName": "alex",
   "createdAt": "2026-01-01T00:00:00",
   "species": [
-    {"taxonId": 5153, "scientificName": "Papaver rhoeas L.", "vernacularName": "Coquelicot", "observationsStatus": "READY",
-     "observations": [{"id": 201, "image": {"url": "https://example.org/a.jpg", "attributionText": "Alex — CC_BY_NC", "licenseType": "CC_BY_NC", "creator": "Alex"},
+    {"taxonId": "5153", "scientificName": "Papaver rhoeas L.", "vernacularName": "Coquelicot", "observationsStatus": "READY",
+     "observations": [{"id": 201, "image": {"url": "https://example.org/a.jpg", "attributionText": "Alex — CC_BY_NC", "licenseType": "CC_BY_NC"},
        "eventDate": "2021-05-21", "eventTime": "10:59:13", "countryCode": "ES", "locality": "Madrid", "institutionCode": "iNaturalist"}]},
-    {"taxonId": 7, "observationsStatus": "SOMETHING_NEW", "observations": []}
+    {"taxonId": "7", "observationsStatus": "SOMETHING_NEW", "observations": []}
   ]
 }"""
 
@@ -91,7 +91,7 @@ class QuizDetailDataTest {
             id = "q1", name = "Officiel", type = QuizDetailDtoOut.Type.EDITORIAL, visibility = "GLOBAL", createdAt = "2026-01-01T00:00:00",
             species = listOf(
                 QuizDetailSpeciesDtoOut(
-                    taxonId = 1, observationsStatus = QuizDetailSpeciesDtoOut.ObservationsStatus.READY,
+                    taxonId = "1", observationsStatus = QuizDetailSpeciesDtoOut.ObservationsStatus.READY,
                     observations = listOf(1L, 2L).map {
                         SpeciesObservationDtoOut(id = it, image = SpeciesImageDtoOut("https://example.org/$it.jpg", "credit $it", "CC_BY"), eventDate = "2021-05-21")
                     },

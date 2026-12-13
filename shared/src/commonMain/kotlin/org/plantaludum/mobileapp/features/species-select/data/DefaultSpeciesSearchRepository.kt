@@ -26,7 +26,7 @@ class DefaultSpeciesSearchRepository(
     // empty result, so the status is read here.
     override suspend fun search(
         term: String,
-        excludeTaxonIds: List<Long>,
+        excludeTaxonIds: List<String>,
         page: Int,
     ): Result<SpeciesPage, SpeciesSearchError> {
         val response = try {

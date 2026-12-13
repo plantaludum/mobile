@@ -105,7 +105,7 @@ fun CreateQuizScreenRoot(
     contentPadding: PaddingValues = PaddingValues(),
     onBack: () -> Unit = {},
     onCreated: (quizId: String) -> Unit = {},
-    onAddSpecies: (excludedTaxonIds: List<Long>, remainingSlots: Int) -> Unit = { _, _ -> },
+    onAddSpecies: (excludedTaxonIds: List<String>, remainingSlots: Int) -> Unit = { _, _ -> },
     /** Saved state of this screen's navigation entry, where the species screen leaves its selection. */
     speciesResult: SavedStateHandle? = null,
     viewModel: CreateQuizViewModel = koinViewModel(),
@@ -255,7 +255,7 @@ private fun SpeciesSection(
     species: List<DraftSpecies>,
     canAdd: Boolean,
     onAddSpecies: () -> Unit,
-    onRemove: (taxonId: Long) -> Unit,
+    onRemove: (taxonId: String) -> Unit,
 ) {
     val count = species.size
     Column {

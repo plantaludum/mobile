@@ -29,13 +29,13 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-private fun candidate(id: Long) = SpeciesCandidate(id, "Species $id L.", "Espèce $id", photo = null)
+private fun candidate(id: String) = SpeciesCandidate(id, "Species $id L.", "Espèce $id", photo = null)
 
 /** Pages of 5 over [catalogue]; [answers] overrides the answer of a given page. */
 private class FakeSpeciesSearchRepository(
-    private val catalogue: List<SpeciesCandidate> = (1L..12L).map(::candidate),
+    private val catalogue: List<SpeciesCandidate> = (1..12).map { candidate("$it") },
 ) : SpeciesSearchRepository {
-    data class Call(val term: String, val excluded: List<Long>, val page: Int)
+    data class Call(val term: String, val excluded: List<String>, val page: Int)
 
     val calls = mutableListOf<Call>()
     val answers = mutableMapOf<Int, Result<SpeciesPage, SpeciesSearchError>>()
@@ -43,7 +43,7 @@ private class FakeSpeciesSearchRepository(
     /** When set for a term, the call waits for it, so that a test can type during the request. */
     val gates = mutableMapOf<String, CompletableDeferred<Unit>>()
 
-    override suspend fun search(term: String, excludeTaxonIds: List<Long>, page: Int): Result<SpeciesPage, SpeciesSearchError> {
+    override suspend fun search(term: String, excludeTaxonIds: List<String>, page: Int): Result<SpeciesPage, SpeciesSearchError> {
         calls += Call(term, excludeTaxonIds, page)
         gates[term]?.await()
         answers[page]?.let { return it }
@@ -65,7 +65,7 @@ class SpeciesSelectViewModelTest {
 
     private fun viewModel(
         repository: FakeSpeciesSearchRepository = FakeSpeciesSearchRepository(),
-        excluded: List<Long> = listOf(90L, 91L),
+        excluded: List<String> = listOf("90", "91"),
         remainingSlots: Int = 6,
     ) = SpeciesSelectViewModel(repository, excluded, remainingSlots)
 
@@ -109,7 +109,7 @@ class SpeciesSelectViewModelTest {
         assertTrue(repository.calls.isEmpty())
         advanceUntilIdle()
 
-        assertEquals(listOf(FakeSpeciesSearchRepository.Call("pap", listOf(90L, 91L), 0)), repository.calls)
+        assertEquals(listOf(FakeSpeciesSearchRepository.Call("pap", listOf("90", "91"), 0)), repository.calls)
         assertEquals(5, viewModel.state.value.results.size)
     }
 
@@ -150,10 +150,10 @@ class SpeciesSelectViewModelTest {
         advanceUntilIdle()
 
         val state = viewModel.state.value
-        assertEquals((1L..12L).toList(), state.results.map { it.taxonId })
+        assertEquals((1..12).map { "$it" }, state.results.map { it.taxonId })
         assertFalse(state.hasMore)
         assertEquals(listOf(0, 1, 2), repository.calls.map { it.page })
-        assertTrue(repository.calls.all { it.excluded == listOf(90L, 91L) })
+        assertTrue(repository.calls.all { it.excluded == listOf("90", "91") })
 
         viewModel.onAction(SpeciesSelectAction.OnLoadMore)
         advanceUntilIdle()
@@ -184,7 +184,7 @@ class SpeciesSelectViewModelTest {
     @Test
     fun aDuplicateAcrossPagesIsShownOnce() = runTest(dispatcher) {
         val repository = FakeSpeciesSearchRepository().apply {
-            answers[1] = Result.Success(SpeciesPage(listOf(candidate(5), candidate(6)), 1, 7, hasMore = false))
+            answers[1] = Result.Success(SpeciesPage(listOf(candidate("5"), candidate("6")), 1, 7, hasMore = false))
         }
         val viewModel = viewModel(repository)
 
@@ -192,7 +192,7 @@ class SpeciesSelectViewModelTest {
         viewModel.onAction(SpeciesSelectAction.OnLoadMore)
         advanceUntilIdle()
 
-        assertEquals(listOf(1L, 2L, 3L, 4L, 5L, 6L), viewModel.state.value.results.map { it.taxonId })
+        assertEquals(listOf("1", "2", "3", "4", "5", "6"), viewModel.state.value.results.map { it.taxonId })
     }
 
     @Test
@@ -200,12 +200,12 @@ class SpeciesSelectViewModelTest {
         val viewModel = viewModel()
         type(viewModel, "pa")
 
-        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate(3)))
-        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate(1)))
-        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate(2)))
-        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate(1)))
+        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate("3")))
+        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate("1")))
+        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate("2")))
+        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate("1")))
 
-        assertEquals(listOf(3L, 2L), viewModel.state.value.selected.map { it.taxonId })
+        assertEquals(listOf("3", "2"), viewModel.state.value.selected.map { it.taxonId })
     }
 
     @Test
@@ -213,17 +213,17 @@ class SpeciesSelectViewModelTest {
         val viewModel = viewModel(remainingSlots = 2)
         type(viewModel, "pa")
 
-        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate(1)))
-        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate(2)))
-        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate(3)))
+        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate("1")))
+        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate("2")))
+        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate("3")))
 
         val state = viewModel.state.value
-        assertEquals(listOf(1L, 2L), state.selected.map { it.taxonId })
+        assertEquals(listOf("1", "2"), state.selected.map { it.taxonId })
         assertTrue(state.isAtCapacity)
-        assertFalse(state.isSelectable(candidate(3)))
-        assertTrue(state.isSelectable(candidate(1)))
+        assertFalse(state.isSelectable(candidate("3")))
+        assertTrue(state.isSelectable(candidate("1")))
 
-        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate(1)))
+        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate("1")))
         assertFalse(viewModel.state.value.isAtCapacity)
     }
 
@@ -232,7 +232,7 @@ class SpeciesSelectViewModelTest {
         val repository = FakeSpeciesSearchRepository()
         val viewModel = viewModel(repository)
         type(viewModel, "pa")
-        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate(2)))
+        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate("2")))
 
         repository.answers[0] = Result.Error(SpeciesSearchError.Server)
         type(viewModel, "papaver")
@@ -240,8 +240,8 @@ class SpeciesSelectViewModelTest {
         repository.answers.remove(0)
         type(viewModel, "bellis")
 
-        assertEquals(listOf(2L), viewModel.state.value.selected.map { it.taxonId })
-        assertTrue(2L in viewModel.state.value.selectedIds)
+        assertEquals(listOf("2"), viewModel.state.value.selected.map { it.taxonId })
+        assertTrue("2" in viewModel.state.value.selectedIds)
     }
 
     @Test
@@ -285,20 +285,20 @@ class SpeciesSelectViewModelTest {
         type(viewModel, "pa")
 
         viewModel.onAction(SpeciesSelectAction.OnConfirm)
-        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate(4)))
-        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate(2)))
+        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate("4")))
+        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate("2")))
         viewModel.onAction(SpeciesSelectAction.OnConfirm)
         runCurrent()
 
         val event = viewModel.events.first()
-        assertEquals(SpeciesSelectEvent.Confirmed(listOf(candidate(4), candidate(2))), event)
+        assertEquals(SpeciesSelectEvent.Confirmed(listOf(candidate("4"), candidate("2"))), event)
     }
 
     @Test
     fun cancelSendsNoSelection() = runTest(dispatcher) {
         val viewModel = viewModel()
         type(viewModel, "pa")
-        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate(1)))
+        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate("1")))
 
         viewModel.onAction(SpeciesSelectAction.OnCancel)
         runCurrent()

@@ -17,7 +17,7 @@ data class Quiz(
 )
 
 data class QuizSpecies(
-    val taxonId: Long,
+    val taxonId: String,
     val scientificName: String,
     val vernacularName: String? = null,
     val imageUrl: String? = null,

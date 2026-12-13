@@ -13,7 +13,7 @@ import androidx.room.PrimaryKey
  */
 @Entity(tableName = "taxon")
 data class TaxonEntity(
-    @PrimaryKey val taxonId: Long,
+    @PrimaryKey val taxonId: String,
     val scientificName: String,
     /** Legacy column kept for compatibility with the v1 schema; superseded by [vernacularName]. */
     val commonName: String? = null,

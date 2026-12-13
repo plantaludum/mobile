@@ -10,7 +10,7 @@ class SpeciesSelectionResultTest {
 
     @Test
     fun aSelectionSurvivesTheRoundTripInOrder() {
-        val selection = listOf(DraftSpecies(4L, "Coquelicot", "Papaver rhoeas L."), DraftSpecies(1L, null, "Alcea rosea L."))
+        val selection = listOf(DraftSpecies("4", "Coquelicot", "Papaver rhoeas L."), DraftSpecies("1", null, "Alcea rosea L."))
 
         assertEquals(selection, SpeciesSelectionResult.decode(SpeciesSelectionResult.encode(selection)))
     }

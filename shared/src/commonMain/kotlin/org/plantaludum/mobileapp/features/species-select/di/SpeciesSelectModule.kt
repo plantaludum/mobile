@@ -11,7 +11,7 @@ import org.plantaludum.mobileapp.features.`species-select`.presentation.SpeciesS
 val speciesSelectModule = module {
     singleOf(::DefaultSpeciesSearchRepository).bind<SpeciesSearchRepository>()
     // The route arguments (draft ids, free slots) are passed with parametersOf by the screen.
-    viewModel { (excludedTaxonIds: List<Long>, remainingSlots: Int) ->
+    viewModel { (excludedTaxonIds: List<String>, remainingSlots: Int) ->
         SpeciesSelectViewModel(get(), excludedTaxonIds, remainingSlots)
     }
 }

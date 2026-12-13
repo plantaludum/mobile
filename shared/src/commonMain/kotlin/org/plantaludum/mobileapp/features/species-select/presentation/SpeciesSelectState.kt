@@ -25,7 +25,7 @@ data class SpeciesSelectState(
     val loadMoreError: Boolean = false,
     val hasLoaded: Boolean = false,
 ) {
-    val selectedIds: Set<Long> get() = selected.mapTo(mutableSetOf()) { it.taxonId }
+    val selectedIds: Set<String> get() = selected.mapTo(mutableSetOf()) { it.taxonId }
 
     val isAtCapacity: Boolean get() = selected.size >= remainingSlots
 

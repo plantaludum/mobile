@@ -375,8 +375,8 @@ fun FeedFilters() {
 @Composable
 fun FeedScreenPreview() {
     val species = listOf(
-        QuizSpecies(1, "Papaver dubium L.", "Petit coquelicot", null, "GBIF", "CC BY 4.0"),
-        QuizSpecies(2, "Bellis perennis L.", "Pâquerette", null, null, null),
+        QuizSpecies("4QHKG", "Papaver dubium L.", "Petit coquelicot", null, "GBIF", "CC BY 4.0"),
+        QuizSpecies("3J3SK", "Bellis perennis L.", "Pâquerette", null, null, null),
     )
     FeedScreen(
         state = FeedState(

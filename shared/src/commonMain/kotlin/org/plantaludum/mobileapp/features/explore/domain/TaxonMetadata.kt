@@ -8,7 +8,7 @@ package org.plantaludum.mobileapp.features.explore.domain
  * `cachedAt` drives the 30-day TTL; `lastAccessedAt` drives LRU eviction.
  */
 data class TaxonMetadata(
-    val taxonId: Long,
+    val taxonId: String,
     val scientificName: String,
     val vernacularName: String?,
     val imageUrl: String?,

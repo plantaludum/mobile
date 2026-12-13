@@ -24,7 +24,7 @@ const val MAX_SPECIES = 10
  */
 @Serializable
 data class DraftSpecies(
-    val taxonId: Long,
+    val taxonId: String,
     val vernacularName: String?,
     val scientificNameFull: String,
 ) {
@@ -60,6 +60,6 @@ interface QuizCreateRepository {
     suspend fun create(
         name: String,
         visibility: QuizVisibilityChoice,
-        taxonIds: List<Long>,
+        taxonIds: List<String>,
     ): Result<String, QuizCreateError>
 }

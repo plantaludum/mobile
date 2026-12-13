@@ -30,7 +30,7 @@ data class MediaUi(
  * server has no cached image for the taxon yet.
  */
 data class SpeciesCandidate(
-    val taxonId: Long,
+    val taxonId: String,
     val scientificNameFull: String,
     val vernacularName: String?,
     val photo: MediaUi?,
@@ -65,5 +65,5 @@ sealed interface SpeciesSearchError : Error {
 
 interface SpeciesSearchRepository {
     /** One page of registered taxa matching [term], without the [excludeTaxonIds]. */
-    suspend fun search(term: String, excludeTaxonIds: List<Long>, page: Int): Result<SpeciesPage, SpeciesSearchError>
+    suspend fun search(term: String, excludeTaxonIds: List<String>, page: Int): Result<SpeciesPage, SpeciesSearchError>
 }

@@ -23,7 +23,7 @@ class TaxonMetadataResolver(
         species: List<QuizSpeciesDtoOut>,
         now: Long,
         policy: TaxonCachePolicy,
-    ): Map<Long, TaxonMetadata> {
+    ): Map<String, TaxonMetadata> {
         val taxonIds = species.map { it.taxonId }.distinct()
         if (taxonIds.isEmpty()) return emptyMap()
 

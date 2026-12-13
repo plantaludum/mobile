@@ -23,7 +23,7 @@ class DefaultQuizCreateRepository(
     override suspend fun create(
         name: String,
         visibility: QuizVisibilityChoice,
-        taxonIds: List<Long>,
+        taxonIds: List<String>,
     ): Result<String, QuizCreateError> {
         val body = CreateQuizDtoIn(
             name = name,

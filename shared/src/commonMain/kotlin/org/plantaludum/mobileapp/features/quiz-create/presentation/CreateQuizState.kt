@@ -16,7 +16,7 @@ data class CreateQuizState(
     /** The species whose removal waits for the user's confirmation; null when no dialog is open. */
     val pendingRemoval: DraftSpecies? = null,
 ) {
-    val taxonIds: List<Long> get() = species.map { it.taxonId }
+    val taxonIds: List<String> get() = species.map { it.taxonId }
 
     val hasEnoughSpecies: Boolean get() = species.size >= MIN_SPECIES
 
@@ -36,10 +36,10 @@ sealed interface CreateQuizAction {
     data class OnSpeciesAdded(val species: List<DraftSpecies>) : CreateQuizAction
 
     /** The trash icon of a row: asks for a confirmation, the draft does not change yet. */
-    data class OnRemoveSpeciesClick(val taxonId: Long) : CreateQuizAction
+    data class OnRemoveSpeciesClick(val taxonId: String) : CreateQuizAction
 
     /** The confirmation of the dialog: the species leaves the draft. */
-    data class OnSpeciesRemoved(val taxonId: Long) : CreateQuizAction
+    data class OnSpeciesRemoved(val taxonId: String) : CreateQuizAction
 
     /** "Cancel" or a dismissal of the dialog: the draft stays as it is. */
     data object OnRemovalDismissed : CreateQuizAction
@@ -50,6 +50,6 @@ sealed interface CreateQuizAction {
 
 sealed interface CreateQuizEvent {
     /** Opens the species screen, which leaves out the draft's species and fills at most [remainingSlots]. */
-    data class OpenSpeciesSelect(val excludedTaxonIds: List<Long>, val remainingSlots: Int) : CreateQuizEvent
+    data class OpenSpeciesSelect(val excludedTaxonIds: List<String>, val remainingSlots: Int) : CreateQuizEvent
     data class Created(val quizId: String) : CreateQuizEvent
 }

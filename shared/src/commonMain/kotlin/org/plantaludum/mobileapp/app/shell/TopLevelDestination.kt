@@ -34,7 +34,7 @@ import plantaludum.shared.generated.resources.feed_tab_species
  * the "Species" tab: this screen keeps Explore selected. [excludedTaxonIds] are the draft's
  * species, which the search leaves out; [remainingSlots] caps the selection.
  */
-@Serializable data class SpeciesSelectRoute(val excludedTaxonIds: List<Long>, val remainingSlots: Int)
+@Serializable data class SpeciesSelectRoute(val excludedTaxonIds: List<String>, val remainingSlots: Int)
 
 /**
  * Quiz detail, pushed on the stack of the tab it was opened from. [origin] tells the bottom bar

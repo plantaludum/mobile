@@ -45,14 +45,14 @@ interface QuizDao {
     suspend fun insertCrossRefs(refs: List<QuizTaxonCrossRef>)
 
     @Query("SELECT * FROM taxon WHERE taxonId IN (:taxonIds)")
-    suspend fun getTaxons(taxonIds: List<Long>): List<TaxonEntity>
+    suspend fun getTaxons(taxonIds: List<String>): List<TaxonEntity>
 
     @Query("SELECT COUNT(*) FROM taxon")
     suspend fun countTaxons(): Int
 
     /** Marks [taxonIds] as recently read, for LRU eviction. */
     @Query("UPDATE taxon SET lastAccessedAt = :now WHERE taxonId IN (:taxonIds)")
-    suspend fun touchTaxons(taxonIds: List<Long>, now: Long)
+    suspend fun touchTaxons(taxonIds: List<String>, now: Long)
 
     /** Evicts the [count] least recently accessed taxons (LRU bound, NQ3=C). */
     @Query(

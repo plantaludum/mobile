@@ -17,7 +17,7 @@ private val cacheJson = Json {
     encodeDefaults = true
 }
 
-fun QuizDtoOut.toQuiz(taxons: Map<Long, TaxonMetadata> = emptyMap()) = Quiz(
+fun QuizDtoOut.toQuiz(taxons: Map<String, TaxonMetadata> = emptyMap()) = Quiz(
     id = id,
     name = name,
     createdAt = createdAt,
@@ -61,7 +61,6 @@ fun QuizSpeciesDtoOut.toTaxonMetadata(now: Long): TaxonMetadata? {
         metadataJson = buildJsonObject {
             preview?.let {
                 put("previewType", it.type)
-                put("previewTitle", it.title)
                 put("previewAllowsReuse", it.allowsReuse)
             }
             put("observationIds", JsonArray(observationIds.map { id -> JsonPrimitive(id) }))

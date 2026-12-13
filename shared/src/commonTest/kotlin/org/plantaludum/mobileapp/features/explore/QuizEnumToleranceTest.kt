@@ -48,7 +48,7 @@ class QuizEnumToleranceTest {
                 "name": "Les fleurs des prés",
                 "type": "FUTURE_ORIGIN",
                 "visibility": "FUTURE_VISIBILITY",
-                "species": [{"taxonId": 1, "observationIds": []}],
+                "species": [{"taxonId": "1", "observationIds": []}],
                 "createdAt": "2026-03-01T10:00:00",
                 "updatedAt": "2026-03-01T10:00:00"
               }],
@@ -88,7 +88,7 @@ class QuizEnumToleranceTest {
                   "name": "Flore du printemps",
                   "type": "FUTURE_ORIGIN",
                   "visibility": "FUTURE_VISIBILITY",
-                  "species": [{"taxonId": 1, "observationIds": []}],
+                  "species": [{"taxonId": "1", "observationIds": []}],
                   "createdAt": "2026-03-01T10:00:00",
                   "updatedAt": "2026-03-01T10:00:00"
                 }},
@@ -118,7 +118,7 @@ class QuizEnumToleranceTest {
                 "visibility": "GLOBAL",
                 "author": "438bc830-df5e-3c75-baad-be64b1f08d1e",
                 "authorName": null,
-                "species": [{"taxonId": 1, "observationIds": []}],
+                "species": [{"taxonId": "1", "observationIds": []}],
                 "createdAt": "2026-03-01T10:00:00",
                 "updatedAt": "2026-03-01T10:00:00"
               }],

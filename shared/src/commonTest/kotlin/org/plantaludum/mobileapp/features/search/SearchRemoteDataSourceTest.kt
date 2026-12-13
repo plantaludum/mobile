@@ -29,7 +29,7 @@ class SearchRemoteDataSourceTest {
             "name": "Les fleurs des prés",
             "type": "USER_REGISTERED",
             "visibility": "GLOBAL",
-            "species": [{"taxonId": 1, "observationIds": []}],
+            "species": [{"taxonId": "1", "observationIds": []}],
             "createdAt": "2026-03-01T10:00:00",
             "updatedAt": "2026-03-01T10:00:00"
           }],

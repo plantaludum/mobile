@@ -90,7 +90,7 @@ private const val LOAD_MORE_THRESHOLD = 1
  */
 @Composable
 fun SpeciesSelectScreenRoot(
-    excludedTaxonIds: List<Long>,
+    excludedTaxonIds: List<String>,
     remainingSlots: Int,
     contentPadding: PaddingValues = PaddingValues(),
     onConfirmed: (List<SpeciesCandidate>) -> Unit = {},

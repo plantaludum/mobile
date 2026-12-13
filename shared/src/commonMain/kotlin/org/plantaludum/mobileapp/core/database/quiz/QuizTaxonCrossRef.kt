@@ -26,5 +26,5 @@ import androidx.room.Index
 )
 data class QuizTaxonCrossRef(
     val quizId: String,
-    val taxonId: Long,
+    val taxonId: String,
 )

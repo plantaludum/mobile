@@ -133,7 +133,7 @@ fun QuizSpeciesCardPreview() {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         QuizSpeciesCard(
             species = QuizSpecies(
-                taxonId = 1,
+                taxonId = "4QHKG",
                 scientificName = "Papaver dubium L.",
                 vernacularName = "Petit coquelicot",
                 imageUrl = null,
@@ -144,7 +144,7 @@ fun QuizSpeciesCardPreview() {
         )
         QuizSpeciesCard(
             species = QuizSpecies(
-                taxonId = 2,
+                taxonId = "6WCT3",
                 scientificName = "Veronica persica Poir.",
                 vernacularName = null,
                 imageUrl = null,

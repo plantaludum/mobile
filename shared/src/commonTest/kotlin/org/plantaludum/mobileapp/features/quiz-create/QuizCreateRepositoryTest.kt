@@ -35,7 +35,7 @@ private const val CREATED_BODY = """{
 
 class QuizCreateRepositoryTest {
 
-    private val taxonIds = listOf(40L, 10L, 30L, 20L)
+    private val taxonIds = listOf("40", "10", "30", "20")
 
     private fun engine(status: HttpStatusCode, body: String = "{}", onRequest: (HttpRequestData) -> Unit = {}) = MockEngine { request ->
         onRequest(request)
@@ -61,7 +61,7 @@ class QuizCreateRepositoryTest {
         assertEquals("Fleurs", body["name"]!!.jsonPrimitive.content)
         assertEquals("PRIVATE", body["visibility"]!!.jsonPrimitive.content)
         val species = body["species"]!!.jsonArray.map { it.jsonObject }
-        assertEquals(taxonIds, species.map { it["taxonId"]!!.jsonPrimitive.long })
+        assertEquals(taxonIds, species.map { it["taxonId"]!!.jsonPrimitive.content })
         assertEquals(List(4) { 0 }, species.map { it["observationIds"]!!.jsonArray.size })
         assertFalse("author" in body || "type" in body)
     }
@@ -91,7 +91,7 @@ class QuizCreateRepositoryTest {
     fun theServerRefusalOfMoreThanTenSpeciesIsAValidationError() = runTest {
         val body = """{"code":"VALIDATION_ERROR","message":"A quiz must cover at most 10 species, got 11"}"""
         val result = repository(engine(HttpStatusCode.BadRequest, body))
-            .create("Onze", QuizVisibilityChoice.Private, (1L..11L).toList())
+            .create("Onze", QuizVisibilityChoice.Private, (1..11).map { "$it" })
 
         assertEquals(Result.Error(QuizCreateError.Validation), result)
     }

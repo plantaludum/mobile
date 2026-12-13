@@ -21,7 +21,7 @@ class RoomQuizLocalDataSource(
         return rows.map { it.toQuiz() }
     }
 
-    override suspend fun getTaxons(taxonIds: List<Long>): List<TaxonMetadata> =
+    override suspend fun getTaxons(taxonIds: List<String>): List<TaxonMetadata> =
         if (taxonIds.isEmpty()) emptyList()
         else quizDao.getTaxons(taxonIds).map { it.toTaxonMetadata() }
 

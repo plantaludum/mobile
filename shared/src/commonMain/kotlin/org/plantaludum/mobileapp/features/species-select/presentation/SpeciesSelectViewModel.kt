@@ -26,7 +26,7 @@ import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesSearchR
  */
 class SpeciesSelectViewModel(
     private val repository: SpeciesSearchRepository,
-    private val excludedTaxonIds: List<Long>,
+    private val excludedTaxonIds: List<String>,
     remainingSlots: Int,
 ) : ViewModel() {
 
@@ -146,7 +146,7 @@ class SpeciesSelectViewModel(
         }
     }
 
-    private fun toggle(taxonId: Long) = _state.update { state ->
+    private fun toggle(taxonId: String) = _state.update { state ->
         val alreadySelected = state.selected.any { it.taxonId == taxonId }
         when {
             alreadySelected -> state.copy(selected = state.selected.filterNot { it.taxonId == taxonId })

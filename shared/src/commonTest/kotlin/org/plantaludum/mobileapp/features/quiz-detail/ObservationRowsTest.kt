@@ -15,7 +15,6 @@ private object FakeFormatter : LocaleFormatter {
 }
 
 private fun observation(
-    creator: String? = "Alex",
     rightsHolder: String? = null,
     licenseType: String = "CC_BY_NC",
     eventDate: String = "2021-05-21",
@@ -25,7 +24,7 @@ private fun observation(
     institutionCode: String? = "iNaturalist",
 ) = SpeciesObservation(
     id = 1, imageUrl = "https://example.org/a.jpg", attributionText = "Alex — CC_BY_NC", licenseType = licenseType,
-    creator = creator, rightsHolder = rightsHolder, eventDate = eventDate, eventTime = eventTime,
+    rightsHolder = rightsHolder, eventDate = eventDate, eventTime = eventTime,
     countryCode = countryCode, locality = locality, institutionCode = institutionCode,
 )
 
@@ -45,7 +44,7 @@ class ObservationRowsTest {
 
     @Test
     fun theAuthorAndTheLicenceAreNeverPanelRows() {
-        val rows = observationRows(observation(creator = "Alex", rightsHolder = "Jane"), FakeFormatter)
+        val rows = observationRows(observation(rightsHolder = "Jane"), FakeFormatter)
         assertTrue(rows.none { it.toString().contains("Alex") || it.toString().contains("Jane") || it.toString().contains("CC") })
     }
 
@@ -87,7 +86,7 @@ class ObservationRowsTest {
     @Test
     fun nothingKnownGivesNoRowAtAll() {
         val rows = observationRows(
-            observation(creator = null, licenseType = "UNKNOWN", eventDate = "", eventTime = null, countryCode = null, locality = null, institutionCode = null),
+            observation(licenseType = "UNKNOWN", eventDate = "", eventTime = null, countryCode = null, locality = null, institutionCode = null),
             FakeFormatter,
         )
         assertEquals(emptyList(), rows)
