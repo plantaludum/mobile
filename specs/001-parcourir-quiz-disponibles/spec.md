@@ -212,3 +212,9 @@ Si l'utilisateur a déjà consulté la liste et se retrouve sans réseau, les qu
 - **FR-010 supersédée** : la carte de quiz porte désormais un **bouton cœur** en fin de rangée de titre (ajout/retrait des favoris, toggle optimiste, état partagé avec Rechercher et l'écran favoris). C'est la seule action de la carte : pas de partage, pas de « Jouer », tap sur le corps toujours sans effet (EXP-04).
 - Explorer gagne la rangée raccourci **« Quiz favoris »** au-dessus des segments (visible connecté ou anonyme) ; le feed par défaut, son cache et son repli hors ligne sont inchangés.
 - Détail : `specs/005-quiz-favoris/`.
+
+## Révision — flow-back REF-01 (2026-12-13, PLANT-64)
+
+- Les ids de taxon sont des **ids Catalogue of Life** (`String`, ex. `3W7ZK`) partout dans l'app : modèles, cache Room, navigation (`SpeciesSelectRoute.excludedTaxonIds: List<String>`). SDK api **0.8.0**, consommé par `includeBuild`, sans release.
+- Room **v5** : `MIGRATION_4_5` recrée `taxon` et `quiz_taxon_cross_ref` en `TEXT`, vide le cache `quiz` et met `favorite_quiz.speciesJson` à `NULL` ; tout se recharge au prochain rafraîchissement.
+- Détail côté api : `api/specs/REF-01-referentiel-taxonomique-ingestion/`.

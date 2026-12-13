@@ -170,3 +170,10 @@ Arbre propre — aucun fichier non commité.
 
 1. **Un seul média preview par taxon** : l'API sert `previewMedia` (un média ou `null`) au lieu de ≤ 3 médias. La Specie Card affiche **une seule photo** pleine largeur, avec son crédit posé dessus, ou « Image indisponible » sans photo. Écart maquette assumé (la maquette `109:4462` montre 3 photos). FR-003 se lit « une photo avec attribution ».
 2. **Modal de confirmation avant suppression** : dans le formulaire, l'icône corbeille d'une ligne ouvre une modal (titre, nom de l'espèce, « Supprimer » destructif, « Annuler »). « Annuler » laisse le brouillon inchangé ; « Supprimer » retire l'espèce. FR-005 (« aucune des trois actions ne demande de dialogue ») et FR-007 (« sans dialogue ») sont révisées sur ce point pour la suppression seulement ; le toggle, « Ajouter » et « Annuler » de l'écran d'ajout restent sans dialogue.
+
+## Révision — flow-back REF-01 (2026-12-13, PLANT-64)
+
+- Les ids de taxon sont des **ids Catalogue of Life** (`String`, ex. `3W7ZK`) partout dans l'app : modèles, cache Room, navigation (`SpeciesSelectRoute.excludedTaxonIds: List<String>`). SDK api **0.8.0**, consommé par `includeBuild`, sans release.
+- Room **v5** : `MIGRATION_4_5` recrée `taxon` et `quiz_taxon_cross_ref` en `TEXT`, vide le cache `quiz` et met `favorite_quiz.speciesJson` à `NULL` ; tout se recharge au prochain rafraîchissement.
+- La recherche d'espèces ne renvoie plus que des **espèces** (`rank = species`) du référentiel complet.
+- Détail côté api : `api/specs/REF-01-referentiel-taxonomique-ingestion/`.

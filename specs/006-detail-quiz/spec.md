@@ -167,3 +167,10 @@ Retours de l'utilisateur après sa validation sur appareil, corrigés avant merg
 3. **PLANT-46** : l'icône `97:2812` reste hors périmètre.
 4. **PLANT-59** : volet mobile — les quatre données sont affichées dans le panneau ; l'URL de référence est stockée mais non affichée ; heure et localisation sont souvent absentes (jeux institutionnels) — l'UI masque les rangées vides.
 5. **PLANT-46/59** : les images viennent du **read-through GBIF** de l'API (note de l'utilisateur), pas d'un choix mobile ; un quiz froid peut afficher brièvement des squelettes.
+
+## Révision — flow-back REF-01 (2026-12-13, PLANT-64)
+
+- Les ids de taxon sont des **ids Catalogue of Life** (`String`, ex. `3W7ZK`) partout dans l'app : modèles, cache Room, navigation (`SpeciesSelectRoute.excludedTaxonIds: List<String>`). SDK api **0.8.0**, consommé par `includeBuild`, sans release.
+- Room **v5** : `MIGRATION_4_5` recrée `taxon` et `quiz_taxon_cross_ref` en `TEXT`, vide le cache `quiz` et met `favorite_quiz.speciesJson` à `NULL` ; tout se recharge au prochain rafraîchissement.
+- `SpeciesObservation.creator` est retiré (jamais affiché) ; le crédit affiché reste `attributionText`. Le détail ne déclenche plus de remplissage GBIF par défaut côté api : une espèce sans photo en cache s'affiche indisponible.
+- Détail côté api : `api/specs/REF-01-referentiel-taxonomique-ingestion/`.
