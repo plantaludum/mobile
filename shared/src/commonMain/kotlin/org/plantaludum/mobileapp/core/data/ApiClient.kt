@@ -5,6 +5,7 @@ import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logging
 import org.plantaludum.api.sdk.PlantaludumClient
 import org.plantaludum.mobileapp.config.BuildKonfig
+import org.plantaludum.mobileapp.core.i18n.getSystemLanguageTag
 
 /**
  * Plantaludum API client bound to the active BuildKonfig flavor.
@@ -16,6 +17,7 @@ import org.plantaludum.mobileapp.config.BuildKonfig
  */
 class ApiClient(
     engine: HttpClientEngine,
+    languageTag: () -> String = ::getSystemLanguageTag,
     accessTokenProvider: suspend () -> String?,
 ): PlantaludumClient(
     engine,
@@ -27,6 +29,7 @@ class ApiClient(
         install(Logging) {
             level = LogLevel.INFO
         }
+        install(acceptLanguagePlugin(languageTag))
     }
 ) {
 }
