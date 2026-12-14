@@ -216,4 +216,23 @@ Nouvelles clés ×3 : `select_photo_toggle` (« Photo »/« Photo »), `select_p
 ### Écarts plan ↔ code
 
 - **T547, pas de type `ObservationsAvailability` partagé** : le SDK 0.9.0 (api `e679d56`) génère une énumération par modèle, avec les mêmes valeurs `READY` / `PENDING` / `UNAVAILABLE` : `TaxonSearchDtoOut.PreviewStatus`, `TaxonPreviewDtoOut.PreviewStatus`, `QuizDetailSpeciesDtoOut.ObservationsStatus`. Un type partagé aurait renommé l'énumération du détail de quiz déjà utilisée côté mobile. Le repository de sélection convertit les deux premières vers son `PreviewStatus` de domaine ; une valeur inconnue devient `UNAVAILABLE`.
+- **§D, échec d'une relance** : `tasks.md` T550 dit « pas de pas suivant », le plan « pas suivant ». Le code passe au pas suivant : une panne passagère ne prive pas la page de ses images, et la borne de 4 relances (FR-006) reste tenue.
+- **§D, annulation des relances** : les jobs sont annulés quand un terme est réellement recherché (ou passe sous le seuil, ou à la coupure du toggle), pas à la frappe. Ils ne sont donc pas liés à `requestToken` : une frappe aussitôt annulée ne laisse pas de cartes `PENDING` sans relance.
+- **§E, retour en haut** : la génération déjà traitée est sauvegardée (`rememberSaveable`), pour qu'un changement de configuration conserve la position.
+- **§F, formulaire de création** : seul un commentaire change. Le `consumeWindowInsets` + `imePadding` existant convient sans la barre, et la `TopAppBar` réserve déjà la barre d'état ; ajouter `statusBars` la doublerait.
+- **§F, `showsNavigationBar`** : la fonction reçoit un prédicat de route, pour être testable sans `NavDestination`.
+- **§G, i18n** : `select_capacity_reached` est aussi retirée, car `select_quiz_full` la remplace.
+- **T543** : les trois repositories reçoivent `DeviceLanguage`, lisent la langue avant leur requête et la passent au résolveur.
+
+### Gates (avant validation appareil)
+
+| Commande | Résultat |
+|---|---|
+| `./gradlew :shared:testAndroidHostTest` | 272 tests, 0 échec |
+| `./gradlew :shared:iosSimulatorArm64Test` | 280 tests, 0 échec (le blocage `gbifOccurrenceTest` est levé par `2b942ca`) |
+| `./gradlew :androidApp:assembleDebug` | succès |
+| Parité i18n | 121 clés dans chacun des 3 dossiers, aucun doublon |
+| `dependencyInsight` | `plantaludum-api-kotlin-sdk:0.9.0 -> project :sdk` ; `datastore-preferences-core:1.2.1` |
+
+T555 (validation appareil) et T556 (clôture et flow-back) restent ouvertes.
 
