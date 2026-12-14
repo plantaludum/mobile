@@ -113,13 +113,13 @@ kotlin {
         summary = "Plantaludum shared KMP module"
         homepage = "https://plantaludum.org"
 
-        ios.deploymentTarget = "13.0"
+        ios.deploymentTarget = "15.0"
 
         // Lets Gradle sync run `pod install` for the iOS app automatically.
         podfile = project.file("../iosApp/Podfile")
 
         pod("AppAuth") {
-            version = "~> 1.7"
+            version = "~> 3.0.0"
         }
 
         // Optional properties
@@ -137,6 +137,7 @@ kotlin {
             // Uncomment and specify another project module if you have one:
             // export(project(":<your other KMP module>"))
             transitiveExport = false // This is default.
+            linkerOpts.add("-lsqlite3")
         }
 
         // Maps custom Xcode configuration to NativeBuildType
@@ -192,6 +193,33 @@ buildkonfig {
     targetConfigs("dev") {
         create("android") {
             buildConfigField(STRING, "API_BASE_URL", devApiBaseUrlOverride ?: "http://10.0.2.2:8081")
+        }
+    }
+}
+
+tasks.matching { it.name.startsWith("podGen") }.configureEach {
+    doLast {
+        val podfile = layout.buildDirectory
+            .file("cocoapods/synthetic/ios/Podfile")
+            .get()
+            .asFile
+
+        if (podfile.exists()) {
+            val content = podfile.readText()
+            if (!content.contains("post_install")) {
+                podfile.appendText(
+                    """
+
+                    post_install do |installer|
+                      installer.pods_project.targets.each do |target|
+                        target.build_configurations.each do |config|
+                          config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+                        end
+                      end
+                    end
+                    """.trimIndent()
+                )
+            }
         }
     }
 }

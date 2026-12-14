@@ -11,11 +11,11 @@ import platform.Foundation.currentLocale
 import platform.Foundation.timeZoneWithName
 
 actual object PlatformLocaleFormatter : LocaleFormatter {
-    override fun countryName(isoCode: String): String? = countryName(isoCode, NSLocale.currentLocale)
+    actual override fun countryName(isoCode: String): String? = countryName(isoCode, NSLocale.currentLocale)
 
-    override fun formatDate(isoDate: String): String = formatDate(isoDate, NSLocale.currentLocale)
+    actual override fun formatDate(isoDate: String): String = formatDate(isoDate, NSLocale.currentLocale)
 
-    override fun formatTime(isoTime: String): String? = hourMinute(isoTime)
+    actual override fun formatTime(isoTime: String): String? = hourMinute(isoTime)
 
     internal fun countryName(isoCode: String, locale: NSLocale): String? {
         val code = normalizedCountryCode(isoCode) ?: return null

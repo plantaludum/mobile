@@ -16,7 +16,11 @@ interface LocaleFormatter {
 }
 
 /** The formatter backed by the platform: `java.util`/`java.text` on Android, Foundation on iOS. */
-expect object PlatformLocaleFormatter : LocaleFormatter
+expect object PlatformLocaleFormatter : LocaleFormatter {
+    override fun countryName(isoCode: String): String?
+    override fun formatDate(isoDate: String): String
+    override fun formatTime(isoTime: String): String?
+}
 
 private val ISO_COUNTRY = Regex("^[A-Z]{2}$")
 private val ISO_TIME = Regex("""^(\d{2}):(\d{2})(?::(\d{2}))?""")

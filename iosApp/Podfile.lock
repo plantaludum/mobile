@@ -1,12 +1,12 @@
 PODS:
-  - AppAuth (1.7.6):
-    - AppAuth/Core (= 1.7.6)
-    - AppAuth/ExternalUserAgent (= 1.7.6)
-  - AppAuth/Core (1.7.6)
-  - AppAuth/ExternalUserAgent (1.7.6):
+  - AppAuth (3.0.0):
+    - AppAuth/Core (= 3.0.0)
+    - AppAuth/ExternalUserAgent (= 3.0.0)
+  - AppAuth/Core (3.0.0)
+  - AppAuth/ExternalUserAgent (3.0.0):
     - AppAuth/Core
   - shared (1.0):
-    - AppAuth (~> 1.7)
+    - AppAuth (~> 3.0.0)
 
 DEPENDENCIES:
   - shared (from `../shared`)
@@ -20,9 +20,9 @@ EXTERNAL SOURCES:
     :path: "../shared"
 
 SPEC CHECKSUMS:
-  AppAuth: d4f13a8fe0baf391b2108511793e4b479691fb73
-  shared: a3c2384172c2a14cd40c6af2f1974d2512b18d74
+  AppAuth: b19b479e4e20f31869ce3fc2302312dc3fce98b8
+  shared: bd61442b9fe2ef7f4b284d899e9423d0ed8236bd
 
-PODFILE CHECKSUM: 8d49dd980a5b1a6a0da8d3038e0e54240b5c329b
+PODFILE CHECKSUM: 09062b9ba03e31c34afcae6df762b11a79962766
 
 COCOAPODS: 1.16.2

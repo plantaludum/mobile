@@ -11,11 +11,11 @@ import java.util.TimeZone
  * creates its own.
  */
 actual object PlatformLocaleFormatter : LocaleFormatter {
-    override fun countryName(isoCode: String): String? = countryName(isoCode, Locale.getDefault())
+    actual override fun countryName(isoCode: String): String? = countryName(isoCode, Locale.getDefault())
 
-    override fun formatDate(isoDate: String): String = formatDate(isoDate, Locale.getDefault())
+    actual override fun formatDate(isoDate: String): String = formatDate(isoDate, Locale.getDefault())
 
-    override fun formatTime(isoTime: String): String? = hourMinute(isoTime)
+    actual override fun formatTime(isoTime: String): String? = hourMinute(isoTime)
 
     internal fun countryName(isoCode: String, locale: Locale): String? {
         val code = normalizedCountryCode(isoCode) ?: return null
