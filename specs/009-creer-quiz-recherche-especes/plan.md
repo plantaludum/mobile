@@ -210,3 +210,10 @@ Nouvelles clés ×3 : `select_photo_toggle` (« Photo »/« Photo »), `select_p
 - M-8 : constantes `SPECIES_*` réutilisées (§D).
 - M-9 : `includePreview` toujours explicite ; défauts découplés (§D ; même note dans le plan API).
 - M-10 : gate 6 dépend du SDK 0.9.0 (§Gates).
+
+## Implémentation
+
+### Écarts plan ↔ code
+
+- **T547, pas de type `ObservationsAvailability` partagé** : le SDK 0.9.0 (api `e679d56`) génère une énumération par modèle, avec les mêmes valeurs `READY` / `PENDING` / `UNAVAILABLE` : `TaxonSearchDtoOut.PreviewStatus`, `TaxonPreviewDtoOut.PreviewStatus`, `QuizDetailSpeciesDtoOut.ObservationsStatus`. Un type partagé aurait renommé l'énumération du détail de quiz déjà utilisée côté mobile. Le repository de sélection convertit les deux premières vers son `PreviewStatus` de domaine ; une valeur inconnue devient `UNAVAILABLE`.
+
