@@ -74,6 +74,7 @@ kotlin {
 
             implementation(libs.androidx.room.runtime)
             implementation(libs.androidx.sqlite.bundled)
+            implementation(libs.androidx.datastore.preferences.core)
 
             implementation(libs.koin.compose)
             implementation(libs.koin.compose.viewmodel)

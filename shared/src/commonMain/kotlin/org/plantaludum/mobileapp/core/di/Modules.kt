@@ -19,6 +19,10 @@ import org.plantaludum.mobileapp.core.domain.SystemTimeProvider
 import org.plantaludum.mobileapp.core.domain.TimeProvider
 import org.plantaludum.mobileapp.core.i18n.DeviceLanguage
 import org.plantaludum.mobileapp.core.i18n.getSystemLanguageTag
+import org.plantaludum.mobileapp.core.preferences.DataStoreUserPreferences
+import org.plantaludum.mobileapp.core.preferences.UserPreferences
+import org.plantaludum.mobileapp.core.preferences.createPreferencesDataStore
+import org.plantaludum.mobileapp.core.preferences.dataStorePath
 import org.plantaludum.mobileapp.features.explore.domain.TaxonCachePolicy
 import org.plantaludum.mobileapp.features.onboarding.presentation.welcome.WelcomeViewModel
 
@@ -56,4 +60,5 @@ val sharedModule = module {
     single { TaxonCachePolicy() }
     single<TimeProvider> { SystemTimeProvider }
     single { DeviceLanguage(::getSystemLanguageTag) }
+    single<UserPreferences> { DataStoreUserPreferences(createPreferencesDataStore(dataStorePath())) }
 }
