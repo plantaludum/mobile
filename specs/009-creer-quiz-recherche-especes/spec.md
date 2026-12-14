@@ -97,3 +97,10 @@ Choix manuel de la langue dans l'app ; traduction de l'interface au-delà de EN/
 ## Flow-back prévu
 
 `specs/008-creer-quiz-selection-especes/` (FR-001 barre visible, FR-002 champ, FR-003 placeholder, FR-011/FR-014), `specs/007-creer-quiz/` (barre visible sur le formulaire), `specs/006-detail-quiz/` et `specs/005-quiz-favoris/` (noms dans la langue de l'appareil, fraîcheur du cache).
+
+## Implémentation et flow-back (2026-12-14)
+
+- **FR-006, précision** : les relances sont annulées quand un terme est réellement recherché ou passe sous le seuil, et à la coupure du toggle, pas à chaque frappe. Une relance en échec n'arrête pas les suivantes ; la borne de 4 reste.
+- **FR-012, précision** : « compteur de places » et message de plafond de 008 remplacés par « Quiz complet ».
+- **US1..US3** : couvertes par les tests automatisés pour l'état, les données et la préférence. La **validation appareil n'a pas eu lieu** (décision utilisateur du 2026-12-14 ; détail au plan §Implémentation) : rendu, insets, clavier, retour et bout en bout avec l'API restent non prouvés, sur Android comme sur iOS.
+- **Flow-back appliqué** : `005`, `006`, `007`, `008` (section « Révision — flow-back 009 »).

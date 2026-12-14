@@ -177,3 +177,12 @@ Arbre propre — aucun fichier non commité.
 - Room **v5** : `MIGRATION_4_5` recrée `taxon` et `quiz_taxon_cross_ref` en `TEXT`, vide le cache `quiz` et met `favorite_quiz.speciesJson` à `NULL` ; tout se recharge au prochain rafraîchissement.
 - La recherche d'espèces ne renvoie plus que des **espèces** (`rank = species`) du référentiel complet.
 - Détail côté api : `api/specs/REF-01-referentiel-taxonomique-ingestion/`.
+
+## Révision — flow-back 009 (2026-12-14, PLANT-48 / PLANT-65 / PLANT-69)
+
+- **FR-001** : la navigation bar est **masquée** sur l'écran de sélection.
+- **FR-002 / FR-009** : plus d'app bar, de champ outlined ni d'instruction ; la search bar partagée, un indicateur fin et le toggle « Photo » (actif par défaut, mémorisé) les remplacent. Le compteur de places devient le message « Quiz complet » au plafond.
+- **FR-003 et addendum du 2026-12-12** : plus de placeholder « Image indisponible » ; sans image chargée, la carte se réduit aux noms et à la case.
+- **FR-011 / FR-012** : toujours sans cache Room ; les images manquantes sont redemandées par `ObservationsApi.getTaxaPreviews` (`getTaxonImages` reste inutilisé). SDK **0.9.0** par `includeBuild`, sans release. La préférence « Photo » est le seul état local ajouté (DataStore).
+- **FR-014** : inchangée.
+- Détail : `specs/009-creer-quiz-recherche-especes/`.

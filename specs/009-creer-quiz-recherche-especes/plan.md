@@ -119,7 +119,7 @@ Constat : `TaxonMetadataResolver` sert une entrée fraîche sans la réécrire ;
 - `SpeciesSelectState` : `+ showPhotos: Boolean`, `+ resultsGeneration: Int` (incrémenté à l'application de la **première** page d'un terme), suppression de l'usage de `remainingSlots` à l'écran (le compteur reste interne pour le plafond).
 - ViewModel :
   - collecte `userPreferences.showSpeciesPhotos` ; `OnTogglePhotos` ⇒ persiste ; **coupure** : annule les jobs de previews, `includePreview=false` pour les pages suivantes, photos masquées (les cartes restent) ; **réactivation** : relance de la page 0 du terme courant (`resultsGeneration++` ⇒ retour en haut), sélection conservée.
-  - **Relances** : après l'application d'une page, si `showPhotos` et des items `PENDING` ⇒ job lié au `requestToken` : attentes `[1000, 2000, 3000, 3000]` ms, à chaque pas `previews(idsPending)` ; fusion par `taxonId` (photo + statut remplacés, **jamais** retrait ni réordonnancement) ; fin quand plus rien n'est `PENDING` ; après le 4e pas, les restants passent `UNAVAILABLE` ; échec réseau d'un pas ⇒ ignoré silencieusement, pas suivant. Un job par page (pages suivantes comprises), tous annulés au changement de terme (token), à la coupure du toggle et par `viewModelScope`.
+  - **Relances** : après l'application d'une page, si `showPhotos` et des items `PENDING` ⇒ job lié au `requestToken` (révisé, voir §Implémentation) : attentes `[1000, 2000, 3000, 3000]` ms, à chaque pas `previews(idsPending)` ; fusion par `taxonId` (photo + statut remplacés, **jamais** retrait ni réordonnancement) ; fin quand plus rien n'est `PENDING` ; après le 4e pas, les restants passent `UNAVAILABLE` ; échec réseau d'un pas ⇒ ignoré silencieusement, pas suivant. Un job par page (pages suivantes comprises), tous annulés au changement de terme (token), à la coupure du toggle et par `viewModelScope`.
   - États 008 conservés (debounce, seuil 2, token, pages de 5, erreurs non destructives) **avec les constantes existantes** `SPECIES_PAGE_SIZE`, `SPECIES_MIN_TERM_LENGTH`, `SPECIES_DEBOUNCE_MILLIS`, `SPECIES_MAX_QUERY_LENGTH` (`SpeciesSearchRepository.kt`) : aucune redéclaration (M-8). Seules les attentes de relance sont nouvelles (`SPECIES_PREVIEW_RETRY_DELAYS_MILLIS = [1000, 2000, 3000, 3000]`, à côté des autres).
 - **Aucun repli de langue côté app (FR-004, M-3)** : `SpeciesCandidate.displayName` garde sa règle (`vernacularName` non vide, sinon `scientificNameFull`) ; son KDoc, qui dit encore « the French name when known », devient « the vernacular name the API served for the device language, else the scientific name ». Aucun code mobile ne choisit une langue ni ne lit un autre champ de nom.
 - **Défauts couplés (M-9)** : le toggle vaut `true` par défaut et l'API a `includePreview=true` par défaut ; le repository envoie **toujours** `includePreview` explicitement, si bien que les deux défauts ne dépendent pas l'un de l'autre. Tout changement de défaut est noté dans le flow-back des deux dépôts.
@@ -234,5 +234,24 @@ Nouvelles clés ×3 : `select_photo_toggle` (« Photo »/« Photo »), `select_p
 | Parité i18n | 121 clés dans chacun des 3 dossiers, aucun doublon |
 | `dependencyInsight` | `plantaludum-api-kotlin-sdk:0.9.0 -> project :sdk` ; `datastore-preferences-core:1.2.1` |
 
-T555 (validation appareil) et T556 (clôture et flow-back) restent ouvertes.
+- **§A, Android** : `getSystemLanguage()` dérive du tag et non de `Locale.language`, qui renvoie les codes obsolètes `in` / `iw` sur les anciennes versions.
+- **§C** : DataStore `1.2.1`.
+
+### Validation appareil non faite
+
+La gate 6 (T555) a été **sautée sur décision utilisateur du 2026-12-14**. Rien n'a été installé sur `emulator-5554` (la migration Room v6 est sans retour). Aucun appareil ni simulateur iOS n'a été vérifié pour ce parcours ; le run `iosSimulatorArm64Test` exécute les tests, pas l'application. Restent donc **non prouvés** :
+
+- l'apparition de la photo sur la carte (chargement Coil lancé avant la mise en page, taille de décodage explicite) et l'absence de saut au défilement ;
+- la search bar, le toggle, l'indicateur, le message « Quiz complet », TalkBack ;
+- la navigation bar masquée, les insets, le clavier et le retour ;
+- les noms dans la langue de l'appareil et `quelicot` ⇒ Coquelicot de bout en bout avec l'API ;
+- la préférence « Photo » après un redémarrage de l'application.
+
+### Clôture
+
+T539..T554 et T556 faites ; T555 non faite. SDK 0.9.0 local par `includeBuild`, **aucune release**. Le blocage iOS `gbifOccurrenceTest` annoncé par les tâches est levé. **Aucun merge ni push** : review utilisateur puis go explicite.
+
+**Défauts couplés (M-9)** : le toggle « Photo » (actif par défaut) et `includePreview=true` côté API évoluent ensemble ; l'application envoie toujours le paramètre.
+
+**Constat hors lot (lecture du code, non reproduit)** : dans la sélection d'espèces (code 008), taper puis annuler un caractère en moins de 300 ms pendant une recherche en cours peut laisser l'indicateur de chargement affiché.
 

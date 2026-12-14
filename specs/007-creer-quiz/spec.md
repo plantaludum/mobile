@@ -154,3 +154,8 @@ L'utilisateur a demandé un rendu plus proche de la maquette `469:6116`. Aucune 
 2. **PLANT-33** : formaliser l'absence d'option « Amis » dans le MVP.
 3. **PLANT-30** : sortir « onglet "Créés" » vers l'épic Profil ; le message de confirmation s'entend comme l'arrivée sur le détail du quiz créé.
 4. **PLANT-61** : « utilisateur connecté » ⇒ FAB masqué pour l'anonyme.
+
+## Révision — flow-back 009 (2026-12-14, PLANT-48 / PLANT-65 / PLANT-69)
+
+- **FR-002 révisée** : la navigation bar est **masquée** sur `CreateQuizRoute` ; le formulaire ne reçoit en bas que l'inset système. Explorer reste sélectionné au retour.
+- Détail : `specs/009-creer-quiz-recherche-especes/`.

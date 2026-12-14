@@ -174,3 +174,8 @@ Retours de l'utilisateur après sa validation sur appareil, corrigés avant merg
 - Room **v5** : `MIGRATION_4_5` recrée `taxon` et `quiz_taxon_cross_ref` en `TEXT`, vide le cache `quiz` et met `favorite_quiz.speciesJson` à `NULL` ; tout se recharge au prochain rafraîchissement.
 - `SpeciesObservation.creator` est retiré (jamais affiché) ; le crédit affiché reste `attributionText`. Le détail ne déclenche plus de remplissage GBIF par défaut côté api : une espèce sans photo en cache s'affiche indisponible.
 - Détail côté api : `api/specs/REF-01-referentiel-taxonomique-ingestion/`.
+
+## Révision — flow-back 009 (2026-12-14, PLANT-48 / PLANT-65 / PLANT-69)
+
+- Les noms d'espèces du détail suivent la **langue de l'appareil** (`Accept-Language`, repli anglais côté API) ; l'application n'applique aucun repli de langue. Le détail ne passe pas par le cache taxon de Room.
+- Détail : `specs/009-creer-quiz-recherche-especes/`.

@@ -215,3 +215,9 @@ Depuis Explorer, le raccourci « Quiz favoris » ouvre l'écran dédié : la lis
 - Specs antérieures et **flow-backs attendus en fin de tranche** : `specs/001-parcourir-quiz-disponibles/` (**FR-010 supersédée** : la carte gagne le cœur, seule action ; le reste de la carte inchangé) ; `specs/002-rechercher-quiz/` (les cartes des résultats portent aussi le cœur — FR-011 amendée sur ce point seul) ; `specs/003-filtrer-trier-quiz/` (Explorer reste sans filtres ; l'écran favoris n'ajoute rien à la sheet) ; `specs/004-rechercher-quiz-par-auteur/` (cartes inchangées hors cœur).
 - Constitution : `.specify/memory/constitution.md` (cache = consultation ; pas de moteur de sync sans spec dédiée — la présente spec est cette spec, minimale ; i18n 3 dossiers ; SDK publié avant validation ; gates).
 - claude-mem : observations des phases specify/clarify (chantier « Quiz favoris », PLANT-18+53).
+
+## Révision — flow-back 009 (2026-12-14, PLANT-48 / PLANT-65 / PLANT-69)
+
+- Les noms d'espèces suivent la **langue de l'appareil** (`Accept-Language`). Le snapshot des favoris est reconstruit avec les nouveaux noms au prochain chargement en ligne ; hors ligne, les anciens noms restent affichés.
+- Room **v6** : `taxon.vernacularLanguage` enregistre la langue demandée ; une entrée d'une autre langue est périmée.
+- Détail : `specs/009-creer-quiz-recherche-especes/`.

@@ -159,13 +159,13 @@
 - [x] Repository : `includePreview` transmis, `previewStatus` mappé (inconnu ⇒ `UNAVAILABLE`), `previews()` (ids répétés, mapping, erreurs)
 - [x] ViewModel : relances 1/2/3/3 s, arrêt sans `PENDING`, abandon après 4, ordre/sélection conservés, annulations, toggle off/on, load-more sans reset, échec silencieux
 - [x] Nav bar : `showsNavigationBar` sur les 2 routes et ailleurs
-- [ ] **FR-004 n'a aucune assertion** : ajouter au moins « `vernacularName = null` ⇒ `displayName == scientificNameFull` » dans `SpeciesSearchRepositoryTest` ou le VM, et corriger le KDoc de `displayName` (« the French name when known ») qui décrit encore l'ancienne règle — **M-3**
-- [ ] **Cas « nom servi en repli anglais » absent** : une entrée écrite sous `de` affichant un nom anglais doit être fraîche pour `de` (sinon boucle de rafraîchissement) et périmée pour `fr` — **M-4**
-- [ ] **Aucune infra Compose dans le dépôt** (vérifié en 008) : FR-005 (rendu, carte qui grandit), FR-008 (search bar, indicateur, message), FR-010 (insets, clavier, retour) reposent sur la validation appareil et le diff. À écrire ainsi en `tasks`
-- [ ] **`NSLocale.preferredLanguages`** : seule une exécution sur simulateur/appareil iOS prouve qu'on ne lit pas `currentLocale` ; le test `SystemLanguageTest` ne fait que constater un tag non vide — assumé, revue de l'actual au diff
-- [ ] **Parité i18n** : preuve par diff/lecture des 3 dossiers + script, aucun test de rendu — assumé
-- [ ] **Recherche combinée (`quelicot`)** : aucune preuve mobile possible ; preuve = API FR-004 + validation appareil
-- [ ] **Recherche de bout en bout** : jamais exercée avant la livraison du SDK 0.9.0 (gate 6 après le lot API) — assumé
+- [x] *(fait, T548)* **FR-004 n'a aucune assertion** : ajouter au moins « `vernacularName = null` ⇒ `displayName == scientificNameFull` » dans `SpeciesSearchRepositoryTest` ou le VM, et corriger le KDoc de `displayName` (« the French name when known ») qui décrit encore l'ancienne règle — **M-3**
+- [x] *(fait, T543)* **Cas « nom servi en repli anglais » absent** : une entrée écrite sous `de` affichant un nom anglais doit être fraîche pour `de` (sinon boucle de rafraîchissement) et périmée pour `fr` — **M-4**
+- [x] *(porté en tâches ; la validation appareil a ensuite été sautée, T555)* **Aucune infra Compose dans le dépôt** (vérifié en 008) : FR-005 (rendu, carte qui grandit), FR-008 (search bar, indicateur, message), FR-010 (insets, clavier, retour) reposent sur la validation appareil et le diff. À écrire ainsi en `tasks`
+- [x] *(revue de l'actual au diff seulement ; application iOS non exécutée)* **`NSLocale.preferredLanguages`** : seule une exécution sur simulateur/appareil iOS prouve qu'on ne lit pas `currentLocale` ; le test `SystemLanguageTest` ne fait que constater un tag non vide — assumé, revue de l'actual au diff
+- [x] *(script : 121 clés par dossier)* **Parité i18n** : preuve par diff/lecture des 3 dossiers + script, aucun test de rendu — assumé
+- [ ] *(non prouvé côté mobile : T555 sautée)* **Recherche combinée (`quelicot`)** : aucune preuve mobile possible ; preuve = API FR-004 + validation appareil
+- [ ] *(non prouvé : T555 sautée)* **Recherche de bout en bout** : jamais exercée avant la livraison du SDK 0.9.0 (gate 6 après le lot API) — assumé
 
 ### 8. Divergences constatées
 
