@@ -161,6 +161,29 @@ class SpeciesSelectViewModelTest {
         assertEquals(1, repository.calls.size)
     }
 
+    /**
+     * The first keystroke cancels the request in flight, so only a new search can end its loading
+     * state. Undoing that keystroke inside the debounce must therefore search again.
+     */
+    @Test
+    fun anEditUndoneDuringASearchStillEndsTheLoading() = runTest(dispatcher) {
+        val repository = FakeSpeciesSearchRepository().apply { gates["pa"] = CompletableDeferred() }
+        val viewModel = viewModel(repository)
+
+        viewModel.onAction(SpeciesSelectAction.OnQueryChange("pa"))
+        advanceTimeBy(SPECIES_DEBOUNCE_MILLIS)
+        runCurrent()
+        assertTrue(viewModel.state.value.isLoading)
+
+        viewModel.onAction(SpeciesSelectAction.OnQueryChange("pap"))
+        advanceTimeBy(SPECIES_DEBOUNCE_MILLIS / 2)
+        viewModel.onAction(SpeciesSelectAction.OnQueryChange("pa"))
+        repository.gates.getValue("pa").complete(Unit)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.isLoading)
+    }
+
     @Test
     fun aLateAnswerForAnOldTermIsIgnored() = runTest(dispatcher) {
         val repository = FakeSpeciesSearchRepository().apply { gates["old"] = CompletableDeferred() }

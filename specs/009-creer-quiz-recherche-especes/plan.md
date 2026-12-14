@@ -253,5 +253,5 @@ T539..T554 et T556 faites ; T555 non faite. SDK 0.9.0 local par `includeBuild`, 
 
 **Défauts couplés (M-9)** : le toggle « Photo » (actif par défaut) et `includePreview=true` côté API évoluent ensemble ; l'application envoie toujours le paramètre.
 
-**Constat hors lot (lecture du code, non reproduit)** : dans la sélection d'espèces (code 008), taper puis annuler un caractère en moins de 300 ms pendant une recherche en cours peut laisser l'indicateur de chargement affiché.
+**Bug 008 corrigé dans 009** (décision utilisateur du 2026-12-14) : dans la sélection d'espèces, taper puis annuler un caractère en moins de 300 ms pendant une recherche ou une pagination en cours laissait l'indicateur de chargement affiché. Le retour anticipé de `onQueryChange` ne s'applique plus qu'à un écran sans chargement en cours ; sinon le terme est recherché de nouveau (retour à la première page). Test : `anEditUndoneDuringASearchStillEndsTheLoading` (rouge sans le correctif, vert avec).
 

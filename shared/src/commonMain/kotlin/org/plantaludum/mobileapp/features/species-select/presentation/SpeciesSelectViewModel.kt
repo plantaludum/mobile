@@ -72,8 +72,10 @@ class SpeciesSelectViewModel(
     private fun onQueryChange(rawQuery: String) {
         val query = rawQuery.take(SPECIES_MAX_QUERY_LENGTH)
         val term = query.trim()
-        if (term == _state.value.term && !_state.value.hasPendingFailure()) {
-            // Only spaces changed around the same term: the results on screen already answer it.
+        if (term == _state.value.term && !_state.value.hasPendingFailure()
+            && !_state.value.isLoading && !_state.value.isLoadingMore) {
+            // The settled screen already answers this term (only spaces changed, or an edit was undone).
+            // A loading screen takes the normal path, because a cancelled request never clears its flag.
             debounceJob?.cancel()
             _state.update { it.copy(query = query) }
             return
