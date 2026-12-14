@@ -13,9 +13,14 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.plantaludum.mobileapp.core.domain.Result
+import org.plantaludum.mobileapp.core.preferences.UserPreferences
+import org.plantaludum.mobileapp.features.`species-select`.domain.PreviewStatus
 import org.plantaludum.mobileapp.features.`species-select`.domain.SPECIES_DEBOUNCE_MILLIS
 import org.plantaludum.mobileapp.features.`species-select`.domain.SPECIES_MAX_QUERY_LENGTH
 import org.plantaludum.mobileapp.features.`species-select`.domain.SPECIES_MIN_TERM_LENGTH
+import org.plantaludum.mobileapp.features.`species-select`.domain.SPECIES_PREVIEW_RETRY_DELAYS_MILLIS
+import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesCandidate
+import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesPreview
 import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesSearchRepository
 
 /**
@@ -26,6 +31,7 @@ import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesSearchR
  */
 class SpeciesSelectViewModel(
     private val repository: SpeciesSearchRepository,
+    private val userPreferences: UserPreferences,
     private val excludedTaxonIds: List<String>,
     remainingSlots: Int,
 ) : ViewModel() {
@@ -42,10 +48,20 @@ class SpeciesSelectViewModel(
     /** Identifies the only request whose answer may still be applied. */
     private var requestToken = 0
 
+    /** One job per page that still has pending previews. */
+    private val previewJobs = mutableListOf<Job>()
+
+    init {
+        viewModelScope.launch { userPreferences.showSpeciesPhotos.collect(::applyShowPhotos) }
+    }
+
     fun onAction(action: SpeciesSelectAction) {
         when (action) {
             is SpeciesSelectAction.OnQueryChange -> onQueryChange(action.query)
             is SpeciesSelectAction.OnToggle -> toggle(action.candidate.taxonId)
+            SpeciesSelectAction.OnTogglePhotos -> viewModelScope.launch {
+                userPreferences.setShowSpeciesPhotos(!_state.value.showPhotos)
+            }
             SpeciesSelectAction.OnLoadMore -> loadNextPage()
             SpeciesSelectAction.OnRetry -> retry()
             SpeciesSelectAction.OnConfirm -> confirm()
@@ -68,6 +84,7 @@ class SpeciesSelectViewModel(
         requestToken++
 
         if (term.length < SPECIES_MIN_TERM_LENGTH) {
+            cancelPreviews()
             _state.update {
                 it.copy(
                     query = query, term = null, results = emptyList(), isLoading = false, isLoadingMore = false,
@@ -89,21 +106,29 @@ class SpeciesSelectViewModel(
 
     private fun searchFirstPage(term: String) {
         val token = ++requestToken
+        searchJob?.cancel()
+        cancelPreviews()
+        val includePreview = _state.value.showPhotos
         _state.update {
             it.copy(term = term, isLoading = true, isLoadingMore = false, error = null, loadMoreError = false)
         }
         searchJob = viewModelScope.launch {
-            val result = repository.search(term, excludedTaxonIds, page = 0)
+            val result = repository.search(term, excludedTaxonIds, page = 0, includePreview = includePreview)
             if (token != requestToken) return@launch
             when (result) {
-                is Result.Success -> _state.update {
-                    it.copy(
-                        results = result.data.items.distinctBy { candidate -> candidate.taxonId },
-                        page = result.data.page,
-                        hasMore = result.data.hasMore,
-                        isLoading = false,
-                        hasLoaded = true,
-                    )
+                is Result.Success -> {
+                    val items = result.data.items.distinctBy { it.taxonId }
+                    _state.update {
+                        it.copy(
+                            results = items,
+                            page = result.data.page,
+                            hasMore = result.data.hasMore,
+                            isLoading = false,
+                            hasLoaded = true,
+                            resultsGeneration = it.resultsGeneration + 1,
+                        )
+                    }
+                    followPendingPreviews(items)
                 }
                 is Result.Error -> {
                     Logger.w { "Species search failed for \"$term\": ${result.error}" }
@@ -120,22 +145,70 @@ class SpeciesSelectViewModel(
         val token = requestToken
         _state.update { it.copy(isLoadingMore = true, loadMoreError = false) }
         searchJob = viewModelScope.launch {
-            val result = repository.search(term, excludedTaxonIds, page = current.page + 1)
+            val result = repository.search(term, excludedTaxonIds, page = current.page + 1, includePreview = current.showPhotos)
             if (token != requestToken) return@launch
             when (result) {
-                is Result.Success -> _state.update { state ->
-                    val known = state.results.mapTo(mutableSetOf()) { it.taxonId }
-                    state.copy(
-                        results = state.results + result.data.items.filter { it.taxonId !in known },
-                        page = result.data.page,
-                        hasMore = result.data.hasMore,
-                        isLoadingMore = false,
-                    )
+                is Result.Success -> {
+                    val known = _state.value.results.mapTo(mutableSetOf()) { it.taxonId }
+                    val added = result.data.items.filter { it.taxonId !in known }
+                    _state.update {
+                        it.copy(
+                            results = it.results + added,
+                            page = result.data.page,
+                            hasMore = result.data.hasMore,
+                            isLoadingMore = false,
+                        )
+                    }
+                    followPendingPreviews(added)
                 }
                 // The results already on screen stay: only the footer offers a retry.
                 is Result.Error -> _state.update { it.copy(isLoadingMore = false, loadMoreError = true) }
             }
         }
+    }
+
+    private fun applyShowPhotos(show: Boolean) {
+        if (show == _state.value.showPhotos) return
+        _state.update { it.copy(showPhotos = show) }
+        if (!show) {
+            cancelPreviews()
+            return
+        }
+        // The pages on screen may have been asked without images, so the term is searched again.
+        _state.value.term?.let(::searchFirstPage)
+    }
+
+    /** Asks again for the pending previews of one page. A card is only completed, never moved or removed. */
+    private fun followPendingPreviews(page: List<SpeciesCandidate>) {
+        if (!_state.value.showPhotos) return
+        var pending = page.filter { it.previewStatus == PreviewStatus.PENDING }.map { it.taxonId }
+        if (pending.isEmpty()) return
+        previewJobs += viewModelScope.launch {
+            for (wait in SPECIES_PREVIEW_RETRY_DELAYS_MILLIS) {
+                delay(wait)
+                // A failed attempt changes nothing on screen: the next one asks again.
+                val previews = (repository.previews(pending) as? Result.Success)?.data ?: continue
+                applyPreviews(previews)
+                val settled = previews.filter { it.status != PreviewStatus.PENDING }.mapTo(mutableSetOf()) { it.taxonId }
+                pending = pending.filterNot { it in settled }
+                if (pending.isEmpty()) return@launch
+            }
+            applyPreviews(pending.map { SpeciesPreview(it, PreviewStatus.UNAVAILABLE, photo = null) })
+        }
+    }
+
+    private fun applyPreviews(previews: List<SpeciesPreview>) = _state.update { state ->
+        val byId = previews.associateBy { it.taxonId }
+        state.copy(
+            results = state.results.map { candidate ->
+                byId[candidate.taxonId]?.let { candidate.copy(photo = it.photo, previewStatus = it.status) } ?: candidate
+            },
+        )
+    }
+
+    private fun cancelPreviews() {
+        previewJobs.forEach { it.cancel() }
+        previewJobs.clear()
     }
 
     private fun retry() {

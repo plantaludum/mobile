@@ -14,6 +14,9 @@ import org.plantaludum.mobileapp.core.data.ApiClient
 import org.plantaludum.mobileapp.core.domain.Result
 import org.plantaludum.mobileapp.features.`species-select`.data.DefaultSpeciesSearchRepository
 import org.plantaludum.mobileapp.features.`species-select`.domain.MediaUi
+import org.plantaludum.mobileapp.features.`species-select`.domain.PreviewStatus
+import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesCandidate
+import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesPreview
 import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesPage
 import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesSearchError
 import kotlin.test.Test
@@ -49,7 +52,7 @@ class SpeciesSearchRepositoryTest {
     @Test
     fun theRequestCarriesTheTermThePageSizeAndTheExcludedIds() = runTest {
         var request: HttpRequestData? = null
-        repository(engine(HttpStatusCode.OK) { request = it }).search("  coquelicot ", listOf("30", "10", "20"), page = 1)
+        repository(engine(HttpStatusCode.OK) { request = it }).search("  coquelicot ", listOf("30", "10", "20"), page = 1, includePreview = true)
 
         val sent = request!!
         assertEquals(HttpMethod.Get, sent.method)
@@ -66,14 +69,14 @@ class SpeciesSearchRepositoryTest {
     @Test
     fun noExclusionSendsNoExcludeParameter() = runTest {
         var request: HttpRequestData? = null
-        repository(engine(HttpStatusCode.OK) { request = it }).search("coquelicot", emptyList(), page = 0)
+        repository(engine(HttpStatusCode.OK) { request = it }).search("coquelicot", emptyList(), page = 0, includePreview = true)
 
         assertFalse(request!!.url.parameters.contains("excludeTaxonIds"))
     }
 
     @Test
     fun aPageMapsNamesThePhotoAndHasMore() = runTest {
-        val page = (repository(engine(HttpStatusCode.OK)).search("pa", emptyList(), 0) as Result.Success<SpeciesPage>).data
+        val page = (repository(engine(HttpStatusCode.OK)).search("pa", emptyList(), 0, includePreview = true) as Result.Success<SpeciesPage>).data
 
         assertEquals(7L, page.totalElements)
         assertTrue(page.hasMore)
@@ -92,15 +95,71 @@ class SpeciesSearchRepositoryTest {
     fun aResultWithoutThePreviewFieldHasNoPhoto() = runTest {
         val body = """{"items": [{"id": "3", "scientificName": "Bellis perennis", "scientificNameFull": "Bellis perennis L.",
             "classification": $NO_CLASSIFICATION}], "page": 0, "size": 5, "totalElements": 1, "totalPages": 1}"""
-        val page = (repository(engine(HttpStatusCode.OK, body)).search("be", emptyList(), 0) as Result.Success<SpeciesPage>).data
+        val page = (repository(engine(HttpStatusCode.OK, body)).search("be", emptyList(), 0, includePreview = true) as Result.Success<SpeciesPage>).data
 
         assertNull(page.items.single().photo)
     }
 
     @Test
+    fun includePreviewIsAlwaysSent() = runTest {
+        val sent = mutableListOf<String?>()
+        val repository = repository(engine(HttpStatusCode.OK) { sent += it.url.parameters["includePreview"] })
+
+        repository.search("pa", emptyList(), 0, includePreview = true)
+        repository.search("pa", emptyList(), 0, includePreview = false)
+
+        assertEquals(listOf<String?>("true", "false"), sent)
+    }
+
+    @Test
+    fun thePreviewStatusOfAPageIsMappedAndAnUnknownOneMeansNoPhoto() = runTest {
+        val items = listOf("READY", "PENDING", "UNAVAILABLE", "LATER_VALUE").mapIndexed { index, status ->
+            """{"id": "$index", "scientificName": "S", "scientificNameFull": "S L.",
+                "classification": $NO_CLASSIFICATION, "previewStatus": "$status"}"""
+        }
+        val body = """{"items": $items, "page": 0, "size": 5, "totalElements": 4, "totalPages": 1}"""
+
+        val page = (repository(engine(HttpStatusCode.OK, body)).search("pa", emptyList(), 0, includePreview = true)
+            as Result.Success<SpeciesPage>).data
+
+        assertEquals(
+            listOf(PreviewStatus.READY, PreviewStatus.PENDING, PreviewStatus.UNAVAILABLE, PreviewStatus.UNAVAILABLE),
+            page.items.map { it.previewStatus },
+        )
+    }
+
+    @Test
+    fun previewsAskForTheGivenIdsAndMapTheAnswer() = runTest {
+        val body = """[{"taxonId": "1", "previewStatus": "READY", "previewMedia": ${media(1)}},
+            {"taxonId": "2", "previewStatus": "PENDING"}]"""
+        var request: HttpRequestData? = null
+
+        val result = repository(engine(HttpStatusCode.OK, body) { request = it }).previews(listOf("1", "2"))
+
+        assertEquals("/api/v1/observations/taxa/previews", request!!.url.encodedPath)
+        assertEquals(listOf("1", "2"), request!!.url.parameters.getAll("taxonIds"))
+        assertEquals(
+            Result.Success(
+                listOf(
+                    SpeciesPreview("1", PreviewStatus.READY, MediaUi("https://example.org/1.jpg", "Alex 1 — CC_BY", "CC_BY")),
+                    SpeciesPreview("2", PreviewStatus.PENDING, null),
+                ),
+            ),
+            result,
+        )
+    }
+
+    @Test
+    fun previewErrorsAreTyped() = runTest {
+        val result = repository(engine(HttpStatusCode.Unauthorized, "{}")).previews(listOf("1"))
+
+        assertEquals(Result.Error(SpeciesSearchError.Auth), result)
+    }
+
+    @Test
     fun theLastPageHasNoMore() = runTest {
         val body = """{"items": [], "page": 1, "size": 5, "totalElements": 7, "totalPages": 2}"""
-        val page = (repository(engine(HttpStatusCode.OK, body)).search("pa", emptyList(), 1) as Result.Success<SpeciesPage>).data
+        val page = (repository(engine(HttpStatusCode.OK, body)).search("pa", emptyList(), 1, includePreview = true) as Result.Success<SpeciesPage>).data
 
         assertFalse(page.hasMore)
     }
@@ -108,7 +167,7 @@ class SpeciesSearchRepositoryTest {
     @Test
     fun statusesMapToTypedErrors() = runTest {
         suspend fun errorFor(status: HttpStatusCode) =
-            (repository(engine(status, "{}")).search("pa", emptyList(), 0) as Result.Error).error
+            (repository(engine(status, "{}")).search("pa", emptyList(), 0, includePreview = true) as Result.Error).error
 
         assertEquals(SpeciesSearchError.Validation, errorFor(HttpStatusCode.BadRequest))
         assertEquals(SpeciesSearchError.Auth, errorFor(HttpStatusCode.Unauthorized))
@@ -117,10 +176,20 @@ class SpeciesSearchRepositoryTest {
     }
 
     @Test
+    fun theNameTheServerSentIsShownWhateverItsLanguage() {
+        fun displayName(vernacular: String?) = SpeciesCandidate("1", "Bellis perennis L.", vernacular, photo = null).displayName
+
+        assertEquals("Bellis perennis L.", displayName(null))
+        assertEquals("Bellis perennis L.", displayName("  "))
+        // An English fallback on a German device is shown as sent.
+        assertEquals("Daisy", displayName("Daisy"))
+    }
+
+    @Test
     fun aNetworkFailureIsNetwork() = runTest {
         val failing = MockEngine { throw IllegalStateException("offline") }
 
-        val result = repository(failing).search("pa", emptyList(), 0)
+        val result = repository(failing).search("pa", emptyList(), 0, includePreview = true)
 
         assertEquals(Result.Error(SpeciesSearchError.Network), result)
     }
@@ -129,6 +198,6 @@ class SpeciesSearchRepositoryTest {
     fun aCancellationIsRethrown() = runTest {
         val cancelling = MockEngine { throw CancellationException("cancelled") }
 
-        assertFailsWith<CancellationException> { repository(cancelling).search("pa", emptyList(), 0) }
+        assertFailsWith<CancellationException> { repository(cancelling).search("pa", emptyList(), 0, includePreview = true) }
     }
 }

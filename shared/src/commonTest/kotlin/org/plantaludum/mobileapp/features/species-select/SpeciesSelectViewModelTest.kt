@@ -3,6 +3,8 @@ package org.plantaludum.mobileapp.features.`species-select`
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -13,6 +15,10 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.plantaludum.mobileapp.core.domain.Result
+import org.plantaludum.mobileapp.core.preferences.UserPreferences
+import org.plantaludum.mobileapp.features.`species-select`.domain.MediaUi
+import org.plantaludum.mobileapp.features.`species-select`.domain.PreviewStatus
+import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesPreview
 import org.plantaludum.mobileapp.features.`species-select`.domain.SPECIES_DEBOUNCE_MILLIS
 import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesCandidate
 import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesPage
@@ -31,11 +37,36 @@ import kotlin.test.assertTrue
 
 private fun candidate(id: String) = SpeciesCandidate(id, "Species $id L.", "Espèce $id", photo = null)
 
+private fun photo(id: String) = MediaUi("https://example.org/$id.jpg", "Jane", "CC_BY")
+
+private fun pending(id: String) = candidate(id).copy(previewStatus = PreviewStatus.PENDING)
+
+private fun ready(id: String) = SpeciesPreview(id, PreviewStatus.READY, photo(id))
+
+private class FakeUserPreferences(show: Boolean = true) : UserPreferences {
+    private val value = MutableStateFlow(show)
+    override val showSpeciesPhotos: Flow<Boolean> = value
+    override suspend fun setShowSpeciesPhotos(show: Boolean) {
+        value.value = show
+    }
+}
+
 /** Pages of 5 over [catalogue]; [answers] overrides the answer of a given page. */
 private class FakeSpeciesSearchRepository(
     private val catalogue: List<SpeciesCandidate> = (1..12).map { candidate("$it") },
 ) : SpeciesSearchRepository {
-    data class Call(val term: String, val excluded: List<String>, val page: Int)
+    data class Call(val term: String, val excluded: List<String>, val page: Int, val includePreview: Boolean = true)
+
+    val previewCalls = mutableListOf<List<String>>()
+
+    /** Answer of the next preview calls, in order; when empty, every asked id stays pending. */
+    val previewAnswers = ArrayDeque<Result<List<SpeciesPreview>, SpeciesSearchError>>()
+
+    override suspend fun previews(taxonIds: List<String>): Result<List<SpeciesPreview>, SpeciesSearchError> {
+        previewCalls += taxonIds
+        return previewAnswers.removeFirstOrNull()
+            ?: Result.Success(taxonIds.map { SpeciesPreview(it, PreviewStatus.PENDING, null) })
+    }
 
     val calls = mutableListOf<Call>()
     val answers = mutableMapOf<Int, Result<SpeciesPage, SpeciesSearchError>>()
@@ -43,8 +74,13 @@ private class FakeSpeciesSearchRepository(
     /** When set for a term, the call waits for it, so that a test can type during the request. */
     val gates = mutableMapOf<String, CompletableDeferred<Unit>>()
 
-    override suspend fun search(term: String, excludeTaxonIds: List<String>, page: Int): Result<SpeciesPage, SpeciesSearchError> {
-        calls += Call(term, excludeTaxonIds, page)
+    override suspend fun search(
+        term: String,
+        excludeTaxonIds: List<String>,
+        page: Int,
+        includePreview: Boolean,
+    ): Result<SpeciesPage, SpeciesSearchError> {
+        calls += Call(term, excludeTaxonIds, page, includePreview)
         gates[term]?.await()
         answers[page]?.let { return it }
         val items = catalogue.drop(page * 5).take(5)
@@ -67,7 +103,8 @@ class SpeciesSelectViewModelTest {
         repository: FakeSpeciesSearchRepository = FakeSpeciesSearchRepository(),
         excluded: List<String> = listOf("90", "91"),
         remainingSlots: Int = 6,
-    ) = SpeciesSelectViewModel(repository, excluded, remainingSlots)
+        preferences: UserPreferences = FakeUserPreferences(),
+    ) = SpeciesSelectViewModel(repository, preferences, excluded, remainingSlots)
 
     private fun TestScope.type(viewModel: SpeciesSelectViewModel, query: String) {
         viewModel.onAction(SpeciesSelectAction.OnQueryChange(query))
@@ -304,5 +341,153 @@ class SpeciesSelectViewModelTest {
         runCurrent()
 
         assertEquals(SpeciesSelectEvent.Cancelled, viewModel.events.first())
+    }
+
+    // --- Progressive previews and the photo toggle ---
+
+    /** A first page whose two cards wait for their image. */
+    private fun pendingPage() = FakeSpeciesSearchRepository().apply {
+        answers[0] = Result.Success(SpeciesPage(listOf(pending("1"), pending("2")), 0, 2, hasMore = false))
+    }
+
+    /** Types a term and runs until its first page is applied, without running the preview waits. */
+    private fun TestScope.search(viewModel: SpeciesSelectViewModel, term: String) {
+        viewModel.onAction(SpeciesSelectAction.OnQueryChange(term))
+        advanceTimeBy(SPECIES_DEBOUNCE_MILLIS)
+        runCurrent()
+    }
+
+    private fun SpeciesSelectViewModel.statuses() = state.value.results.map { it.previewStatus }
+
+    @Test
+    fun pendingPreviewsAreAskedAfterOneTwoThreeAndThreeSecondsThenGivenUp() = runTest(dispatcher) {
+        val repository = pendingPage()
+        val viewModel = viewModel(repository)
+        search(viewModel, "pa")
+
+        val callsOverTime = listOf(999L, 1L, 2_000L, 3_000L, 3_000L, 60_000L).map {
+            advanceTimeBy(it)
+            runCurrent()
+            repository.previewCalls.size
+        }
+
+        assertEquals(listOf(0, 1, 2, 3, 4, 4), callsOverTime)
+        assertEquals(List(2) { PreviewStatus.UNAVAILABLE }, viewModel.statuses())
+        assertEquals(listOf("1", "2"), viewModel.state.value.results.map { it.taxonId })
+    }
+
+    @Test
+    fun onlyStillPendingIdsAreAskedAgainAndTheCardsKeepTheirPlaceAndSelection() = runTest(dispatcher) {
+        val repository = pendingPage().apply {
+            previewAnswers += Result.Success(listOf(ready("2"), SpeciesPreview("1", PreviewStatus.PENDING, null)))
+            previewAnswers += Result.Success(listOf(ready("1")))
+        }
+        val viewModel = viewModel(repository)
+        search(viewModel, "pa")
+        viewModel.onAction(SpeciesSelectAction.OnToggle(pending("1")))
+
+        advanceUntilIdle()
+
+        assertEquals(listOf(listOf("1", "2"), listOf("1")), repository.previewCalls)
+        assertEquals(listOf("1", "2"), viewModel.state.value.results.map { it.taxonId })
+        assertEquals(listOf(photo("1"), photo("2")), viewModel.state.value.results.map { it.photo })
+        assertEquals(setOf("1"), viewModel.state.value.selectedIds)
+    }
+
+    @Test
+    fun aFailedAttemptChangesNothingAndTheNextOneCanSucceed() = runTest(dispatcher) {
+        val repository = pendingPage().apply {
+            previewAnswers += Result.Error(SpeciesSearchError.Network)
+            previewAnswers += Result.Success(listOf(ready("1"), ready("2")))
+        }
+        val viewModel = viewModel(repository)
+        search(viewModel, "pa")
+
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(List(2) { PreviewStatus.PENDING }, viewModel.statuses())
+        assertNull(viewModel.state.value.error)
+        advanceUntilIdle()
+
+        assertEquals(List(2) { PreviewStatus.READY }, viewModel.statuses())
+    }
+
+    @Test
+    fun aNewTermCancelsTheAttemptsOfThePreviousOne() = runTest(dispatcher) {
+        val repository = pendingPage()
+        val viewModel = viewModel(repository)
+        search(viewModel, "pa")
+
+        repository.answers.remove(0)
+        type(viewModel, "bellis")
+
+        assertTrue(repository.previewCalls.isEmpty())
+    }
+
+    @Test
+    fun turningPhotosOffStopsTheAttemptsAndAsksNoImage() = runTest(dispatcher) {
+        val repository = pendingPage()
+        val viewModel = viewModel(repository)
+        search(viewModel, "pa")
+
+        viewModel.onAction(SpeciesSelectAction.OnTogglePhotos)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.showPhotos)
+        assertTrue(repository.previewCalls.isEmpty())
+        assertEquals(2, viewModel.state.value.results.size)
+        assertEquals(1, viewModel.state.value.resultsGeneration)
+
+        type(viewModel, "bellis")
+
+        assertFalse(repository.calls.last().includePreview)
+        assertTrue(repository.previewCalls.isEmpty())
+    }
+
+    @Test
+    fun turningPhotosOnSearchesTheTermAgainFromTheTopAndKeepsTheSelection() = runTest(dispatcher) {
+        val repository = FakeSpeciesSearchRepository()
+        val viewModel = viewModel(repository, preferences = FakeUserPreferences(show = false))
+        type(viewModel, "pa")
+        viewModel.onAction(SpeciesSelectAction.OnLoadMore)
+        advanceUntilIdle()
+        viewModel.onAction(SpeciesSelectAction.OnToggle(candidate("7")))
+
+        viewModel.onAction(SpeciesSelectAction.OnTogglePhotos)
+        advanceUntilIdle()
+
+        assertEquals(FakeSpeciesSearchRepository.Call("pa", listOf("90", "91"), 0, includePreview = true), repository.calls.last())
+        assertEquals(2, viewModel.state.value.resultsGeneration)
+        assertEquals(5, viewModel.state.value.results.size)
+        assertEquals(setOf("7"), viewModel.state.value.selectedIds)
+    }
+
+    @Test
+    fun onlyAFirstPageSendsTheListBackToItsTop() = runTest(dispatcher) {
+        val viewModel = viewModel()
+
+        type(viewModel, "pa")
+        assertEquals(1, viewModel.state.value.resultsGeneration)
+        viewModel.onAction(SpeciesSelectAction.OnLoadMore)
+        advanceUntilIdle()
+        assertEquals(1, viewModel.state.value.resultsGeneration)
+        type(viewModel, "bellis")
+        assertEquals(2, viewModel.state.value.resultsGeneration)
+    }
+
+    @Test
+    fun aNextPageFollowsItsOwnPendingPreviews() = runTest(dispatcher) {
+        val repository = pendingPage().apply {
+            answers[0] = Result.Success(SpeciesPage(listOf(pending("1")), 0, 2, hasMore = true))
+            answers[1] = Result.Success(SpeciesPage(listOf(pending("2")), 1, 2, hasMore = false))
+        }
+        val viewModel = viewModel(repository)
+        search(viewModel, "pa")
+
+        viewModel.onAction(SpeciesSelectAction.OnLoadMore)
+        advanceTimeBy(1_000)
+        runCurrent()
+
+        assertEquals(listOf(listOf("1"), listOf("2")), repository.previewCalls)
     }
 }

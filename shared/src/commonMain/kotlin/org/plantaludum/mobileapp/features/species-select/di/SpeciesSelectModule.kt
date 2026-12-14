@@ -12,6 +12,6 @@ val speciesSelectModule = module {
     singleOf(::DefaultSpeciesSearchRepository).bind<SpeciesSearchRepository>()
     // The route arguments (draft ids, free slots) are passed with parametersOf by the screen.
     viewModel { (excludedTaxonIds: List<String>, remainingSlots: Int) ->
-        SpeciesSelectViewModel(get(), excludedTaxonIds, remainingSlots)
+        SpeciesSelectViewModel(get(), get(), excludedTaxonIds, remainingSlots)
     }
 }

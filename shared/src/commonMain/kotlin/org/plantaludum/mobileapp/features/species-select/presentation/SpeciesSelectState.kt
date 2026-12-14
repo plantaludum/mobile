@@ -24,6 +24,10 @@ data class SpeciesSelectState(
     val error: SpeciesSearchError? = null,
     val loadMoreError: Boolean = false,
     val hasLoaded: Boolean = false,
+    /** The remembered "Photo" toggle. */
+    val showPhotos: Boolean = true,
+    /** Grows each time the first page of a term replaces the list, which sends the list back to its top. */
+    val resultsGeneration: Int = 0,
 ) {
     val selectedIds: Set<String> get() = selected.mapTo(mutableSetOf()) { it.taxonId }
 
@@ -41,6 +45,7 @@ data class SpeciesSelectState(
 sealed interface SpeciesSelectAction {
     data class OnQueryChange(val query: String) : SpeciesSelectAction
     data class OnToggle(val candidate: SpeciesCandidate) : SpeciesSelectAction
+    data object OnTogglePhotos : SpeciesSelectAction
     data object OnLoadMore : SpeciesSelectAction
     data object OnRetry : SpeciesSelectAction
     data object OnConfirm : SpeciesSelectAction
