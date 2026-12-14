@@ -112,9 +112,7 @@
     <string name="create_error_auth">Votre session a expiré ou ne permet pas de créer un quiz. Reconnectez-vous.</string>
     <string name="create_species_remove">Retirer %1$s du quiz</string>
     <string name="create_species_max_reached">%1$d espèces maximum : retirez-en une pour en ajouter une autre.</string>
-    <string name="select_title">Ajouter une espèce</string>
     <string name="select_search_label">Nom scientifique ou vernaculaire</string>
-    <string name="select_instruction">Sélectionner l’espèce que vous souhaitez ajouter</string>
     <string name="select_prompt">Saisissez au moins 2 lettres pour chercher dans le catalogue d’espèces.</string>
     <string name="select_empty">Aucune espèce trouvée pour « %1$s ».</string>
     <string name="select_cancel_action">Annuler</string>
@@ -123,11 +121,10 @@
         <item quantity="other">Ajouter (%1$d)</item>
     </plurals>
     <string name="select_add_action_none">Ajouter</string>
-    <plurals name="select_remaining_slots">
-        <item quantity="one">Vous pouvez encore ajouter %1$d espèce.</item>
-        <item quantity="other">Vous pouvez encore ajouter %1$d espèces.</item>
-    </plurals>
-    <string name="select_capacity_reached">Le quiz est complet : désélectionnez une espèce pour en choisir une autre.</string>
+    <string name="select_photo_toggle">Photo</string>
+    <string name="select_photo_toggle_on">Photos affichées</string>
+    <string name="select_photo_toggle_off">Photos masquées</string>
+    <string name="select_quiz_full">Quiz complet</string>
     <string name="select_card_state_selected">Sélectionnée</string>
     <string name="select_card_state_unselected">Non sélectionnée</string>
     <string name="select_retry">Réessayer</string>
