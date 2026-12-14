@@ -148,8 +148,8 @@ fun CreateQuizScreen(
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     Scaffold(
-        // The shell bottom bar is already under contentPadding; consuming it keeps imePadding from
-        // adding that height a second time when the keyboard opens.
+        // contentPadding holds the system bottom inset, because the shell shows no navigation bar here.
+        // Consuming it keeps imePadding from adding that height again when the keyboard opens.
         modifier = Modifier.fillMaxSize().padding(contentPadding).consumeWindowInsets(contentPadding),
         containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = WindowInsets(0),

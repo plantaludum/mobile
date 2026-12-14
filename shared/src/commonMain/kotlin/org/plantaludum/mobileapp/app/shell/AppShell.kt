@@ -7,11 +7,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.compose.NavHost
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.DraftSpecies
@@ -26,11 +29,18 @@ import org.plantaludum.mobileapp.features.favorites.data.FavoriteSessionSync
 import org.plantaludum.mobileapp.features.favorites.domain.FavoriteRepository
 import org.plantaludum.mobileapp.features.favorites.presentation.FavoritesScreenRoot
 import org.plantaludum.mobileapp.features.search.presentation.search.SearchScreenRoot
+import kotlin.reflect.KClass
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.feed_tab_ranking
 import plantaludum.shared.generated.resources.feed_tab_species
+
+/** Screens with their own action bar, where the navigation bar would take room and invite leaving. */
+private val HIDDEN_NAV_ROUTES = listOf(CreateQuizRoute::class, SpeciesSelectRoute::class)
+
+/** [isCurrent] tells whether the screen shown belongs to the given route. */
+internal fun showsNavigationBar(isCurrent: (KClass<*>) -> Boolean): Boolean = HIDDEN_NAV_ROUTES.none(isCurrent)
 
 /**
  * App shell: owns the bottom navigation bar and a nested NavHost for the
@@ -53,9 +63,14 @@ fun AppShell() {
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.surface,
         // Screens own their top inset (their top bar draws behind the status bar);
-        // the shell only reserves room for the bottom bar.
+        // the shell only reserves room for the bottom bar, or for the system inset when it is hidden.
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Bottom),
-        bottomBar = { AppNavigationBar(navController = nestedNav) },
+        bottomBar = {
+            val entry by nestedNav.currentBackStackEntryAsState()
+            if (showsNavigationBar { route -> entry?.destination?.hasRoute(route) == true }) {
+                AppNavigationBar(navController = nestedNav)
+            }
+        },
     ) { innerPadding ->
         NavHost(
             navController = nestedNav,
