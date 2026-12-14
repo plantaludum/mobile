@@ -6,6 +6,7 @@ import org.plantaludum.api.sdk.model.MediaDtoOut
 import org.plantaludum.api.sdk.model.QuizDtoOut
 import org.plantaludum.api.sdk.model.QuizSpeciesDtoOut
 import org.plantaludum.api.sdk.model.QuizTaxonDtoOut
+import org.plantaludum.mobileapp.core.i18n.DeviceLanguage
 import org.plantaludum.mobileapp.core.database.maintenance.CacheMaintenanceDao
 import org.plantaludum.mobileapp.core.database.quiz.QuizDao
 import org.plantaludum.mobileapp.core.database.quiz.QuizEntity
@@ -181,6 +182,7 @@ private fun taxonMeta(
     taxonId = id,
     scientificName = scientificName,
     vernacularName = vernacularName,
+    vernacularLanguage = "fr",
     imageUrl = "http://img/$id",
     attributionText = "GBIF",
     licenseType = "CC BY 4.0",
@@ -229,6 +231,7 @@ private fun repository(
     quizRemoteDataSource = remote,
     quizLocalDataSource = local,
     taxonMetadataResolver = TaxonMetadataResolver(local),
+    deviceLanguage = DeviceLanguage { "fr-FR" },
     taxonCachePolicy = policy,
     timeProvider = FixedTime(now),
 )
@@ -367,6 +370,51 @@ class QuizCacheTest {
 
         assertEquals("Sci 1", species.scientificName)
         assertEquals("Vern 1", species.vernacularName)
+    }
+
+    private suspend fun vernacularNameAfterFeed(
+        cached: TaxonMetadata,
+        language: String,
+        taxon: QuizTaxonDtoOut? = dtoTaxon("1", "Remote sci 1", "Remote vern 1"),
+    ): String? {
+        val species = QuizSpeciesDtoOut(taxonId = "1", observationIds = emptyList(), taxon = taxon)
+        val resolved = TaxonMetadataResolver(FakeLocalDataSource(taxons = mutableMapOf("1" to cached)))
+            .resolve(listOf(species), NOW, TaxonCachePolicy(), language)
+        return resolved.getValue("1").vernacularName
+    }
+
+    @Test
+    fun anEntryOfAnotherLanguageIsRefreshed() = runBlocking {
+        assertEquals("Remote vern 1", vernacularNameAfterFeed(taxonMeta("1", cachedAt = NOW), language = "de"))
+    }
+
+    @Test
+    fun anEntryWithoutLanguageMarkerIsRefreshed() = runBlocking {
+        val legacy = taxonMeta("1", cachedAt = NOW).copy(vernacularLanguage = null)
+
+        assertEquals("Remote vern 1", vernacularNameAfterFeed(legacy, language = "fr"))
+    }
+
+    @Test
+    fun anEntryOfAnotherLanguageIsServedWhenThePayloadHasNoTaxon() = runBlocking {
+        assertEquals("Vern 1", vernacularNameAfterFeed(taxonMeta("1", cachedAt = NOW), language = "de", taxon = null))
+    }
+
+    @Test
+    fun anEnglishFallbackStaysFreshForTheRequestedLanguageOnly() = runBlocking {
+        val englishUnderGerman = taxonMeta("1", cachedAt = NOW, vernacularName = "Daisy").copy(vernacularLanguage = "de")
+
+        assertEquals("Daisy", vernacularNameAfterFeed(englishUnderGerman, language = "de"))
+        assertEquals("Remote vern 1", vernacularNameAfterFeed(englishUnderGerman, language = "fr"))
+    }
+
+    @Test
+    fun theRoomRowKeepsTheRequestedLanguage() = runBlocking {
+        val local = RoomQuizLocalDataSource(FakeQuizDao())
+
+        local.replaceFeed(emptyList(), listOf(taxonMeta("1", cachedAt = NOW)), NOW, TaxonCachePolicy())
+
+        assertEquals("fr", local.getTaxons(listOf("1")).single().vernacularLanguage)
     }
 
     @Test

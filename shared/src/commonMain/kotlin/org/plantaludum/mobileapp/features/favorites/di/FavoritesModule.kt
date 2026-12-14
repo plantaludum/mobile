@@ -22,6 +22,7 @@ val favoritesModule = module {
             remote = get(),
             profileSource = get(),
             taxonMetadataResolver = get(),
+            deviceLanguage = get(),
             appScope = get(),
             timeProvider = get(),
             onAccountChanged = { apiClient.httpClient.clearAuthTokens() },

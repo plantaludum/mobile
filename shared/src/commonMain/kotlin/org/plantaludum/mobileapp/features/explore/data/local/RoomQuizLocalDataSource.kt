@@ -43,6 +43,7 @@ private fun TaxonMetadata.toEntity(now: Long) = TaxonEntity(
     scientificName = scientificName,
     commonName = null,
     vernacularName = vernacularName,
+    vernacularLanguage = vernacularLanguage,
     imageUrl = imageUrl,
     imageAttributionText = attributionText,
     imageLicenseType = licenseType,

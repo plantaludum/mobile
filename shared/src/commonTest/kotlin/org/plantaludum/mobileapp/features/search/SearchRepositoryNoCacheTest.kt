@@ -5,6 +5,7 @@ import org.plantaludum.api.sdk.model.ClassificationDtoOut
 import org.plantaludum.api.sdk.model.QuizDtoOut
 import org.plantaludum.api.sdk.model.QuizSpeciesDtoOut
 import org.plantaludum.api.sdk.model.QuizTaxonDtoOut
+import org.plantaludum.mobileapp.core.i18n.DeviceLanguage
 import org.plantaludum.mobileapp.core.domain.DataError
 import org.plantaludum.mobileapp.core.domain.Result
 import org.plantaludum.mobileapp.core.domain.TimeProvider
@@ -117,6 +118,7 @@ private fun repository(
 ) = DefaultSearchQuizRepository(
     quizSearchRemoteDataSource = remote,
     taxonMetadataResolver = TaxonMetadataResolver(local),
+    deviceLanguage = DeviceLanguage { "fr-FR" },
     taxonCachePolicy = TaxonCachePolicy(),
     timeProvider = TimeProvider { NOW },
 )
@@ -129,6 +131,7 @@ private fun taxonMeta(
     taxonId = id,
     scientificName = scientificName,
     vernacularName = vernacularName,
+    vernacularLanguage = "fr",
     imageUrl = "http://img/$id",
     attributionText = "GBIF",
     licenseType = "CC BY 4.0",

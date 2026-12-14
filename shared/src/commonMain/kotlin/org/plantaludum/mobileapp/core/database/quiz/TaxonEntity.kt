@@ -18,6 +18,11 @@ data class TaxonEntity(
     /** Legacy column kept for compatibility with the v1 schema; superseded by [vernacularName]. */
     val commonName: String? = null,
     val vernacularName: String? = null,
+    /**
+     * Language that was requested when [vernacularName] was fetched, not the language of the served name:
+     * the API can answer in English. Null (rows from before v6) is stale for every language.
+     */
+    val vernacularLanguage: String? = null,
     val imageUrl: String? = null,
     val imageAttributionText: String? = null,
     val imageLicenseType: String? = null,

@@ -7,6 +7,12 @@ import kotlinx.coroutines.test.runTest
 import org.plantaludum.mobileapp.core.database.favorite.FavoritePendingOpEntity
 import org.plantaludum.mobileapp.core.database.favorite.FavoriteQuizEntity
 import org.plantaludum.mobileapp.core.domain.DataError
+import org.plantaludum.mobileapp.core.i18n.DeviceLanguage
+import org.plantaludum.mobileapp.features.explore.data.local.QuizLocalDataSource
+import org.plantaludum.mobileapp.features.explore.domain.TaxonMetadata
+import org.plantaludum.api.sdk.model.ClassificationDtoOut
+import org.plantaludum.api.sdk.model.QuizSpeciesDtoOut
+import org.plantaludum.api.sdk.model.QuizTaxonDtoOut
 import org.plantaludum.mobileapp.core.domain.Result
 import org.plantaludum.mobileapp.features.favorites.data.local.likedAtOf
 import org.plantaludum.mobileapp.core.domain.TimeProvider
@@ -28,13 +34,16 @@ class FavoriteRepositoryTest {
     private val remote = FakeFavoriteRemote()
     private val profile = FakeProfileSource()
     private var now = 1_000L
+    private var deviceTag = "fr-FR"
+    private var local: QuizLocalDataSource = EmptyQuizLocalDataSource()
     private val accountChanges = mutableListOf<String?>()
 
     private fun TestScope.repository() = DefaultFavoriteRepository(
         favoriteDao = dao,
         remote = remote,
         profileSource = profile,
-        taxonMetadataResolver = TaxonMetadataResolver(EmptyQuizLocalDataSource()),
+        taxonMetadataResolver = TaxonMetadataResolver(local),
+        deviceLanguage = DeviceLanguage { deviceTag },
         // The test scope itself, not backgroundScope: advanceUntilIdle() skips background tasks,
         // and the sync launched by a toggle must run before the assertions.
         appScope = this,
@@ -258,6 +267,34 @@ class FavoriteRepositoryTest {
         assertEquals(listOf("s1"), (page as Result.Success).data.quizzes.map { it.id })
         assertEquals("Quiz s1", dao.favorites.value.getValue("s1").name)
         assertEquals(USER, dao.favorites.value.getValue("s1").ownerSubject)
+    }
+
+    @Test
+    fun theLikedPageRebuildsTheSnapshotInTheNewLanguage() = runTest {
+        profile.signIn(USER)
+        local = object : QuizLocalDataSource by EmptyQuizLocalDataSource() {
+            override suspend fun getTaxons(taxonIds: List<String>) = listOf(
+                TaxonMetadata("1", "Bellis perennis", "Gänseblümchen", "de", null, null, null, null, null, cachedAt = now),
+            )
+        }
+        val species = QuizSpeciesDtoOut(
+            taxonId = "1",
+            observationIds = emptyList(),
+            taxon = QuizTaxonDtoOut(
+                id = "1",
+                scientificName = "Bellis perennis",
+                classification = ClassificationDtoOut(),
+                vernacularName = "Pâquerette",
+            ),
+        )
+        remote.page = Result.Success(
+            QuizPageDto(listOf(quizDto("s1").copy(species = listOf(species))), page = 0, size = 20, totalElements = 1, totalPages = 1),
+        )
+
+        repository().likedPage(0, 20)
+
+        val snapshot = repository().observeFavoriteQuizzes().first().single()
+        assertEquals("Pâquerette", snapshot.species.single().vernacularName)
     }
 
     @Test

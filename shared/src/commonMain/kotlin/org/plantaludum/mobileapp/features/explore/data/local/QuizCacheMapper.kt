@@ -30,6 +30,7 @@ fun TaxonEntity.toTaxonMetadata() = TaxonMetadata(
     taxonId = taxonId,
     scientificName = scientificName,
     vernacularName = vernacularName,
+    vernacularLanguage = vernacularLanguage,
     imageUrl = imageUrl,
     attributionText = imageAttributionText,
     licenseType = imageLicenseType,

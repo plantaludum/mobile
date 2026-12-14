@@ -47,12 +47,13 @@ fun QuizSpeciesDtoOut.toQuizSpecies(cached: TaxonMetadata? = null) = QuizSpecies
  * Everything worth caching about this species' taxon (NQ3=C). Null when the API did not
  * attach taxon details (`includeTaxon=true` still leaves unregistered taxons null).
  */
-fun QuizSpeciesDtoOut.toTaxonMetadata(now: Long): TaxonMetadata? {
+fun QuizSpeciesDtoOut.toTaxonMetadata(now: Long, language: String): TaxonMetadata? {
     val taxon = taxon ?: return null
     return TaxonMetadata(
         taxonId = taxon.id,
         scientificName = taxon.scientificName,
         vernacularName = taxon.vernacularName,
+        vernacularLanguage = language,
         imageUrl = preview?.url,
         attributionText = preview?.attributionText,
         licenseType = preview?.licenseType,

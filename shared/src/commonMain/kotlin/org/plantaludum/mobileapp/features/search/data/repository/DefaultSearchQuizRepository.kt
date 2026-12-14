@@ -5,6 +5,8 @@ import kotlin.time.ExperimentalTime
 import org.plantaludum.mobileapp.core.domain.DataError
 import org.plantaludum.mobileapp.core.domain.Result
 import org.plantaludum.mobileapp.core.domain.TimeProvider
+import org.plantaludum.mobileapp.core.i18n.DeviceLanguage
+import org.plantaludum.mobileapp.core.i18n.language
 import org.plantaludum.mobileapp.features.explore.data.mappers.toQuiz
 import org.plantaludum.mobileapp.features.explore.data.network.QuizSearchRemoteDataSource
 import org.plantaludum.mobileapp.features.explore.data.repository.TaxonMetadataResolver
@@ -17,6 +19,7 @@ import org.plantaludum.mobileapp.features.search.domain.SearchQuizRepository
 class DefaultSearchQuizRepository(
     private val quizSearchRemoteDataSource: QuizSearchRemoteDataSource,
     private val taxonMetadataResolver: TaxonMetadataResolver,
+    private val deviceLanguage: DeviceLanguage,
     private val taxonCachePolicy: TaxonCachePolicy = TaxonCachePolicy(),
     private val timeProvider: TimeProvider = TimeProvider { Clock.System.now().toEpochMilliseconds() },
 ) : SearchQuizRepository {
@@ -32,8 +35,10 @@ class DefaultSearchQuizRepository(
         authorId: String?,
         page: Int,
         size: Int,
-    ): Result<QuizPage, DataError.Remote> =
-        when (
+    ): Result<QuizPage, DataError.Remote> {
+        // Read before the request so that freshness is judged for the language sent with it.
+        val language = deviceLanguage.language()
+        return when (
             val remote = quizSearchRemoteDataSource.searchQuizzes(
                 name = name,
                 filters = filters,
@@ -47,6 +52,7 @@ class DefaultSearchQuizRepository(
                     species = remote.data.items.flatMap { it.species },
                     now = timeProvider.nowMillis(),
                     policy = taxonCachePolicy,
+                    language = language,
                 )
                 Result.Success(
                     QuizPage(
@@ -60,4 +66,5 @@ class DefaultSearchQuizRepository(
 
             is Result.Error -> remote
         }
+    }
 }

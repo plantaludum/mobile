@@ -80,6 +80,16 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
     }
 }
 
+/**
+ * v5 -> v6: the taxon cache records the requested language. Existing rows get null, so each one is
+ * refreshed once by the next online load, and it stays readable offline until then.
+ */
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.exec("ALTER TABLE taxon ADD COLUMN vernacularLanguage TEXT")
+    }
+}
+
 private const val TAXON_V5_DDL =
     "CREATE TABLE IF NOT EXISTS `taxon` (`taxonId` TEXT NOT NULL, `scientificName` TEXT NOT NULL, `commonName` TEXT, " +
         "`vernacularName` TEXT, `imageUrl` TEXT, `imageAttributionText` TEXT, `imageLicenseType` TEXT, " +
