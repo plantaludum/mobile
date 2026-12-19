@@ -45,7 +45,7 @@ fun WelcomeScreenRoot(
     WelcomeScreen(
         state = state,
         onAction = { action ->
-            // Anonymous browsing (clarify Q3=A): nothing to persist and no token to fetch —
+            // Anonymous browsing: nothing to persist and no token to fetch —
             // the caller owns the navigation into the app shell.
             if (action == WelcomeAction.OnContinueWithoutAccountClick) {
                 onContinueWithoutAccount()

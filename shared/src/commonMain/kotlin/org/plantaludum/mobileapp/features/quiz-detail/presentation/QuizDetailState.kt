@@ -6,7 +6,7 @@ import org.plantaludum.mobileapp.features.`quiz-detail`.domain.QuizDetail
 import org.plantaludum.mobileapp.features.`quiz-detail`.domain.QuizDetailSpecies
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
 
-/** Retries of a detail with PENDING species, silent and spaced, before giving up (FR-014). */
+/** Retries of a detail with PENDING species, silent and spaced, before giving up. */
 internal const val MAX_PENDING_RETRIES = 3
 
 sealed interface QuizDetailState {

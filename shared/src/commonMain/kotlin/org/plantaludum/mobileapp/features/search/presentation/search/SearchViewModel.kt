@@ -34,7 +34,7 @@ private val PAGE_SIZE = QuizRepository.DEFAULT_PAGE_SIZE
  * - obsolescence: every query change cancels the in-flight request and bumps [requestToken],
  *   so a late answer for an old term can never be applied;
  * - filters: a sheet choice (or the sheet's Reset) applies in real time, bypasses the debounce
- *   and restarts immediately; the typed term is never reset by a filter change (FR-007);
+ *   and restarts immediately; the typed term is never reset by a filter change;
  * - server-driven only: no local filtering, no sorting, no access to the Explorer cache —
  *   permissions and ordering come from the API exactly like the feed.
  */
@@ -136,7 +136,7 @@ class SearchViewModel(
         val term = query.trim()
         if (term.length < SearchState.MIN_TERM_LENGTH) {
             // Empty (invitation) or one character (too short): drop results, no request.
-            // Filters are deliberately untouched (D3).
+            // Filters are deliberately untouched.
             _state.update {
                 it.copy(
                     query = query,

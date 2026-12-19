@@ -22,7 +22,7 @@ sealed interface InfoRow {
 
 /**
  * The rows of the information panel, in display order. A row whose data is missing or blank is
- * left out (D7), so a sparse GBIF record gives a shorter panel and never a placeholder such as
+ * left out, so a sparse GBIF record gives a shorter panel and never a placeholder such as
  * "--:--". An empty list means the image has no panel at all.
  */
 fun observationRows(observation: SpeciesObservation, formatter: LocaleFormatter): List<InfoRow> = buildList {

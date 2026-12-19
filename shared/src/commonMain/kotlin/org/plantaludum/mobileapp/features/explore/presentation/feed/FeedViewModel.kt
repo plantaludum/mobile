@@ -21,7 +21,7 @@ import org.plantaludum.mobileapp.features.favorites.domain.FavoriteRepository
 private val PAGE_SIZE = QuizRepository.DEFAULT_PAGE_SIZE
 
 /**
- * Explore state holder: the EXP-01 discovery feed, untouched.
+ * Explore state holder: the default discovery feed.
  *
  * Explorer has no filter or sort controls (user decision 2026-12-04, PLANT-47): it always loads
  * the default feed (`createdAt DESC`, cache and offline fallback included). Filters and sorting

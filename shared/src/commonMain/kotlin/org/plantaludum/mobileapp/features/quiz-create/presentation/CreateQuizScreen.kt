@@ -137,7 +137,7 @@ fun CreateQuizScreenRoot(
 
 /**
  * Quiz creation form (Figma `469:6116`, species list `52:4099`). Deviations from the mockup are
- * deliberate (specs 007 and 008): no "Friends" visibility, Private by default, no trailing close
+ * deliberate: no "Friends" visibility, Private by default, no trailing close
  * icon, and the "4 species minimum" hint while the draft has fewer species.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -338,7 +338,7 @@ private fun SpeciesRow(species: DraftSpecies, onRemove: () -> Unit) {
     )
 }
 
-/** Removing a species asks first (user decision of 2026-12-12, spec 008); "Remove" is destructive. */
+/** Removing a species asks first; "Remove" is destructive. */
 @Composable
 private fun RemoveSpeciesDialog(species: DraftSpecies, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(

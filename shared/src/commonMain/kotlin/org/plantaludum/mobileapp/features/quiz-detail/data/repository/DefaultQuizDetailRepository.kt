@@ -11,7 +11,7 @@ import org.plantaludum.mobileapp.features.favorites.domain.FavoriteRepository
 
 /**
  * Network first, read only. Without network, a favorite falls back to the snapshot that the
- * favorites store keeps (EXP-05); any other quiz shows the error. Nothing is written: the detail
+ * favorites store keeps; any other quiz shows the error. Nothing is written: the detail
  * has no table of its own, and the taxon cache stays owned by the feed.
  */
 class DefaultQuizDetailRepository(

@@ -3,7 +3,7 @@ package org.plantaludum.mobileapp.features.explore.domain
 /**
  * Everything the app knows about one taxon, as stored in the long-lived taxon cache.
  *
- * NQ3=C: all useful metadata is cached (names, classification, preview image and its
+ * All useful metadata is cached (names, classification, preview image and its
  * attribution) so neither Plantaludum nor GBIF is queried again while the entry is fresh.
  * `cachedAt` drives the 30-day TTL; `lastAccessedAt` drives LRU eviction.
  */

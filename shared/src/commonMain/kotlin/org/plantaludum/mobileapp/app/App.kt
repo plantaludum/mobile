@@ -68,7 +68,7 @@ fun App() {
                     WelcomeScreenRoot(
                         viewModel = koinViewModel<WelcomeViewModel>(),
                         onContinueWithoutAccount = {
-                            // Guest entry (clarify Q3=A): open the shell without a token.
+                            // Guest entry: open the shell without a token.
                             // The API's search/feed endpoints are permitAll and scope the
                             // result to GLOBAL quizzes for anonymous callers.
                             navController.navigate(Route.Main) {

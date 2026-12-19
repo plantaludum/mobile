@@ -135,7 +135,7 @@ fun FeedScreen(
         topBar = {
             LargeTopAppBar(
                 title = {
-                    // EXP-01 only ships the Quiz segment; the title is externalized.
+                    // Only the Quiz segment is available; the title is externalized.
                     Text(stringResource(Res.string.feed_tab_explore))
                 },
                 navigationIcon = {
@@ -353,7 +353,7 @@ fun FeedFilters() {
             Modifier.weight(1f)
         )
         options.forEachIndexed { index, label ->
-            // EXP-01 ships only the Quiz segment: the others are visible but inert.
+            // Only the Quiz segment is available: the others are visible but inert.
             ToggleButton(
                 checked = index == 0,
                 onCheckedChange = { },

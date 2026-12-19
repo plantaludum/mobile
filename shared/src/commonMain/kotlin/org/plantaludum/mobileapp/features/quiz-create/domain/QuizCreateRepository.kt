@@ -13,7 +13,7 @@ const val MIN_SPECIES = 4
 
 /**
  * Largest number of species a quiz can be published with. Mirrors `MAX_SPECIES` of the API domain
- * (`quiz/.../domain/Quiz.kt`, spec 008); the server rejects more species with a 400, so both values
+ * (`quiz/.../domain/Quiz.kt`); the server rejects more species with a 400, so both values
  * must change together. The taxon search caps its excluded ids at the same value.
  */
 const val MAX_SPECIES = 10

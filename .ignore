@@ -1,8 +1,0 @@
-# Spec Kit — make .specify visible to agent file discovery (opencode / ripgrep)
-!.specify/
-!.specify/**
-
-# Security exclusions for machine-local Spec Kit state
-.specify/**/local-config.yml
-.specify/**/*-config.local.yml
-.specify/workflows/runs/

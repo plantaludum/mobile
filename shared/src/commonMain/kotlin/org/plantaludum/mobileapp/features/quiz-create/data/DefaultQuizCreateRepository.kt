@@ -28,7 +28,7 @@ class DefaultQuizCreateRepository(
         val body = CreateQuizDtoIn(
             name = name,
             visibility = visibility.toDto(),
-            // No pinned observations (spec 008, Q7): the server chooses the images at play time.
+            // No pinned observations: the server chooses the images at play time.
             species = taxonIds.map { QuizSpeciesDtoIn(taxonId = it, observationIds = emptyList()) },
         )
         val response = try {

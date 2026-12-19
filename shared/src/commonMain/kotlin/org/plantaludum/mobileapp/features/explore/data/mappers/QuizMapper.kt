@@ -31,7 +31,7 @@ fun QuizDtoOut.toQuiz(taxons: Map<String, TaxonMetadata> = emptyMap()) = Quiz(
 /**
  * Maps one quiz species. [cached] wins when present because the repository only puts fresh
  * (or network-missing, stale) cache entries there; otherwise the payload values are used.
- * NQ1=A: a missing vernacular name is not invented here — the UI falls back to the
+ * A missing vernacular name is not invented here — the UI falls back to the
  * scientific name via [QuizSpecies.displayName].
  */
 fun QuizSpeciesDtoOut.toQuizSpecies(cached: TaxonMetadata? = null) = QuizSpecies(
@@ -44,7 +44,7 @@ fun QuizSpeciesDtoOut.toQuizSpecies(cached: TaxonMetadata? = null) = QuizSpecies
 )
 
 /**
- * Everything worth caching about this species' taxon (NQ3=C). Null when the API did not
+ * Everything worth caching about this species' taxon. Null when the API did not
  * attach taxon details (`includeTaxon=true` still leaves unregistered taxons null).
  */
 fun QuizSpeciesDtoOut.toTaxonMetadata(now: Long, language: String): TaxonMetadata? {

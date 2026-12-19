@@ -1,12 +1,10 @@
 # Recherche produit et PRD mobile (2026-09-20) — non normatif
 
-Contenu produit par le workflow BMad le 2026-09-20, déplacé hors de `_bmad-output/`
-lors de l'adoption de Spec Kit (2026-11-29). Conservé parce qu'il contient les
+Étude produit du 2026-09-20. Conservée parce qu'elle contient les
 décisions fondatrices, les capacités réelles de l'API et l'étude GBIF.
 
 - **Statut :** non normatif. `prd.md` est un brouillon (`status: draft`, « draft in progress »).
-- **Autorité :** la constitution et les specs de `specs/` priment sur tout ce dossier.
-- **Décisions extraites :** `~/.claude-mem/deliverables/plantaludum/harvest-bmad-superpowers.md`.
+- **Autorité :** les specs du store OpenSpec `plantaludum` priment sur tout ce dossier.
 
 | Fichier | Contenu utile |
 |---|---|

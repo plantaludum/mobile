@@ -26,7 +26,7 @@ data class QuizSpecies(
 ) {
     /**
      * Name shown on the card: the preferred French vernacular name when known, otherwise
-     * the scientific name (NQ1=A). A blank vernacular is treated as missing.
+     * the scientific name. A blank vernacular is treated as missing.
      */
     val displayName: String
         get() = vernacularName?.takeIf { it.isNotBlank() } ?: scientificName

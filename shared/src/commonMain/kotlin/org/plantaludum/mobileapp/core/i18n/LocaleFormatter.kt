@@ -1,7 +1,7 @@
 package org.plantaludum.mobileapp.core.i18n
 
 /**
- * Formats API values for the device locale, without a date-time library (FR-005, FR-013).
+ * Formats API values for the device locale, without a date-time library.
  * Every function tolerates a bad input and never throws.
  */
 interface LocaleFormatter {

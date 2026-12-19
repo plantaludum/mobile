@@ -136,7 +136,7 @@ fun AppShell() {
             composable<SearchRoute> {
                 SearchScreenRoot(
                     contentPadding = innerPadding,
-                    // FR-010 (M1): "See all quizzes" from an offline filtered search opens the
+                    // "See all quizzes" from an offline filtered search opens the
                     // Explorer tab; Search keeps its term and filters (saveState/restoreState).
                     onShowAllQuizzes = { nestedNav.navigateToTab(ExploreRoute) },
                     onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, DetailOrigin.Search)) },

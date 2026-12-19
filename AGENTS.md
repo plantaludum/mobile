@@ -1,0 +1,108 @@
+# Project Guidelines
+
+Plantaludum mobile is a Kotlin Multiplatform app (Android, iOS) with a shared Compose
+Multiplatform UI.
+
+## Specs and changes
+
+Specs and changes live in the `plantaludum` OpenSpec store, the `specs` repository cloned next
+to this one. `openspec/config.yaml` points to it, so `openspec` commands run from here use it.
+
+- Start a feature from its Linear issue with the `openspec-propose` skill. It creates the
+  feature branch in the store and in each affected repository.
+- Specs describe the current behavior. When the code and a spec disagree, reconcile them
+  explicitly.
+- Read the section of `docs/implementation-notes.md` for each capability you change. Keep it up to date.
+- Load the `writing-code-comments` skill before you add or edit a code comment.
+
+## Modules
+
+- `:shared`: all shared code and the Compose UI. Targets: Android, `iosArm64`,
+  `iosSimulatorArm64`. The iOS framework `Shared` is integrated with CocoaPods because of the
+  AppAuth pod.
+- `:androidApp`: Android entry point.
+- `iosApp/`: Xcode project, not a Gradle module. Open `iosApp.xcworkspace`, not `.xcodeproj`.
+- `includeBuild("../api/sdk")`: the API SDK comes from the sibling `api` repository, so the
+  build needs `../api`. It serves local development; a final validation uses the published SDK
+  version.
+
+Shared code lives in `commonMain`. `androidMain` and `iosMain` only hold platform adaptations
+(`actual`). Never duplicate business logic between platforms.
+
+## Source map
+
+Under `shared/src/commonMain/kotlin/org/plantaludum/mobileapp`:
+
+- `app/`: root composable, type-safe routes, app shell.
+- `core/<concern>/`: reusable infrastructure (auth, data, database, domain, i18n, preferences,
+  security, ui). Features only hold thin wrappers around it.
+- `features/<feature>/`: vertical slices. Directory names are kebab-case, escaped with
+  backticks in Kotlin packages.
+
+## Feature slice
+
+- `data/`: DTOs, mappers, remote data source, `Default<X>Repository`.
+- `domain/`: models and repository interface.
+- `presentation/<screen>/`: the MVI screen. Reusable parts go in `components/`.
+- `di/<Feature>Module.kt`: Koin module.
+
+Each screen has:
+
+- `<Screen>State`: immutable data class.
+- `<Screen>Action`: sealed interface of user intents.
+- `<Screen>ViewModel`: exposes a `StateFlow` and a single `onAction(action)`.
+- `<Screen>ScreenRoot`, which collects the state, and a stateless `<Screen>Screen(state, onAction)`
+  with a `@Preview`.
+
+Repositories return `core/domain/Result`, not exceptions. Errors implement `core/domain/Error`.
+
+## Rules
+
+- **Koin**: declare ViewModels and bindings in the module of their feature, and register each
+  feature module in `core/di/initKoin.kt`. A missing binding fails at runtime, not at compile time.
+- **Dependencies**: declare every version in `gradle/libs.versions.toml`, never in a module build.
+- **API calls**: use the generated SDK through the existing data layer. No ad hoc HTTP route or
+  duplicated DTO in a feature.
+- **Configuration**: `BuildKonfig` supplies Keycloak and API URLs. Never hardcode one. The flavor
+  is `dev` by default; use `-Pbuildkonfig.flavor=prod` for production.
+- **Persistence**: one Room database. Network first, then cache as a best-effort fallback. Do not
+  turn it into an offline sync engine without a dedicated spec. Any entity change needs a
+  migration, its test, and the exported schema in `shared/schemas`.
+- **Strings**: edit `shared/src/commonMain/composeResources`, and keep `values`, `values-en` and
+  `values-fr` in sync. Do not run `scripts/copy-values.sh`: it replaces these files with the much
+  smaller Android ones. Never hardcode scientific or vernacular names.
+- **Screens**: handle loading, empty, error, retry, partial or cached data, back navigation and
+  basic accessibility.
+- **Images**: always show the attribution of a remote photo.
+- **Design**: the Figma page `0:1` (Maquette) is the visual reference. The spec wins over the
+  mockup on behavior.
+
+## Commands
+
+Run Gradle from the repository root.
+
+- Android build: `./gradlew :androidApp:assembleDebug`
+- Shared tests on the host: `./gradlew :shared:testAndroidHostTest`
+- Shared tests on iOS: `./gradlew :shared:iosSimulatorArm64Test`
+
+The GBIF SDK comes from GitHub Packages. It needs `gpr.user` and `gpr.key` in `local.properties`,
+or `GITHUB_ACTOR` and `GITHUB_TOKEN`.
+
+The `dev` flavor expects the API on port 8081, at `10.0.2.2` from the Android emulator. Start it from
+`../api` with `SERVER_PORT=8081 mvn -pl server spring-boot:run`. Keycloak stays on `localhost:8095`
+through `adb reverse`.
+
+The app caches taxa for 30 days. After an enrichment of the API data, clear the app data to see the
+new names and photos.
+
+To scaffold code, run `npm install && npm link` once in `dev/generator`. Then, from the root, use
+`yo plantaludum:feature <name>` or `yo plantaludum:screen <feature> <screen>`, and register the
+Koin module by hand.
+
+## Before a task is done
+
+1. Add or update tests for ViewModel, repository and cache logic.
+2. Run `:shared:testAndroidHostTest`.
+3. Run `:shared:iosSimulatorArm64Test` when common or iOS code changed.
+4. Run `:androidApp:assembleDebug` before a merge.
+5. Check in Xcode any change to the native iOS integration.

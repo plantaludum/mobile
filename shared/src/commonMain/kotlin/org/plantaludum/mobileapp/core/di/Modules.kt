@@ -56,7 +56,7 @@ val sharedModule = module {
 
     viewModelOf(::WelcomeViewModel)
 
-    // EXP-01 cache policy (NQ2=A / NQ3=C): 30-day taxon TTL, LRU bounded to 1000 entries.
+    // Cache policy: 30-day taxon TTL, LRU bounded to 1000 entries.
     single { TaxonCachePolicy() }
     single<TimeProvider> { SystemTimeProvider }
     single { DeviceLanguage(::getSystemLanguageTag) }

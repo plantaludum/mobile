@@ -40,7 +40,7 @@
     <string name="feed_image_attribution">%1$s</string>
     <string name="feed_image_unavailable">Image unavailable</string>
 
-    <!-- EXP-02A — Search tab (native full-text quiz search) -->
+    <!-- Search tab -->
     <string name="search_placeholder">Search for a quiz…</string>
     <string name="search_invitation">Search for a quiz.</string>
     <string name="search_too_short">Type at least 2 characters.</string>
@@ -56,7 +56,7 @@
     <string name="search_segment_species">Species</string>
     <string name="search_segment_people">People</string>
 
-    <!-- EXP-02B — filter and sort quizzes -->
+    <!-- Filter and sort quizzes -->
     <string name="filters_title">Filters and sort</string>
     <string name="filters_section_origin">Origin</string>
     <string name="filters_section_sort">Sort by</string>

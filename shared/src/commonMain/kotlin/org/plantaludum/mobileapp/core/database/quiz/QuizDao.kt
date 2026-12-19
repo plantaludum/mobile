@@ -54,7 +54,7 @@ interface QuizDao {
     @Query("UPDATE taxon SET lastAccessedAt = :now WHERE taxonId IN (:taxonIds)")
     suspend fun touchTaxons(taxonIds: List<String>, now: Long)
 
-    /** Evicts the [count] least recently accessed taxons (LRU bound, NQ3=C). */
+    /** Evicts the [count] least recently accessed taxons (LRU bound). */
     @Query(
         "DELETE FROM taxon WHERE taxonId IN " +
             "(SELECT taxonId FROM taxon ORDER BY lastAccessedAt ASC, taxonId ASC LIMIT :count)"

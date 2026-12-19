@@ -55,7 +55,7 @@ private val PHOTO_SHAPE = RoundedCornerShape(12.dp)
 /**
  * Species card of the search results (PLANT-63, Figma `109:4462`): names, one photo with its
  * credit when [showPhoto] is on and the image has loaded, and a selected state. The mockup shows three photos; the user decided on one preview
- * photo per species (spec 008, 2026-12-12). The mockup uses a radio button, but a quiz needs several
+ * photo per species. The mockup uses a radio button, but a quiz needs several
  * species, so the card behaves as a checkbox. The selected state shows as a border and a check
  * mark, not as a colour only. The card has no dependency on the selection screen, so another
  * screen can reuse it.

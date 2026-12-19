@@ -38,7 +38,7 @@ import plantaludum.shared.generated.resources.create_menu_quiz
 /**
  * Creation FAB menu (Figma `522:8044`), drawn over the content of a [BoxScope]. Closed it shows
  * "+", open it shows "×" and a single entry, "Create a quiz". The "Identification" entry of the
- * mockup is not drawn because that flow does not exist (spec 007-creer-quiz, D4).
+ * mockup is not drawn because that flow does not exist.
  *
  * The Material menu closes only through its own button, so a tap outside the menu and the system
  * back are handled here.

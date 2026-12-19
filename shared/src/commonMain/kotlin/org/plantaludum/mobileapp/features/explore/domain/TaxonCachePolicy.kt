@@ -3,7 +3,7 @@ package org.plantaludum.mobileapp.features.explore.domain
 /**
  * Bounds of the long-lived taxon cache.
  *
- * Both values are configurable (NQ2=A / NQ3=C): 30 days is the freshness window, 1000
+ * Both values are configurable: 30 days is the freshness window, 1000
  * entries the LRU bound. Override in the DI module (or a test) to change either.
  */
 data class TaxonCachePolicy(

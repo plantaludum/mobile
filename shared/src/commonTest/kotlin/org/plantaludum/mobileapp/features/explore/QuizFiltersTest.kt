@@ -72,7 +72,7 @@ class QuizFiltersTest {
             listOf(QuizSort.RELEVANCE, QuizSort.NEWEST, QuizSort.POPULAR, QuizSort.PLANT_COUNT),
             QuizFilters.availableSorts(QuizTab.SEARCH),
         )
-        // Never offered in v1 (FR-017).
+        // Never offered in v1.
         QuizTab.entries.forEach { tab ->
             val sorts = QuizFilters.availableSorts(tab)
             assertFalse(sorts.any { it.name == "OLDEST" || it.name == "ALPHABETICAL" })

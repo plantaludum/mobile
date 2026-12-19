@@ -20,12 +20,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The 0.3.0 SDK tolerates enum values it does not know (C-A4) by deserializing them as
+ * The 0.3.0 SDK tolerates enum values it does not know by deserializing them as
  * `UNKNOWN_DEFAULT_OPEN_API`. These tests pin the mobile behaviour on that path.
  *
  * Semantic choice: a quiz whose origin or visibility is unknown is displayed exactly like any
- * other quiz. The card deliberately ignores `type`/`visibility` (no origin badge, no author —
- * FR-016), so there is no branch to add and no user-visible degradation. A feed item of an
+ * other quiz. The card deliberately ignores `type`/`visibility` (no origin badge, no author),
+ * so there is no branch to add and no user-visible degradation. A feed item of an
  * unknown kind follows the existing feed rule: it is kept only when it carries a quiz payload,
  * exactly like an unknown-to-us extra item kind (`SPECIES` today).
  */

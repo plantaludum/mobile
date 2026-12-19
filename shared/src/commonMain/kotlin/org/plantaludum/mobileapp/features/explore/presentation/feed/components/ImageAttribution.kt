@@ -30,7 +30,7 @@ private val LICENCE_LABELS: List<Pair<String, String>> = listOf(
 private val UNKNOWN_SUFFIX = Regex("""\s*[\u2014\u2013-]\s*UNKNOWN\s*$""")
 
 /**
- * GBIF attribution/licence line for a remote image (FR-009, SC-005).
+ * GBIF attribution/licence line for a remote image.
  *
  * The API's `attributionText` already embeds the licence as its raw enum name
  * (`"Alexpttnt — CC_BY_NC"`) and its `licenseType` repeats it, so [attributionLabel] keeps a

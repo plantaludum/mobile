@@ -15,7 +15,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Guards the two things that broke the manual EXP-01 validation and looked like a
+ * Guards the two things that broke a manual validation and looked like a
  * client bug: the request URL actually built by the SDK, and whether the bearer
  * token is attached on the first attempt (no 401 round-trip).
  */

@@ -7,7 +7,7 @@ import androidx.room.PrimaryKey
  * Policy: long-lived cache (30-day TTL, LRU-bounded, purgeable, cleared on logout).
  * Shared across quizzes so a plant is fetched once.
  *
- * NQ3=C: stores every taxon metadata the contract exposes. `classificationJson` and
+ * Stores every taxon metadata the contract exposes. `classificationJson` and
  * `metadataJson` are JSON blobs (A1) so the cache absorbs contract growth without a
  * migration per field.
  */

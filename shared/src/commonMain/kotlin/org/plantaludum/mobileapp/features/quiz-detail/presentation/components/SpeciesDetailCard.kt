@@ -107,7 +107,7 @@ fun SpeciesDetailCard(
 }
 
 /**
- * An image that a tap turns into its "Information" panel and back (D4). A card whose observation
+ * An image that a tap turns into its "Information" panel and back. A card whose observation
  * has no information at all does not toggle, so the screen reader never announces a toggle that
  * does nothing.
  */

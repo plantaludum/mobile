@@ -22,7 +22,7 @@ import plantaludum.shared.generated.resources.filters_cd_button
  *
  * The content description announces the current sort and the number of active choices, with the
  * count going through a plural resource ("1 actif" / "2 actifs") so screen readers never hear
- * "1 actifs". The badge itself is not announced separately (FR-015).
+ * "1 actifs". The badge itself is not announced separately.
  */
 @Composable
 fun QuizFilterButton(

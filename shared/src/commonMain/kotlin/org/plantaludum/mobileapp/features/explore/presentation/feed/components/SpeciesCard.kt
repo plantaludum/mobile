@@ -33,8 +33,8 @@ import plantaludum.shared.generated.resources.feed_image_unavailable
 
 /**
  * A single plant preview inside a [QuizCard]'s horizontal carousel: scientific name (italic),
- * vernacular name when known (NQ1=A fallback is to show the scientific name only), the cover
- * image and its mandatory attribution (FR-009).
+ * vernacular name when known (the fallback is the scientific name alone), the cover
+ * image and its mandatory attribution.
  *
  * The name block and the image area keep a constant height so the images line up from one card
  * to the next (side by side in a carousel, and down the feed):

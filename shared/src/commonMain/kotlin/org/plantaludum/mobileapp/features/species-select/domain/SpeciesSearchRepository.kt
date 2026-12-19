@@ -4,13 +4,13 @@ import org.plantaludum.mobileapp.core.domain.Error
 import org.plantaludum.mobileapp.core.domain.Result
 
 /**
- * Results per search page. "For now, 5 results per page" is a product decision (spec 008, Q5),
+ * Results per search page. "For now, 5 results per page" is a product decision,
  * distinct from the 20 of the quiz feed and search.
  */
 const val SPECIES_PAGE_SIZE = 5
 
 /**
- * The search pattern of the quiz search (EXP-02A, `SearchState`): the same threshold, pause and
+ * The search pattern of the quiz search (`SearchState`): the same threshold, pause and
  * length bound. The values are repeated rather than shared because the two screens may diverge.
  */
 const val SPECIES_MIN_TERM_LENGTH = 2

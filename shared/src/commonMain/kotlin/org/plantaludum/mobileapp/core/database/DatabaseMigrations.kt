@@ -4,7 +4,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.SQLiteConnection
 
 /**
- * v1 → v2 (EXP-01): the taxon cache gains every metadata field (NQ3=C) plus the LRU/TTL
+ * v1 → v2: the taxon cache gains every metadata field plus the LRU/TTL
  * bookkeeping, and quizzes keep their server creation time to preserve the default order
  * when the list is served from cache.
  *
@@ -62,7 +62,7 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
 }
 
 /**
- * v4 -> v5 (REF-01): taxon ids become Catalogue of Life ids (TEXT). The cached ids are GBIF
+ * v4 -> v5: taxon ids become Catalogue of Life ids (TEXT). The cached ids are GBIF
  * backbone keys the server no longer knows, so the taxon cache and the quiz cache it links are
  * dropped and refilled at the next refresh. A favorite keeps its row but loses its species
  * snapshot (it held the old ids); the next sync writes it again.

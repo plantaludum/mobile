@@ -15,7 +15,7 @@ class RoomQuizLocalDataSource(
 
     override suspend fun getCachedQuizzes(): List<Quiz> {
         val rows = quizDao.getQuizzesWithTaxons()
-        // Serving the cache is an access: keep LRU order truthful (NQ3=C).
+        // Serving the cache is an access: keep LRU order truthful.
         val taxonIds = rows.flatMap { row -> row.taxons.map { it.taxonId } }.distinct()
         if (taxonIds.isNotEmpty()) quizDao.touchTaxons(taxonIds, timeProvider.nowMillis())
         return rows.map { it.toQuiz() }

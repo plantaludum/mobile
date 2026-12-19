@@ -26,7 +26,7 @@ enum class QuizTab {
  * Origin + sort chosen on one tab.
  *
  * A filter set is "active" when it differs from the tab default; [activeCount] is the badge
- * number and the source of truth for the "Reset" action (FR-006/FR-007).
+ * number and the source of truth for the "Reset" action.
  */
 data class QuizFilters(
     val origin: QuizOrigin,
@@ -41,10 +41,10 @@ data class QuizFilters(
     val isOriginDefault: Boolean get() = origin == QuizOrigin.ALL
 
     companion object {
-        /** Explorer opens on the unchanged EXP-01 feed: all origins, newest first. */
+        /** Explorer opens on the default feed: all origins, newest first. */
         val ExploreDefault = QuizFilters(QuizOrigin.ALL, QuizSort.NEWEST)
 
-        /** Search keeps its EXP-02A semantics: relevance until the user picks a sort. */
+        /** Search is ordered by relevance until the user picks a sort. */
         val SearchDefault = QuizFilters(QuizOrigin.ALL, QuizSort.RELEVANCE)
 
         fun defaultsFor(tab: QuizTab): QuizFilters = when (tab) {

@@ -24,7 +24,7 @@ import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesPreview
 import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesSearchRepository
 
 /**
- * Species search and selection, on the pattern of the quiz search (EXP-02A): one request per
+ * Species search and selection, on the pattern of the quiz search: one request per
  * typing pause, nothing below the threshold, and a token that drops the answer of an outdated
  * request. The server excludes [excludedTaxonIds] (the draft) from every page, so nothing is
  * filtered here.
