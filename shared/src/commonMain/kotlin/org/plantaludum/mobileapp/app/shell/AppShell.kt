@@ -8,9 +8,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.composable
@@ -32,12 +37,21 @@ import org.plantaludum.mobileapp.features.search.presentation.search.SearchScree
 import kotlin.reflect.KClass
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
+import org.plantaludum.mobileapp.features.`quiz-detail`.domain.QuizDetail
+import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.QuizDetailState
+import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.QuizDetailViewModel
+import org.plantaludum.mobileapp.features.`quiz-play`.domain.toPlayableQuiz
+import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.GameScreenRoot
+import org.plantaludum.mobileapp.features.`quiz-play`.presentation.settings.GameSettingsSheet
 import plantaludum.shared.generated.resources.Res
+import plantaludum.shared.generated.resources.feed_tab_biodex
 import plantaludum.shared.generated.resources.feed_tab_ranking
-import plantaludum.shared.generated.resources.feed_tab_species
+import plantaludum.shared.generated.resources.feed_tab_games
 
 /** Screens with their own action bar, where the navigation bar would take room and invite leaving. */
-private val HIDDEN_NAV_ROUTES = listOf(CreateQuizRoute::class, SpeciesSelectRoute::class)
+private val HIDDEN_NAV_ROUTES = listOf(CreateQuizRoute::class, SpeciesSelectRoute::class, GameRoute::class)
 
 /** [isCurrent] tells whether the screen shown belongs to the given route. */
 internal fun showsNavigationBar(isCurrent: (KClass<*>) -> Boolean): Boolean = HIDDEN_NAV_ROUTES.none(isCurrent)
@@ -79,7 +93,7 @@ fun AppShell() {
             composable<ExploreRoute> {
                 FeedScreenRoot(
                     contentPadding = innerPadding,
-                    onProfileClick = { nestedNav.navigateToTab(ProfileRoute) },
+                    onProfileClick = { nestedNav.navigate(ProfileRoute) { launchSingleTop = true } },
                     onFavoritesClick = { nestedNav.navigate(FavoritesRoute) },
                     onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, DetailOrigin.Explore)) },
                     onCreateQuizClick = { nestedNav.navigate(CreateQuizRoute) },
@@ -120,16 +134,47 @@ fun AppShell() {
                 FavoritesScreenRoot(
                     contentPadding = innerPadding,
                     onBack = { nestedNav.popBackStack() },
-                    onProfileClick = { nestedNav.navigateToTab(ProfileRoute) },
+                    onProfileClick = { nestedNav.navigate(ProfileRoute) { launchSingleTop = true } },
                     onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, DetailOrigin.Favorites)) },
                 )
             }
             composable<QuizDetailRoute> { entry ->
                 val route = entry.toRoute<QuizDetailRoute>()
+                // The shell shares the view model of the detail, so that the settings sheet follows
+                // the photos that arrive while it is open.
+                val detailViewModel = koinViewModel<QuizDetailViewModel>(
+                    key = "quiz-detail-${route.quizId}",
+                    parameters = { parametersOf(route.quizId) },
+                )
+                val detailState by detailViewModel.state.collectAsStateWithLifecycle()
+                var showGameSettings by rememberSaveable { mutableStateOf(false) }
                 QuizDetailScreenRoot(
                     quizId = route.quizId,
                     contentPadding = innerPadding,
                     onBack = { nestedNav.popBackStack() },
+                    onPlay = { showGameSettings = true },
+                    viewModel = detailViewModel,
+                )
+                val detail = (detailState as? QuizDetailState.Content)?.detail
+                if (showGameSettings && detail != null) {
+                    GameSettingsSheet(
+                        photoCounts = remember(detail) { detail.photoCounts() },
+                        onStart = { settings ->
+                            showGameSettings = false
+                            nestedNav.navigate(settings.toGameRoute(route.quizId))
+                        },
+                        onDismiss = { showGameSettings = false },
+                    )
+                }
+            }
+            composable<GameRoute> { entry ->
+                val route = entry.toRoute<GameRoute>()
+                GameScreenRoot(
+                    quizId = route.quizId,
+                    settings = route.settings(),
+                    contentPadding = innerPadding,
+                    // The game and its result are one entry, so one pop returns to the detail, whatever the replays.
+                    onLeave = { nestedNav.popBackStack<GameRoute>(inclusive = true) },
                 )
             }
             composable<RankingRoute> { PlaceholderScreen(Res.string.feed_tab_ranking, innerPadding) }
@@ -142,11 +187,14 @@ fun AppShell() {
                     onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, DetailOrigin.Search)) },
                 )
             }
-            composable<SpeciesRoute> { PlaceholderScreen(Res.string.feed_tab_species, innerPadding) }
+            composable<GamesRoute> { PlaceholderScreen(Res.string.feed_tab_games, innerPadding) }
+            composable<BiodexRoute> { PlaceholderScreen(Res.string.feed_tab_biodex, innerPadding) }
             composable<ProfileRoute> { DebugProfileScreenRoot(contentPadding = innerPadding) }
         }
     }
 }
 
 // The shell maps between the two features, so that neither depends on the other.
+private fun QuizDetail.photoCounts(): List<Int> = toPlayableQuiz().plants.map { it.photos.size }
+
 private fun SpeciesCandidate.toDraftSpecies() = DraftSpecies(taxonId, vernacularName, scientificNameFull)

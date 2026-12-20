@@ -45,6 +45,9 @@ sealed interface QuizDetailAction {
 
 /** One-shot effects for the screen. */
 sealed interface QuizDetailEvent {
-    /** "Start a game" while the game flow does not exist yet. */
-    data object ShowComingSoon : QuizDetailEvent
+    /** "Start a game" on a quiz loaded from the API: the game settings open over the detail. */
+    data object OpenGameSettings : QuizDetailEvent
+
+    /** "Start a game" on the offline snapshot of a favorite, which has too few photos for a game. */
+    data object ShowConnectionNeeded : QuizDetailEvent
 }

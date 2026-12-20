@@ -13,9 +13,17 @@ class NavigationBarVisibilityTest {
     }
 
     @Test
+    fun aGameAndItsResultHideTheBar() {
+        assertFalse(showsNavigationBar { it == GameRoute::class })
+    }
+
+    @Test
     fun otherScreensShowTheBar() {
         assertTrue(showsNavigationBar { it == ExploreRoute::class })
-        assertTrue(showsNavigationBar { it == SpeciesRoute::class })
+        assertTrue(showsNavigationBar { it == GamesRoute::class })
+        assertTrue(showsNavigationBar { it == FavoritesRoute::class })
+        assertTrue(showsNavigationBar { it == ProfileRoute::class })
+        assertTrue(showsNavigationBar { it == QuizDetailRoute::class })
         assertTrue(showsNavigationBar { false })
     }
 }

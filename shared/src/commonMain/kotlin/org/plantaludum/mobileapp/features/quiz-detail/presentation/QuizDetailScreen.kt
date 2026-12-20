@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -61,7 +62,7 @@ import org.plantaludum.mobileapp.features.explore.presentation.feed.toFeedError
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.detail_action_start
 import plantaludum.shared.generated.resources.detail_by_author
-import plantaludum.shared.generated.resources.detail_coming_soon
+import plantaludum.shared.generated.resources.detail_play_needs_connection
 import plantaludum.shared.generated.resources.detail_not_found
 import plantaludum.shared.generated.resources.detail_species_count
 import plantaludum.shared.generated.resources.favorites_cd_back
@@ -72,14 +73,17 @@ fun QuizDetailScreenRoot(
     quizId: String,
     contentPadding: PaddingValues = PaddingValues(),
     onBack: () -> Unit = {},
+    onPlay: () -> Unit = {},
     viewModel: QuizDetailViewModel = koinViewModel(key = "quiz-detail-$quizId", parameters = { parametersOf(quizId) }),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val currentOnPlay by rememberUpdatedState(onPlay)
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                QuizDetailEvent.ShowComingSoon -> snackbarHostState.showSnackbar(getString(Res.string.detail_coming_soon))
+                QuizDetailEvent.OpenGameSettings -> currentOnPlay()
+                QuizDetailEvent.ShowConnectionNeeded -> snackbarHostState.showSnackbar(getString(Res.string.detail_play_needs_connection))
             }
         }
     }

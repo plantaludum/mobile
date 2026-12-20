@@ -15,6 +15,7 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.toRoute
 import org.jetbrains.compose.resources.stringResource
+import kotlin.reflect.KClass
 
 /** Switches to a top-level tab, preserving each tab's own back stack and state. */
 fun NavController.navigateToTab(route: Any) = navigate(route) {
@@ -30,26 +31,20 @@ fun AppNavigationBar(
     modifier: Modifier = Modifier,
 ) {
     val currentDestination by navController.currentBackStackEntryAsState()
-    val detailTab = currentDestination
+    val detailOrigin = currentDestination
         ?.takeIf { it.destination.hasRoute(QuizDetailRoute::class) }
         ?.toRoute<QuizDetailRoute>()
         ?.origin
-        ?.selectedTab()
+    val hierarchy = currentDestination?.destination?.hierarchy
+    val selectedTab = selectedTab(detailOrigin) { route -> hierarchy?.any { it.hasRoute(route) } == true }
     NavigationBar(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         TopLevelDestination.entries.forEach { dest ->
-            val hierarchy = currentDestination?.destination?.hierarchy
-            // Screens pushed from Explore keep Explore selected. SpeciesSelectRoute is the species
-            // screen of the creation form, not the "Species" tab (SpeciesRoute).
-            val selected = if (detailTab != null) dest == detailTab else hierarchy?.any {
-                it.hasRoute(dest.route::class) ||
-                    (dest == TopLevelDestination.Explore && EXPLORE_PUSHED_ROUTES.any { route -> it.hasRoute(route) })
-            } == true
             val label = stringResource(dest.labelRes)
             NavigationBarItem(
-                selected = selected,
+                selected = dest == selectedTab,
                 onClick = { navController.navigateToTab(dest.route) },
                 icon = { Icon(imageVector = dest.icon, contentDescription = label) },
                 label = { Text(text = label) },
@@ -58,4 +53,14 @@ fun AppNavigationBar(
     }
 }
 
-private val EXPLORE_PUSHED_ROUTES = listOf(FavoritesRoute::class, CreateQuizRoute::class, SpeciesSelectRoute::class)
+private val EXPLORE_PUSHED_ROUTES = listOf(FavoritesRoute::class, ProfileRoute::class, CreateQuizRoute::class, SpeciesSelectRoute::class)
+
+/**
+ * The tab shown as selected, or null when the screen belongs to none. [detailOrigin] is the origin
+ * of the quiz detail on screen, if any; [isCurrent] tells whether the screen shown belongs to the
+ * given route.
+ */
+internal fun selectedTab(detailOrigin: DetailOrigin?, isCurrent: (KClass<*>) -> Boolean): TopLevelDestination? =
+    detailOrigin?.selectedTab()
+        ?: TopLevelDestination.entries.firstOrNull { isCurrent(it.route::class) }
+        ?: TopLevelDestination.Explore.takeIf { EXPLORE_PUSHED_ROUTES.any(isCurrent) }

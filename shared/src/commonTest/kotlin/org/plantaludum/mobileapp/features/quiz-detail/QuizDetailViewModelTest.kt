@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeoutOrNull
 import org.plantaludum.mobileapp.core.domain.DataError
 import org.plantaludum.mobileapp.features.`quiz-detail`.domain.ObservationsAvailability.PENDING
 import org.plantaludum.mobileapp.features.`quiz-detail`.domain.ObservationsAvailability.READY
@@ -27,6 +28,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -149,14 +151,37 @@ class QuizDetailViewModelTest {
     }
 
     @Test
-    fun playSendsOneComingSoonEvent() = runTest(dispatcher) {
+    fun playOpensTheGameSettingsOnAQuizLoadedFromTheApi() = runTest(dispatcher) {
         val viewModel = viewModel(FakeQuizDetailRepository(loaded(READY)))
         advanceUntilIdle()
 
         viewModel.onAction(QuizDetailAction.OnPlayClick)
         advanceUntilIdle()
 
-        assertEquals(QuizDetailEvent.ShowComingSoon, viewModel.events.first())
+        assertEquals(QuizDetailEvent.OpenGameSettings, viewModel.events.first())
+    }
+
+    @Test
+    fun playOnAnOfflineFavoriteAsksForAConnectionAndOpensNoSettings() = runTest(dispatcher) {
+        val viewModel = viewModel(FakeQuizDetailRepository(QuizDetailResult.OfflineSnapshot(quiz("q1"))), FakeFavoriteRepository(setOf("q1")))
+        advanceUntilIdle()
+
+        viewModel.onAction(QuizDetailAction.OnPlayClick)
+        advanceUntilIdle()
+
+        assertEquals(QuizDetailEvent.ShowConnectionNeeded, viewModel.events.first())
+        assertEquals(QuizDetailState.Snapshot(quiz("q1"), isFavorite = true), viewModel.state.value)
+    }
+
+    @Test
+    fun playDoesNothingWhileNoQuizIsShown() = runTest(dispatcher) {
+        val viewModel = viewModel(FakeQuizDetailRepository(QuizDetailResult.NotFound))
+        advanceUntilIdle()
+
+        viewModel.onAction(QuizDetailAction.OnPlayClick)
+        advanceUntilIdle()
+
+        assertNull(withTimeoutOrNull(1_000) { viewModel.events.first() })
     }
 
     /** A detail request that stays in flight until the test lets it answer. */

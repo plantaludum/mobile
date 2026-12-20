@@ -61,8 +61,7 @@ class QuizDetailViewModel(
         when (action) {
             QuizDetailAction.OnRetry -> load()
             QuizDetailAction.OnToggleFavorite -> toggleFavorite()
-            // The single hook of the game epic: navigate to the game here once it exists.
-            QuizDetailAction.OnPlayClick -> viewModelScope.launch { _events.send(QuizDetailEvent.ShowComingSoon) }
+            QuizDetailAction.OnPlayClick -> play()
             // Navigation belongs to the screen root.
             QuizDetailAction.OnBack -> Unit
         }
@@ -101,6 +100,15 @@ class QuizDetailViewModel(
                 if (current is QuizDetailState.Content) current.copy(detail = next, pendingRetries = retries) else current
             }
         }
+    }
+
+    private fun play() {
+        val event = when (_state.value) {
+            is QuizDetailState.Content -> QuizDetailEvent.OpenGameSettings
+            is QuizDetailState.Snapshot -> QuizDetailEvent.ShowConnectionNeeded
+            else -> return
+        }
+        viewModelScope.launch { _events.send(event) }
     }
 
     private fun toggleFavorite() {

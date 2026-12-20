@@ -12,8 +12,8 @@
     <string name="feed_tab_explore">Explore</string>
     <string name="feed_tab_ranking">Ranking</string>
     <string name="feed_tab_search">Search</string>
-    <string name="feed_tab_species">Species</string>
-    <string name="feed_tab_profile">My profile</string>
+    <string name="feed_tab_games">Games</string>
+    <string name="feed_tab_biodex">Biodex</string>
     <string name="feed_cd_menu">Menu</string>
     <string name="feed_cd_search">Search</string>
     <string name="feed_cd_favorite">Add to favorites</string>
@@ -82,7 +82,6 @@
         <item quantity="one">%1$d species</item>
         <item quantity="other">%1$d species</item>
     </plurals>
-    <string name="detail_coming_soon">Coming soon</string>
     <string name="detail_images_loading">Loading images…</string>
     <string name="detail_not_found">This quiz is no longer available.</string>
     <string name="detail_info_show">Show information</string>
@@ -135,4 +134,111 @@
     <string name="create_species_remove_title">Remove this species?</string>
     <string name="create_species_remove_message">“%1$s” will no longer be part of the quiz.</string>
     <string name="create_species_remove_confirm">Remove</string>
+
+    <!-- Playing a quiz -->
+    <string name="detail_play_needs_connection">A connection is needed to play.</string>
+    <string name="play_settings_tab_simple">Simple</string>
+    <string name="play_settings_tab_advanced">Advanced</string>
+    <string name="play_level_discovery">Discovery</string>
+    <string name="play_level_intermediate">Intermediate</string>
+    <string name="play_level_expert">Expert</string>
+    <string name="play_level_custom">Custom</string>
+    <string name="play_summary_all_plants">All %1$d plants</string>
+    <string name="play_summary_up_to_questions">Up to %1$d questions</string>
+    <string name="play_summary_names_common">Common name</string>
+    <string name="play_summary_names_scientific">Scientific name</string>
+    <string name="play_settings_not_possible">This quiz cannot be played yet: a game needs at least %1$d plants with photos.</string>
+    <string name="play_settings_plants_label">Number of plants</string>
+    <string name="play_settings_photos_label">Photos per question</string>
+    <string name="play_value_of_total">%1$d of %2$d</string>
+    <string name="play_settings_names_label">Names shown</string>
+    <string name="play_settings_names_both">Both</string>
+    <string name="play_settings_names_common">Common name</string>
+    <string name="play_settings_names_scientific">Scientific name</string>
+    <string name="play_settings_limit_label">Time limit</string>
+    <string name="play_settings_limit_description">%1$d seconds per question</string>
+    <string name="play_settings_start">Start the game</string>
+    <string name="play_loading">Preparing the game…</string>
+    <string name="play_cd_leave">Leave the game</string>
+    <string name="play_cd_close">Close</string>
+    <string name="play_hint_choose">Tap an answer to choose it</string>
+    <string name="play_hint_validate">Tap it again to validate</string>
+    <string name="play_feedback_right">Right answer!</string>
+    <string name="play_feedback_wrong">Wrong, it was: %1$s</string>
+    <string name="play_feedback_skipped">Question skipped</string>
+    <string name="play_cd_feedback_skipped">Question skipped, it was: %1$s</string>
+    <string name="play_feedback_time_up">Time is up</string>
+    <string name="play_cd_feedback_time_up">Time is up, it was: %1$s</string>
+    <string name="play_action_skip">Skip</string>
+    <string name="play_action_continue">Continue</string>
+    <string name="play_time_left">%1$d\u00A0s</string>
+    <string name="play_cd_elapsed">Time elapsed: %1$s</string>
+    <string name="play_cd_photo">Photo %1$d of %2$d of the plant to recognise</string>
+    <string name="play_cd_photo_revealed">Photo %1$d of %2$d: %3$s</string>
+    <string name="play_cd_answer_validate">Validate</string>
+    <string name="play_cd_answer_choose">Choose</string>
+    <string name="play_cd_answer_right">Right answer</string>
+    <string name="play_cd_answer_wrong">Your answer, wrong</string>
+    <string name="play_leave_title">Leave the game?</string>
+    <string name="play_leave_message">Your game will be lost.</string>
+    <string name="play_leave_stay">Keep playing</string>
+    <string name="play_leave_confirm">Leave</string>
+    <string name="play_result_score">%1$d/%2$d</string>
+    <string name="play_result_cd_score">%1$d right answers out of %2$d</string>
+    <string name="play_result_time">in %1$s</string>
+    <string name="play_result_names_both">Both names</string>
+    <string name="play_result_names_common">Common names</string>
+    <string name="play_result_names_scientific">Scientific names</string>
+    <string name="play_result_no_limit">No time limit</string>
+    <string name="play_result_limit">%1$d\u00A0s per question</string>
+    <string name="play_result_right_answer">Right answer</string>
+    <string name="play_result_your_answer">Your answer</string>
+    <string name="play_result_skipped">Question skipped</string>
+    <string name="play_result_time_up">Time is up</string>
+    <string name="play_result_cd_found">Found</string>
+    <string name="play_result_cd_missed">Missed</string>
+    <string name="play_result_cd_skipped">Skipped</string>
+    <string name="play_result_cd_time_up">Out of time</string>
+    <string name="play_result_finish">Finish</string>
+    <string name="play_result_replay">Replay</string>
+    <string name="play_result_replay_expert">Replay at Expert</string>
+    <string name="play_result_flawless">Flawless!</string>
+    <string name="play_result_flawless_time">Finished in %1$s</string>
+    <string name="play_result_credits">Photo credits</string>
+    <plurals name="play_summary_plants">
+        <item quantity="one">%1$d plant</item>
+        <item quantity="other">%1$d plants</item>
+    </plurals>
+    <plurals name="play_summary_questions">
+        <item quantity="one">%1$d question</item>
+        <item quantity="other">%1$d questions</item>
+    </plurals>
+    <plurals name="play_summary_photos">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <plurals name="play_summary_photos_per_question">
+        <item quantity="one">%1$d photo per question</item>
+        <item quantity="other">%1$d photos per question</item>
+    </plurals>
+    <plurals name="play_settings_left_out">
+        <item quantity="one">%1$d plant without a photo is left out.</item>
+        <item quantity="other">%1$d plants without a photo are left out.</item>
+    </plurals>
+    <plurals name="play_cd_time_left">
+        <item quantity="one">%1$d second left</item>
+        <item quantity="other">%1$d seconds left</item>
+    </plurals>
+    <plurals name="play_result_species">
+        <item quantity="one">The species played</item>
+        <item quantity="other">The %1$d species</item>
+    </plurals>
+    <plurals name="play_result_mistakes">
+        <item quantity="one">%1$d answer to review</item>
+        <item quantity="other">%1$d answers to review</item>
+    </plurals>
+    <plurals name="play_result_flawless_message">
+        <item quantity="one">You recognised the plant.</item>
+        <item quantity="other">You recognised the %1$d plants.</item>
+    </plurals>
 </resources>

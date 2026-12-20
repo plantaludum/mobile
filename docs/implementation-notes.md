@@ -69,5 +69,24 @@ a note when the code it describes changes.
 
 - Switch to a top-level tab only with navigateToTab; a plain navigate stacks a copy of the tab and loses its saved state.
 - All tabs share one flat nested NavHost, so a pushed screen belongs to no tab: add a new route to EXPLORE_PUSHED_ROUTES, or give it an origin as QuizDetailRoute does, otherwise no tab is selected.
+- The profile is a pushed screen of Explore, not a tab: open it with a plain navigate and launchSingleTop. navigateToTab would pop the favorites screen, so going back would not return to it.
 - A full-screen flow without the bottom bar must be added to HIDDEN_NAV_ROUTES in AppShell; contentPadding then carries only the system bottom inset, and the screen handles the top inset and the keyboard itself.
 - A pushed screen returns its result through the savedStateHandle of the previous back stack entry, and AppShell maps the types between the two features so that neither depends on the other.
+
+## quiz-play
+
+- The rules live in `features/quiz-play/domain` as pure functions (generator, reducer, clock); the view model only connects them. Add a rule there with a seeded test, not in the view model.
+- Photo sharing: a plant with one photo gives one question; otherwise two questions take `min(k, ceil(p / 2))` then `min(k, floor(p / 2))` photos after a shuffle, and no photo is repeated in a game. The generator accepts any number of photos per plant.
+- The clock reads a monotonic `TimeSource` on demand; the ticker only refreshes the display and notices the end of the limit. The ticker job is tracked apart from the clock, because the clock is paused before the state changes when an answer is shown.
+- The time runs only while a question waits for an answer, no confirmation is open and the screen is resumed. `GameScreenRoot` reports resume and pause; a new game starts paused until the first resume.
+- `runTest` runs the pending tasks of the scheduler before it returns, so a view model test that ends with the time running never finishes. `GameViewModelTest.gameTest` puts every game in the background at the end.
+- `GameRoute` carries the settings as flat values, because a route holds only simple types. The game and its result are one back stack entry, so leaving is one `popBackStack<GameRoute>(inclusive = true)`.
+- The quiz detail view model is created in `AppShell` with an explicit key and passed to the screen, so that the settings sheet reads the same state as the detail.
+- The last settings are an opaque string for `UserPreferences`; `GameSettingsCodec` owns the format, and an unreadable value gives Intermediate.
+- Durations use a non-breaking space before the unit (`20\u00A0s`), otherwise the unit wraps alone on a line.
+- The offline snapshot of a favorite has one photo per plant at most: the detail shows a connection message instead of the settings, and the game treats it as a connection error.
+- Interim rules, each removed by its issue:
+  - At most three photos per plant come from the API, so "3 photos" shows 2 at most and a replay can show the same photos (PLANT-79).
+  - The limit starts with the question, even if the photo is not loaded yet, and photos are not preloaded (PLANT-76).
+  - A game lives in memory only: the process death loses it (PLANT-75), and the confirmation to leave says that the game will be lost, unlike the mockup (PLANT-77).
+  - The mistakes of the result open nothing, so their arrows are not drawn (PLANT-86).

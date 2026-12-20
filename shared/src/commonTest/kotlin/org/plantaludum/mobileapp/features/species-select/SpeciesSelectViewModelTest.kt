@@ -49,6 +49,8 @@ private class FakeUserPreferences(show: Boolean = true) : UserPreferences {
     override suspend fun setShowSpeciesPhotos(show: Boolean) {
         value.value = show
     }
+    override val lastGameSettings: Flow<String?> = MutableStateFlow(null)
+    override suspend fun setLastGameSettings(settings: String) = Unit
 }
 
 /** Pages of 5 over [catalogue]; [answers] overrides the answer of a given page. */

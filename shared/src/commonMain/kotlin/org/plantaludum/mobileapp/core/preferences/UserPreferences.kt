@@ -2,10 +2,18 @@ package org.plantaludum.mobileapp.core.preferences
 
 import kotlinx.coroutines.flow.Flow
 
-/** Display preferences of this device. They hold no account data, so sign-out keeps them. */
+/** Preferences of this device. They hold no account data, so sign-out keeps them. */
 interface UserPreferences {
     /** Whether species cards show a photo; `true` until the user turns it off. */
     val showSpeciesPhotos: Flow<Boolean>
 
     suspend fun setShowSpeciesPhotos(show: Boolean)
+
+    /**
+     * Settings of the last game started, as text written by the game feature; null before the
+     * first game. The format belongs to that feature, so that this store knows no game rule.
+     */
+    val lastGameSettings: Flow<String?>
+
+    suspend fun setLastGameSettings(settings: String)
 }
