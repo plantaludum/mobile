@@ -33,3 +33,5 @@ DerivedData/
 .serena/
 .openidea/
 *.log
+
+.agents/skills
