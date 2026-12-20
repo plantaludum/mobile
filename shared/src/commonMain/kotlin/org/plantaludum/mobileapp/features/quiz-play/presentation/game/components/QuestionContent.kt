@@ -70,6 +70,7 @@ import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameIntent
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameRules
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameState
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.NameDisplay
+import org.plantaludum.mobileapp.features.`quiz-play`.domain.Outcome
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.PlantLabel
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.PlantPhoto
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.PlayableQuiz
@@ -90,6 +91,7 @@ import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.formatCl
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.photoDescription
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.feed_image_unavailable
+import plantaludum.shared.generated.resources.play_action_compare
 import plantaludum.shared.generated.resources.play_action_continue
 import plantaludum.shared.generated.resources.play_action_skip
 import plantaludum.shared.generated.resources.play_cd_elapsed
@@ -107,8 +109,9 @@ import kotlin.random.Random
 
 /**
  * One question of a game (Figma `1053:5258` and its states). The photo and the answers scroll
- * together on a small screen or with a large font, while the hint and the action stay at the
- * bottom. "Compare" from the mockup is not drawn: it belongs to a later batch.
+ * together on a small screen or with a large font, while the hint and the actions stay at the
+ * bottom. "Compare" joins "Continue" after a wrong answer only: a question skipped or out of time
+ * has no answer to compare.
  */
 @Composable
 fun QuestionContent(
@@ -141,8 +144,15 @@ fun QuestionContent(
                     Text(stringResource(Res.string.play_action_skip))
                 }
             } else {
-                Button(onClick = { onAction(GameAction.OnContinue) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(Res.string.play_action_continue))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (game.outcome is Outcome.Wrong) {
+                        OutlinedButton(onClick = { onAction(GameAction.OnCompare) }, modifier = Modifier.weight(1f)) {
+                            Text(stringResource(Res.string.play_action_compare))
+                        }
+                    }
+                    Button(onClick = { onAction(GameAction.OnContinue) }, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(Res.string.play_action_continue))
+                    }
                 }
             }
         }
@@ -390,7 +400,7 @@ private fun Feedback(feedback: FeedbackUi) {
     )
 }
 
-/** Says that the game will be lost, unlike the mockup, because games are not saved yet. */
+/** The game is saved when the player leaves, so the confirmation says that it can be resumed (Figma `1054:5937`). */
 @Composable
 private fun LeaveConfirmation(onStay: () -> Unit, onLeave: () -> Unit) {
     AlertDialog(

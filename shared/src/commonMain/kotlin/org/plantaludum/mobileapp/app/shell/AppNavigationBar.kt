@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -31,12 +32,9 @@ fun AppNavigationBar(
     modifier: Modifier = Modifier,
 ) {
     val currentDestination by navController.currentBackStackEntryAsState()
-    val detailOrigin = currentDestination
-        ?.takeIf { it.destination.hasRoute(QuizDetailRoute::class) }
-        ?.toRoute<QuizDetailRoute>()
-        ?.origin
+    val origin = originOf(currentDestination?.pushedRoute())
     val hierarchy = currentDestination?.destination?.hierarchy
-    val selectedTab = selectedTab(detailOrigin) { route -> hierarchy?.any { it.hasRoute(route) } == true }
+    val selectedTab = selectedTab(origin) { route -> hierarchy?.any { it.hasRoute(route) } == true }
     NavigationBar(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -53,14 +51,24 @@ fun AppNavigationBar(
     }
 }
 
-private val EXPLORE_PUSHED_ROUTES = listOf(FavoritesRoute::class, ProfileRoute::class, CreateQuizRoute::class, SpeciesSelectRoute::class)
+/** The route of this entry when it carries an origin, null otherwise. */
+private fun NavBackStackEntry.pushedRoute(): Any? = when {
+    destination.hasRoute(QuizDetailRoute::class) -> toRoute<QuizDetailRoute>()
+    destination.hasRoute(FavoritesRoute::class) -> toRoute<FavoritesRoute>()
+    destination.hasRoute(ProfileRoute::class) -> toRoute<ProfileRoute>()
+    destination.hasRoute(CreateQuizRoute::class) -> toRoute<CreateQuizRoute>()
+    else -> null
+}
+
+// The species selection carries no origin: it hides the bar, so its tab is never seen.
+private val EXPLORE_PUSHED_ROUTES = listOf(SpeciesSelectRoute::class)
 
 /**
- * The tab shown as selected, or null when the screen belongs to none. [detailOrigin] is the origin
- * of the quiz detail on screen, if any; [isCurrent] tells whether the screen shown belongs to the
- * given route.
+ * The tab shown as selected, or null when the screen belongs to none. [origin] is the tab that the
+ * pushed screen shown was opened from, if it carries one; [isCurrent] tells whether the screen
+ * shown belongs to the given route.
  */
-internal fun selectedTab(detailOrigin: DetailOrigin?, isCurrent: (KClass<*>) -> Boolean): TopLevelDestination? =
-    detailOrigin?.selectedTab()
+internal fun selectedTab(origin: TopLevelDestination?, isCurrent: (KClass<*>) -> Boolean): TopLevelDestination? =
+    origin
         ?: TopLevelDestination.entries.firstOrNull { isCurrent(it.route::class) }
         ?: TopLevelDestination.Explore.takeIf { EXPLORE_PUSHED_ROUTES.any(isCurrent) }

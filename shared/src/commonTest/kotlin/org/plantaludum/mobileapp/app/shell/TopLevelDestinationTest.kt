@@ -17,24 +17,45 @@ class TopLevelDestinationTest {
     @Test
     fun eachTabSelectsItself() {
         TopLevelDestination.entries.forEach { tab ->
-            assertEquals(tab, selectedTab(detailOrigin = null) { it == tab.route::class })
+            assertEquals(tab, selectedTab(origin = null) { it == tab.route::class })
+        }
+    }
+
+    private val origins = listOf(TopLevelDestination.Explore, TopLevelDestination.Search, TopLevelDestination.Games)
+
+    private fun pushedRoutes(origin: TopLevelDestination): List<Any> =
+        listOf(QuizDetailRoute("q1", origin), FavoritesRoute(origin), ProfileRoute(origin), CreateQuizRoute(origin))
+
+    @Test
+    fun aPushedScreenKeepsTheTabItWasOpenedFrom() {
+        origins.forEach { origin ->
+            pushedRoutes(origin).forEach { route ->
+                assertEquals(origin, selectedTab(originOf(route)) { it == route::class }, "$route")
+            }
         }
     }
 
     @Test
-    fun theProfileAndTheFavoritesKeepExploreSelected() {
-        assertEquals(TopLevelDestination.Explore, selectedTab(detailOrigin = null) { it == ProfileRoute::class })
-        assertEquals(TopLevelDestination.Explore, selectedTab(detailOrigin = null) { it == FavoritesRoute::class })
+    fun aPushedRouteWithoutAnOriginBelongsToExplore() {
+        listOf(QuizDetailRoute("q1"), FavoritesRoute(), ProfileRoute(), CreateQuizRoute()).forEach { route ->
+            assertEquals(TopLevelDestination.Explore, selectedTab(originOf(route)) { it == route::class }, "$route")
+        }
     }
 
     @Test
-    fun aQuizDetailKeepsTheTabItWasOpenedFrom() {
-        assertEquals(TopLevelDestination.Search, selectedTab(DetailOrigin.Search) { it == QuizDetailRoute::class })
-        assertEquals(TopLevelDestination.Explore, selectedTab(DetailOrigin.Favorites) { it == QuizDetailRoute::class })
+    fun theSpeciesSelectionKeepsExploreAndCarriesNoOrigin() {
+        val route = SpeciesSelectRoute(emptyList(), remainingSlots = 3)
+        assertNull(originOf(route))
+        assertEquals(TopLevelDestination.Explore, selectedTab(originOf(route)) { it == route::class })
+    }
+
+    @Test
+    fun aTabCarriesNoOrigin() {
+        TopLevelDestination.entries.forEach { assertNull(originOf(it.route)) }
     }
 
     @Test
     fun aScreenOutsideEveryTabSelectsNone() {
-        assertNull(selectedTab(detailOrigin = null) { false })
+        assertNull(selectedTab(origin = null) { false })
     }
 }

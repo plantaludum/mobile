@@ -2,7 +2,7 @@ package org.plantaludum.mobileapp.features.`quiz-play`.domain
 
 import kotlin.time.Duration
 
-/** What the player learns at the end of a game. It holds no points and is not kept. */
+/** What the player learns at the end of a game. It holds no points; the device keeps the game it comes from. */
 data class GameResult(
     val rightCount: Int,
     val questionCount: Int,
@@ -30,6 +30,8 @@ data class PlantResult(
 )
 
 data class Mistake(
+    /** Position of the question in the game, which opens its comparison. */
+    val questionIndex: Int,
     /** The right plant of the question. */
     val plant: PlantLabel,
     /** Never [Outcome.Right]. */
@@ -50,6 +52,8 @@ fun GameState.toResult(settings: GameSettings, elapsed: Duration): GameResult {
             val first = ofPlant.first().first
             PlantResult(label = first.label, photo = first.photos.first(), outcomes = ofPlant.map { it.second })
         },
-        mistakes = answered.filter { it.second != Outcome.Right }.map { (question, outcome) -> Mistake(question.label, outcome) },
+        mistakes = answered.withIndex()
+            .filter { it.value.second != Outcome.Right }
+            .map { (index, answer) -> Mistake(index, answer.first.label, answer.second) },
     )
 }

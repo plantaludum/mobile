@@ -44,11 +44,13 @@ import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.QuizDetailS
 import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.QuizDetailViewModel
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.toPlayableQuiz
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.GameScreenRoot
+import org.plantaludum.mobileapp.features.`quiz-play`.presentation.games.GamesAction
+import org.plantaludum.mobileapp.features.`quiz-play`.presentation.games.GamesScreenRoot
+import org.plantaludum.mobileapp.features.`quiz-play`.presentation.games.GamesViewModel
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.settings.GameSettingsSheet
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.feed_tab_biodex
 import plantaludum.shared.generated.resources.feed_tab_ranking
-import plantaludum.shared.generated.resources.feed_tab_games
 
 /** Screens with their own action bar, where the navigation bar would take room and invite leaving. */
 private val HIDDEN_NAV_ROUTES = listOf(CreateQuizRoute::class, SpeciesSelectRoute::class, GameRoute::class)
@@ -59,7 +61,7 @@ internal fun showsNavigationBar(isCurrent: (KClass<*>) -> Boolean): Boolean = HI
 /**
  * App shell: owns the bottom navigation bar and a nested NavHost for the
  * top-level tabs. Reached signed in or anonymously (Welcome "Continue without
- * account"). Explore and Search have real content; the rest are placeholders
+ * account"). Explore, Search and Games have real content; the rest are placeholders
  * until their features land.
  */
 @Composable
@@ -93,21 +95,22 @@ fun AppShell() {
             composable<ExploreRoute> {
                 FeedScreenRoot(
                     contentPadding = innerPadding,
-                    onProfileClick = { nestedNav.navigate(ProfileRoute) { launchSingleTop = true } },
-                    onFavoritesClick = { nestedNav.navigate(FavoritesRoute) },
-                    onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, DetailOrigin.Explore)) },
-                    onCreateQuizClick = { nestedNav.navigate(CreateQuizRoute) },
+                    onProfileClick = { nestedNav.navigate(ProfileRoute(TopLevelDestination.Explore)) { launchSingleTop = true } },
+                    onFavoritesClick = { nestedNav.navigate(FavoritesRoute(TopLevelDestination.Explore)) },
+                    onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, TopLevelDestination.Explore)) },
+                    onCreateQuizClick = { nestedNav.navigate(CreateQuizRoute(TopLevelDestination.Explore)) },
                 )
             }
             composable<CreateQuizRoute> { entry ->
+                val origin = entry.toRoute<CreateQuizRoute>().origin
                 CreateQuizScreenRoot(
                     contentPadding = innerPadding,
                     onBack = { nestedNav.popBackStack() },
                     onAddSpecies = { excluded, remaining -> nestedNav.navigate(SpeciesSelectRoute(excluded, remaining)) },
                     speciesResult = entry.savedStateHandle,
-                    // The form leaves the stack, so going back from the new quiz returns to the feed.
+                    // The form leaves the stack, so going back from the new quiz returns to the screen before it.
                     onCreated = { quizId ->
-                        nestedNav.navigate(QuizDetailRoute(quizId, DetailOrigin.Explore)) {
+                        nestedNav.navigate(QuizDetailRoute(quizId, origin)) {
                             popUpTo<CreateQuizRoute> { inclusive = true }
                         }
                     },
@@ -130,12 +133,13 @@ fun AppShell() {
                     onCancel = { nestedNav.popBackStack() },
                 )
             }
-            composable<FavoritesRoute> {
+            composable<FavoritesRoute> { entry ->
+                val origin = entry.toRoute<FavoritesRoute>().origin
                 FavoritesScreenRoot(
                     contentPadding = innerPadding,
                     onBack = { nestedNav.popBackStack() },
-                    onProfileClick = { nestedNav.navigate(ProfileRoute) { launchSingleTop = true } },
-                    onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, DetailOrigin.Favorites)) },
+                    onProfileClick = { nestedNav.navigate(ProfileRoute(origin)) { launchSingleTop = true } },
+                    onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, origin)) },
                 )
             }
             composable<QuizDetailRoute> { entry ->
@@ -172,8 +176,9 @@ fun AppShell() {
                 GameScreenRoot(
                     quizId = route.quizId,
                     settings = route.settings(),
+                    resumedGameId = route.resumedGameId,
                     contentPadding = innerPadding,
-                    // The game and its result are one entry, so one pop returns to the detail, whatever the replays.
+                    // The game and its result are one entry, so one pop returns to the detail or to Games, whatever the replays.
                     onLeave = { nestedNav.popBackStack<GameRoute>(inclusive = true) },
                 )
             }
@@ -184,10 +189,33 @@ fun AppShell() {
                     // "See all quizzes" from an offline filtered search opens the
                     // Explorer tab; Search keeps its term and filters (saveState/restoreState).
                     onShowAllQuizzes = { nestedNav.navigateToTab(ExploreRoute) },
-                    onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, DetailOrigin.Search)) },
+                    onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, TopLevelDestination.Search)) },
                 )
             }
-            composable<GamesRoute> { PlaceholderScreen(Res.string.feed_tab_games, innerPadding) }
+            composable<GamesRoute> {
+                val gamesViewModel = koinViewModel<GamesViewModel>()
+                val gamesState by gamesViewModel.state.collectAsStateWithLifecycle()
+                val origin = TopLevelDestination.Games
+                GamesScreenRoot(
+                    contentPadding = innerPadding,
+                    onProfileClick = { nestedNav.navigate(ProfileRoute(origin)) { launchSingleTop = true } },
+                    onFavoritesClick = { nestedNav.navigate(FavoritesRoute(origin)) },
+                    onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, origin)) },
+                    onCreateQuizClick = { nestedNav.navigate(CreateQuizRoute(origin)) },
+                    onExploreClick = { nestedNav.navigateToTab(ExploreRoute) },
+                    onResumeGame = { quizId, settings, gameId -> nestedNav.navigate(settings.toGameRoute(quizId, gameId)) },
+                    onStartGame = { quizId, settings -> nestedNav.navigate(settings.toGameRoute(quizId)) },
+                    viewModel = gamesViewModel,
+                )
+                gamesState.settings?.let { request ->
+                    GameSettingsSheet(
+                        photoCounts = request.photoCounts,
+                        proposed = request.proposed,
+                        onStart = { gamesViewModel.onAction(GamesAction.OnGameStart(it)) },
+                        onDismiss = { gamesViewModel.onAction(GamesAction.OnSettingsDismiss) },
+                    )
+                }
+            }
             composable<BiodexRoute> { PlaceholderScreen(Res.string.feed_tab_biodex, innerPadding) }
             composable<ProfileRoute> { DebugProfileScreenRoot(contentPadding = innerPadding) }
         }

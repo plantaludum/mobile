@@ -15,9 +15,13 @@ class GameClock(
     private val timeSource: TimeSource.WithComparableMarks,
     /** Time for one question, or null without a limit. */
     private val questionLimit: Duration?,
+    /** Time already spent on the questions before the current one, for a game that resumes. */
+    previousQuestionsElapsed: Duration = Duration.ZERO,
+    /** Time already spent on the current question, for a game that resumes. */
+    questionElapsed: Duration = Duration.ZERO,
 ) {
-    private var previousQuestions = Duration.ZERO
-    private var questionBeforePause = Duration.ZERO
+    private var previousQuestions = previousQuestionsElapsed
+    private var questionBeforePause = questionElapsed
     private var runningSince: ComparableTimeMark? = null
 
     val isRunning: Boolean get() = runningSince != null
@@ -28,6 +32,9 @@ class GameClock(
             val elapsed = questionBeforePause + (runningSince?.elapsedNow() ?: Duration.ZERO)
             return if (questionLimit != null) elapsed.coerceAtMost(questionLimit) else elapsed
         }
+
+    /** Time spent on the questions before the current one. */
+    val previousQuestionsElapsed: Duration get() = previousQuestions
 
     /** Time spent on every question since the start of the game. */
     val elapsed: Duration get() = previousQuestions + questionElapsed

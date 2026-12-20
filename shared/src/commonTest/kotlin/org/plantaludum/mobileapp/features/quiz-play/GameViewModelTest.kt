@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.features.`quiz-play`
 
+import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -51,6 +52,8 @@ class GameViewModelTest {
     private val loaded = QuizDetailResult.Loaded(quizDetailWithPhotos(3, 3, 3, 3, 3))
 
     private val created = mutableListOf<GameViewModel>()
+    private val games = FakeQuizGameRepository()
+    private var nextGameId = 1
 
     /**
      * runTest runs the pending tasks of the scheduler before it returns, so a game whose time still
@@ -69,12 +72,33 @@ class GameViewModelTest {
         repository: FakeQuizDetailRepository = FakeQuizDetailRepository(loaded),
         settings: GameSettings = intermediate,
         inForeground: Boolean = true,
+        resumedGameId: String? = null,
+        savedState: SavedStateHandle = SavedStateHandle(),
     ): GameViewModel {
-        val viewModel = GameViewModel("q1", settings, repository, testScheduler.timeSource, Random(7)).also { created += it }
+        val viewModel = newViewModel(repository, settings, resumedGameId, savedState)
         if (inForeground) viewModel.onAction(GameAction.OnResume)
         runCurrent()
         return viewModel
     }
+
+    /** The games get the ids `game-1`, `game-2`, ... in the order they start, and are written in the scope of the test. */
+    private fun TestScope.newViewModel(
+        repository: FakeQuizDetailRepository = FakeQuizDetailRepository(loaded),
+        settings: GameSettings = intermediate,
+        resumedGameId: String? = null,
+        savedState: SavedStateHandle = SavedStateHandle(),
+    ) = GameViewModel(
+        quizId = "q1",
+        initialSettings = settings,
+        resumedGameId = resumedGameId,
+        savedState = savedState,
+        repository = repository,
+        games = games,
+        appScope = this,
+        timeSource = testScheduler.timeSource,
+        random = Random(7),
+        newGameId = { "game-${nextGameId++}" },
+    ).also { created += it }
 
     private val GameViewModel.playing get() = state.value as GameUiState.Playing
     private val GameViewModel.rightAnswer get() = playing.game.question!!.plant.taxonId
@@ -95,7 +119,7 @@ class GameViewModelTest {
 
     @Test
     fun theGameWaitsWhileTheQuizIsLoadedThenShowsTheFirstQuestion() = gameTest {
-        val viewModel = GameViewModel("q1", intermediate, FakeQuizDetailRepository(loaded), testScheduler.timeSource, Random(7))
+        val viewModel = newViewModel()
         assertEquals(GameUiState.Loading, viewModel.state.value)
 
         runCurrent()

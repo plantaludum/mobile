@@ -120,4 +120,41 @@ class GameClockTest {
         time += 6.seconds
         assertEquals(6.seconds, clock.elapsed)
     }
+
+    @Test
+    fun aResumedGameContinuesFromItsSavedTimes() {
+        val clock = GameClock(time, questionLimit = null, previousQuestionsElapsed = 50.seconds, questionElapsed = 34.seconds)
+        assertFalse(clock.isRunning)
+        time += 1.minutes
+        assertEquals(84.seconds, clock.elapsed)
+        assertEquals(34.seconds, clock.questionElapsed)
+
+        clock.resume()
+        time += 6.seconds
+        assertEquals(90.seconds, clock.elapsed)
+
+        clock.nextQuestion()
+        assertEquals(90.seconds, clock.previousQuestionsElapsed)
+        assertEquals(Duration.ZERO, clock.questionElapsed)
+    }
+
+    @Test
+    fun aResumedQuestionKeepsTheTimeItHadLeft() {
+        val clock = GameClock(time, QUESTION_TIME_LIMIT, previousQuestionsElapsed = 40.seconds, questionElapsed = 8.seconds)
+        assertEquals(12.seconds, clock.remaining)
+
+        clock.resume()
+        time += 5.seconds
+        assertEquals(7.seconds, clock.remaining)
+        time += 30.seconds
+        assertEquals(Duration.ZERO, clock.remaining)
+        assertEquals(60.seconds, clock.elapsed)
+    }
+
+    @Test
+    fun aQuestionSavedAtTheEndOfItsLimitHasNoTimeLeft() {
+        val clock = GameClock(time, QUESTION_TIME_LIMIT, questionElapsed = 25.seconds)
+        assertEquals(Duration.ZERO, clock.remaining)
+        assertEquals(20.seconds, clock.questionElapsed)
+    }
 }

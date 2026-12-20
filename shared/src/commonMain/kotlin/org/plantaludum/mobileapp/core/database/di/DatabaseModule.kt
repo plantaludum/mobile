@@ -10,4 +10,5 @@ val databaseModule = module {
     single { get<PlantaludumDatabase>().quizDao() }
     single { get<PlantaludumDatabase>().cacheMaintenanceDao() }
     single { get<PlantaludumDatabase>().favoriteDao() }
+    single { get<PlantaludumDatabase>().quizGameDao() }
 }

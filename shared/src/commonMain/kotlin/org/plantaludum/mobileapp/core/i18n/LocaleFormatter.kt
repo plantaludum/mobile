@@ -13,6 +13,38 @@ interface LocaleFormatter {
 
     /** `HH:mm` for an `HH:mm[:ss]` time (the local time of the place, seconds dropped); null when unreadable. */
     fun formatTime(isoTime: String): String?
+
+    /**
+     * The day of the instant [epochMillis] as seen at [nowEpochMillis], in the time zone of the
+     * device. It counts calendar days, not spans of 24 hours: one minute before midnight is yesterday.
+     */
+    fun relativeDay(epochMillis: Long, nowEpochMillis: Long): RelativeDay
+}
+
+/** The day of a past event, as a list of recent items names it. */
+sealed interface RelativeDay {
+    data object Today : RelativeDay
+    data object Yesterday : RelativeDay
+
+    /** One of the five days before yesterday. [name] is the day of the week in the device language, capitalized. */
+    data class Weekday(val name: String) : RelativeDay
+
+    /** An older day. [text] is its medium date in the device language. */
+    data class Date(val text: String) : RelativeDay
+}
+
+/** Last number of days before today that is named by its day of the week. */
+private const val LAST_WEEKDAY_DAYS_AGO = 6
+
+/**
+ * The day [daysAgo] calendar days before today. A day in the future, as after a change of the
+ * clock of the device, counts as today.
+ */
+internal fun relativeDay(daysAgo: Long, weekday: () -> String, date: () -> String): RelativeDay = when {
+    daysAgo <= 0 -> RelativeDay.Today
+    daysAgo == 1L -> RelativeDay.Yesterday
+    daysAgo <= LAST_WEEKDAY_DAYS_AGO -> RelativeDay.Weekday(weekday().replaceFirstChar { it.titlecase() })
+    else -> RelativeDay.Date(date())
 }
 
 /** The formatter backed by the platform: `java.util`/`java.text` on Android, Foundation on iOS. */
@@ -20,6 +52,7 @@ expect object PlatformLocaleFormatter : LocaleFormatter {
     override fun countryName(isoCode: String): String?
     override fun formatDate(isoDate: String): String
     override fun formatTime(isoTime: String): String?
+    override fun relativeDay(epochMillis: Long, nowEpochMillis: Long): RelativeDay
 }
 
 private val ISO_COUNTRY = Regex("^[A-Z]{2}$")

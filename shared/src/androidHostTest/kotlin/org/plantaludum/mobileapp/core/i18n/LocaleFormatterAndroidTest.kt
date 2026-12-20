@@ -1,8 +1,11 @@
 package org.plantaludum.mobileapp.core.i18n
 
+import java.text.SimpleDateFormat
 import java.util.Locale
+import java.util.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -32,6 +35,56 @@ class LocaleFormatterAndroidTest {
     @Test
     fun anUnreadableDateIsReturnedAsIs() {
         assertEquals("21/05/2021", PlatformLocaleFormatter.formatDate("21/05/2021", Locale.FRENCH))
+    }
+
+    private val paris = TimeZone.getTimeZone("Europe/Paris")
+
+    /** The instant of a `yyyy-MM-dd HH:mm` local time in Paris. */
+    private fun at(local: String): Long =
+        SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).apply { timeZone = paris }.parse(local)!!.time
+
+    private fun day(event: String, now: String, locale: Locale = Locale.FRENCH) =
+        PlatformLocaleFormatter.relativeDay(at(event), at(now), locale, paris)
+
+    @Test
+    fun aGameOfTheSameDayIsToday() {
+        assertEquals(RelativeDay.Today, day("2026-03-18 09:59", now = "2026-03-18 10:00"))
+        assertEquals(RelativeDay.Today, day("2026-03-18 00:00", now = "2026-03-18 23:59"))
+    }
+
+    @Test
+    fun midnightSeparatesTodayFromYesterday() {
+        assertEquals(RelativeDay.Yesterday, day("2026-03-17 23:59", now = "2026-03-18 00:00"))
+        assertEquals(RelativeDay.Yesterday, day("2026-03-17 00:00", now = "2026-03-18 23:59"))
+        // Still the 17th in UTC: only the time zone of the device counts.
+        assertEquals(RelativeDay.Yesterday, day("2026-03-17 23:45", now = "2026-03-18 00:30"))
+    }
+
+    @Test
+    fun aDayOfTwentyThreeHoursIsStillOneDay() {
+        assertEquals(RelativeDay.Yesterday, day("2026-03-29 00:30", now = "2026-03-30 00:10"))
+        assertEquals(RelativeDay.Weekday("Samedi"), day("2026-03-28 23:50", now = "2026-03-30 00:10"))
+    }
+
+    @Test
+    fun theFiveDaysBeforeYesterdayAreNamedInTheLanguage() {
+        assertEquals(RelativeDay.Weekday("Lundi"), day("2026-03-16 23:59", now = "2026-03-18 00:00"))
+        assertEquals(RelativeDay.Weekday("Jeudi"), day("2026-03-12 00:00", now = "2026-03-18 23:59"))
+        assertEquals(RelativeDay.Weekday("Thursday"), day("2026-03-12 12:00", now = "2026-03-18 10:00", Locale.ENGLISH))
+    }
+
+    @Test
+    fun theSeventhDayBeforeAndOlderShowTheDate() {
+        val french = assertIs<RelativeDay.Date>(day("2026-03-11 23:59", now = "2026-03-18 00:00")).text
+        assertTrue("11" in french && "mars" in french && "2026" in french, french)
+        val english = assertIs<RelativeDay.Date>(day("2026-03-11 12:00", now = "2026-03-18 10:00", Locale.ENGLISH)).text
+        assertTrue("11" in english && "Mar" in english, english)
+        assertIs<RelativeDay.Date>(day("2025-03-18 10:00", now = "2026-03-18 10:00"))
+    }
+
+    @Test
+    fun aGameAfterNowIsToday() {
+        assertEquals(RelativeDay.Today, day("2026-03-19 10:00", now = "2026-03-18 10:00"))
     }
 
     @Test

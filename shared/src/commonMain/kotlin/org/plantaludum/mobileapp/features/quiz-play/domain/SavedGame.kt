@@ -1,0 +1,51 @@
+package org.plantaludum.mobileapp.features.`quiz-play`.domain
+
+import kotlin.time.Duration
+
+enum class GameStatus { IN_PROGRESS, COMPLETED, ABANDONED }
+
+/**
+ * A game as the device keeps it: enough to resume it on the same question, with the same photos
+ * and answers, and to replay the quiz without a request.
+ */
+data class SavedGame(
+    /** Created on the device when the game starts, and never reused. */
+    val id: String,
+    /** Every plant of the quiz, also those not played: they can be wrong answers to compare. */
+    val quiz: PlayableQuiz,
+    val settings: GameSettings,
+    /** The exact state, without the selected answer, which is never kept. */
+    val state: GameState,
+    /** Time spent on the questions before the current one. */
+    val previousQuestionsElapsed: Duration,
+    /** Time spent on the current question. */
+    val questionElapsed: Duration,
+    val status: GameStatus = GameStatus.IN_PROGRESS,
+)
+
+/** What the resume card shows of the game in progress. */
+data class GameInProgress(
+    val gameId: String,
+    val quizId: String,
+    val quizName: String,
+    /** Question reached, from 1. */
+    val questionNumber: Int,
+    val questionCount: Int,
+    val settings: GameSettings,
+    /** A photo of the question reached. */
+    val photo: PlantPhoto?,
+)
+
+/** The last finished game of a quiz, as the list of recent quizzes shows it. */
+data class RecentQuiz(
+    val gameId: String,
+    val quizId: String,
+    val quizName: String,
+    /** Epoch milliseconds. */
+    val endedAt: Long,
+    val settings: GameSettings,
+    val rightCount: Int,
+    val questionCount: Int,
+    /** A photo of the game. */
+    val photo: PlantPhoto?,
+)

@@ -7,6 +7,9 @@ import androidx.room.Transaction
 /**
  * Purges the cache-policy tables. This is the single place that knows what is disposable:
  * only `cache` tables are listed here, never durable ones. Called on logout.
+ *
+ * The durable tables stay out of it: `favorite_quiz` and `favorite_pending_op`, and `quiz_game`,
+ * whose games must survive a sign-out so that the player finds them at the next sign-in.
  */
 @Dao
 interface CacheMaintenanceDao {

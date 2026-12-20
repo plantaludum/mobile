@@ -21,6 +21,8 @@ data class GameSettingsState(
     val wantedCustom: GameRules = GameLevel.INTERMEDIATE.rules,
     /** Number of photos of each species of the quiz. */
     val photoCounts: List<Int> = emptyList(),
+    /** "Start the game" found a game in progress and asks before abandoning it. */
+    val isAbandonConfirmationOpen: Boolean = false,
 ) {
     val playablePlants: Int get() = photoCounts.count { it > 0 }
     val plantsLeftOut: Int get() = photoCounts.size - playablePlants
@@ -64,8 +66,11 @@ data class LevelSummary(
 )
 
 sealed interface GameSettingsAction {
-    /** The sheet opens: the settings of the last game started are proposed again. */
-    data object OnOpen : GameSettingsAction
+    /**
+     * The sheet opens with [proposed], the settings of the last finished game of this quiz, or
+     * with those of the last game started on this device when it is null.
+     */
+    data class OnOpen(val proposed: GameSettings? = null) : GameSettingsAction
     data class OnQuizChange(val photoCounts: List<Int>) : GameSettingsAction
     data class OnTabSelect(val tab: SettingsTab) : GameSettingsAction
     data class OnLevelSelect(val level: GameLevel) : GameSettingsAction
@@ -74,6 +79,12 @@ sealed interface GameSettingsAction {
     data class OnNamesChange(val names: NameDisplay) : GameSettingsAction
     data class OnTimeLimitChange(val limited: Boolean) : GameSettingsAction
     data object OnStart : GameSettingsAction
+
+    /** The player accepts to abandon the game in progress, so that the new game starts. */
+    data object OnConfirmAbandon : GameSettingsAction
+
+    /** The player keeps the game in progress: the sheet stays open and nothing is stored. */
+    data object OnKeepGameInProgress : GameSettingsAction
 }
 
 sealed interface GameSettingsEvent {

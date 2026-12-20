@@ -1,6 +1,7 @@
 package org.plantaludum.mobileapp.features.`quiz-detail`
 
 import org.plantaludum.mobileapp.core.i18n.LocaleFormatter
+import org.plantaludum.mobileapp.core.i18n.RelativeDay
 import org.plantaludum.mobileapp.features.`quiz-detail`.domain.SpeciesObservation
 import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.InfoRow
 import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.observationRows
@@ -12,6 +13,7 @@ private object FakeFormatter : LocaleFormatter {
     override fun countryName(isoCode: String): String? = mapOf("ES" to "Espagne", "FR" to "France")[isoCode]
     override fun formatDate(isoDate: String): String = "date($isoDate)"
     override fun formatTime(isoTime: String): String? = isoTime.take(5).takeIf { it.length == 5 }
+    override fun relativeDay(epochMillis: Long, nowEpochMillis: Long): RelativeDay = RelativeDay.Today
 }
 
 private fun observation(

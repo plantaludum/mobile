@@ -14,14 +14,22 @@ import org.plantaludum.mobileapp.core.preferences.UserPreferences
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameLevel
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameRules
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameSettings
+import org.plantaludum.mobileapp.features.`quiz-play`.domain.QuizGameRepository
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.decodeGameSettings
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.encode
 
 /**
  * Settings sheet of a game. It proposes the settings of the last game started on this device, and
  * stores the new ones only when a game starts: closing the sheet keeps the previous ones.
+ *
+ * When another game can be resumed, "Start the game" first asks whether to abandon it. Nothing is
+ * abandoned here: the game screen does it once the new game is ready, so that a quiz that fails
+ * to load leaves the first game in place.
  */
-class GameSettingsViewModel(private val preferences: UserPreferences) : ViewModel() {
+class GameSettingsViewModel(
+    private val preferences: UserPreferences,
+    private val games: QuizGameRepository,
+) : ViewModel() {
 
     private val _state = MutableStateFlow(GameSettingsState())
     val state: StateFlow<GameSettingsState> = _state.asStateFlow()
@@ -29,9 +37,12 @@ class GameSettingsViewModel(private val preferences: UserPreferences) : ViewMode
     private val _events = Channel<GameSettingsEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
+    /** True from "Start the game" until its game is sent, so that a second tap starts nothing more. */
+    private var isStarting = false
+
     fun onAction(action: GameSettingsAction) {
         when (action) {
-            GameSettingsAction.OnOpen -> proposeLastSettings()
+            is GameSettingsAction.OnOpen -> propose(action.proposed)
             is GameSettingsAction.OnQuizChange -> _state.update { it.copy(photoCounts = action.photoCounts) }
             is GameSettingsAction.OnTabSelect -> _state.update { it.copy(tab = action.tab) }
             is GameSettingsAction.OnLevelSelect -> _state.update { it.copy(level = action.level) }
@@ -39,13 +50,17 @@ class GameSettingsViewModel(private val preferences: UserPreferences) : ViewMode
             is GameSettingsAction.OnPhotosChange -> updateCustom { it.copy(photosPerQuestion = action.count) }
             is GameSettingsAction.OnNamesChange -> updateCustom { it.copy(names = action.names) }
             is GameSettingsAction.OnTimeLimitChange -> updateCustom { it.copy(timeLimited = action.limited) }
-            GameSettingsAction.OnStart -> start()
+            GameSettingsAction.OnStart -> startOrAskFirst()
+            GameSettingsAction.OnConfirmAbandon -> confirmAbandon()
+            GameSettingsAction.OnKeepGameInProgress -> _state.update { it.copy(isAbandonConfirmationOpen = false) }
         }
     }
 
-    private fun proposeLastSettings() {
+    private fun propose(proposed: GameSettings?) {
+        // One sheet serves every quiz of the Games screen: nothing of the previous one may stay.
+        _state.update { it.copy(isReady = false, isAbandonConfirmationOpen = false) }
         viewModelScope.launch {
-            val last = decodeGameSettings(preferences.lastGameSettings.first())
+            val last = proposed ?: decodeGameSettings(preferences.lastGameSettings.first())
             _state.update { current ->
                 when (last) {
                     is GameSettings.Level -> current.copy(
@@ -69,13 +84,34 @@ class GameSettingsViewModel(private val preferences: UserPreferences) : ViewMode
         _state.update { it.copy(wantedCustom = change(it.wantedCustom)) }
     }
 
-    private fun start() {
+    private fun startOrAskFirst() {
         val current = _state.value
-        if (!current.isReady || !current.canPlay) return
-        val settings = current.settings
+        if (!current.isReady || !current.canPlay || current.isAbandonConfirmationOpen || isStarting) return
+        isStarting = true
         viewModelScope.launch {
+            if (games.hasGameInProgress()) {
+                isStarting = false
+                _state.update { it.copy(isAbandonConfirmationOpen = true) }
+            } else {
+                start()
+            }
+        }
+    }
+
+    private fun confirmAbandon() {
+        if (!_state.value.isAbandonConfirmationOpen || isStarting) return
+        isStarting = true
+        _state.update { it.copy(isAbandonConfirmationOpen = false) }
+        viewModelScope.launch { start() }
+    }
+
+    private suspend fun start() {
+        val current = _state.value
+        if (current.isReady && current.canPlay) {
+            val settings = current.settings
             preferences.setLastGameSettings(settings.encode())
             _events.send(GameSettingsEvent.StartGame(settings))
         }
+        isStarting = false
     }
 }

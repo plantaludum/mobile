@@ -1,7 +1,9 @@
 package org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.components
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,6 +53,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -64,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
 import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.SkipForward
 import com.composables.icons.lucide.Timer
@@ -71,6 +76,7 @@ import com.composables.icons.lucide.X
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.plantaludum.mobileapp.core.ui.components.SectionTitle
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
 import org.plantaludum.mobileapp.features.explore.domain.displayImageUrl
 import org.plantaludum.mobileapp.features.explore.presentation.feed.components.attributionLabel
@@ -84,6 +90,7 @@ import org.plantaludum.mobileapp.features.`quiz-play`.domain.PlantLabel
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.PlantPhoto
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.PlantResult
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.QUESTION_TIME_LIMIT
+import org.plantaludum.mobileapp.features.`quiz-play`.presentation.components.AbandonGameDialog
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.GameAction
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.formatClock
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.settings.label
@@ -91,6 +98,7 @@ import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.feed_image_unavailable
 import plantaludum.shared.generated.resources.play_cd_close
 import plantaludum.shared.generated.resources.play_level_custom
+import plantaludum.shared.generated.resources.play_result_cd_compare
 import plantaludum.shared.generated.resources.play_result_cd_found
 import plantaludum.shared.generated.resources.play_result_cd_missed
 import plantaludum.shared.generated.resources.play_result_cd_score
@@ -121,9 +129,12 @@ import plantaludum.shared.generated.resources.play_summary_plants
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Result of a game (Figma `1064:6018`), or its flawless variant (`1064:6213`). The arrows of the
- * mistakes are not drawn, because the lines open nothing yet. The thumbnails are too small for a
- * credit, so "Photo credits" lists the credit of every photo shown here.
+ * Result of a game (Figma `1064:6018`), or its flawless variant (`1064:6213`). Each mistake opens
+ * the comparison of its question. The thumbnails are too small for a credit, so "Photo credits"
+ * lists the credit of every photo shown here.
+ *
+ * [scrollState] belongs to the caller, because the comparison replaces this content: the list must
+ * be at the same position when the player comes back.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -132,6 +143,8 @@ fun ResultContent(
     result: GameResult,
     onAction: (GameAction) -> Unit,
     modifier: Modifier = Modifier,
+    scrollState: ScrollState = rememberScrollState(),
+    isAbandonConfirmationOpen: Boolean = false,
 ) {
     var showCredits by rememberSaveable { mutableStateOf(false) }
     // The bar of a result with mistakes continues the green header that scrolls under it.
@@ -149,10 +162,10 @@ fun ResultContent(
             colors = TopAppBarDefaults.topAppBarColors(containerColor = barColor, scrolledContainerColor = barColor),
         )
         Column(
-            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState).testTag(RESULT_LIST_TAG),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (result.isFlawless) Flawless(result) else Summary(result)
+            if (result.isFlawless) Flawless(result) else Summary(result, onMistakeClick = { onAction(GameAction.OnMistakeClick(it)) })
             TextButton(onClick = { showCredits = true }, modifier = Modifier.padding(vertical = 8.dp)) {
                 Text(stringResource(Res.string.play_result_credits))
             }
@@ -176,10 +189,21 @@ fun ResultContent(
         }
     }
     if (showCredits) PhotoCredits(result.plants, onDismiss = { showCredits = false })
+    if (isAbandonConfirmationOpen) {
+        AbandonGameDialog(
+            onKeep = { onAction(GameAction.OnKeepGameInProgress) },
+            onAbandon = { onAction(GameAction.OnConfirmAbandon) },
+        )
+    }
 }
 
+internal const val RESULT_LIST_TAG = "result-list"
+
+/** Tag of the line of the mistake on the question at [questionIndex]. */
+internal fun mistakeTag(questionIndex: Int) = "mistake-$questionIndex"
+
 @Composable
-private fun Summary(result: GameResult) {
+private fun Summary(result: GameResult, onMistakeClick: (Int) -> Unit) {
     val scoreDescription = stringResource(Res.string.play_result_cd_score, result.rightCount, result.questionCount)
     Row(
         modifier = Modifier
@@ -205,9 +229,9 @@ private fun Summary(result: GameResult) {
     }
     SettingsChips(result, Arrangement.Start, Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
     PlantCarousel(pluralStringResource(Res.plurals.play_result_species, result.plantsPlayed, result.plantsPlayed), result.plants)
-    SectionTitle(pluralStringResource(Res.plurals.play_result_mistakes, result.mistakes.size, result.mistakes.size))
+    SectionTitle(pluralStringResource(Res.plurals.play_result_mistakes, result.mistakes.size, result.mistakes.size), contentPadding = RESULT_TITLE_PADDING)
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        result.mistakes.forEach { MistakeCard(it) }
+        result.mistakes.forEach { mistake -> MistakeCard(mistake, onClick = { onMistakeClick(mistake.questionIndex) }) }
     }
 }
 
@@ -228,7 +252,7 @@ private fun PlantCarousel(title: String, plants: List<PlantResult>) {
     val position = pagerState.currentPage.coerceAtMost(positions - 1)
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionTitle(title, Modifier.weight(1f))
+            SectionTitle(title, Modifier.weight(1f), contentPadding = RESULT_TITLE_PADDING)
             if (positions > 1) {
                 Row(
                     modifier = Modifier.padding(end = 16.dp, top = 8.dp).clearAndSetSemantics { },
@@ -260,15 +284,8 @@ private fun PlantCarousel(title: String, plants: List<PlantResult>) {
     }
 }
 
-@Composable
-private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 12.dp).semantics { heading() },
-    )
-}
+/** The titles of the result have room above them, because they follow content and not a top bar. */
+private val RESULT_TITLE_PADDING = PaddingValues(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 12.dp)
 
 /** The settings of the game: level, plants really played, photos per question, names and time limit. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -374,26 +391,37 @@ private fun PlantPhotoImage(photo: PlantPhoto, shape: Shape, modifier: Modifier 
 
 /**
  * One question not found: the right plant, then what the player did. Each part has its own line,
- * icon and caption, so that two plants with two names each are never read as one sentence.
+ * icon and caption, so that two plants with two names each are never read as one sentence. The
+ * whole card is one button that opens the comparison of its question, and the arrow shows it.
  */
 @Composable
-private fun MistakeCard(mistake: Mistake) {
+private fun MistakeCard(mistake: Mistake, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(colors.surfaceContainer)
-            .semantics(mergeDescendants = true) { },
+            .testTag(mistakeTag(mistake.questionIndex))
+            .clickable(onClickLabel = stringResource(Res.string.play_result_cd_compare), role = Role.Button, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        MistakePart(Lucide.Check, colors.primary, stringResource(Res.string.play_result_right_answer), mistake.plant)
-        HorizontalDivider(color = colors.outlineVariant, modifier = Modifier.padding(start = 56.dp))
-        when (val outcome = mistake.outcome) {
-            is Outcome.Wrong -> MistakePart(Lucide.X, colors.error, stringResource(Res.string.play_result_your_answer), outcome.given)
-            Outcome.TimeUp -> MistakePart(Lucide.Timer, colors.error, stringResource(Res.string.play_result_time_up), plant = null)
-            Outcome.Skipped, Outcome.Right ->
-                MistakePart(Lucide.SkipForward, colors.error, stringResource(Res.string.play_result_skipped), plant = null)
+        Column(Modifier.weight(1f)) {
+            MistakePart(Lucide.Check, colors.primary, stringResource(Res.string.play_result_right_answer), mistake.plant)
+            HorizontalDivider(color = colors.outlineVariant, modifier = Modifier.padding(start = 56.dp))
+            when (val outcome = mistake.outcome) {
+                is Outcome.Wrong -> MistakePart(Lucide.X, colors.error, stringResource(Res.string.play_result_your_answer), outcome.given)
+                Outcome.TimeUp -> MistakePart(Lucide.Timer, colors.error, stringResource(Res.string.play_result_time_up), plant = null)
+                Outcome.Skipped, Outcome.Right ->
+                    MistakePart(Lucide.SkipForward, colors.error, stringResource(Res.string.play_result_skipped), plant = null)
+            }
         }
+        Icon(
+            imageVector = Lucide.ChevronRight,
+            contentDescription = null,
+            tint = colors.onSurfaceVariant,
+            modifier = Modifier.padding(end = 16.dp).size(24.dp),
+        )
     }
 }
 
@@ -530,9 +558,9 @@ private fun ResultPreview() {
                 rightCount = 7, questionCount = 10, elapsed = 252.seconds,
                 settings = GameSettings.Level(GameLevel.INTERMEDIATE), plantsPlayed = 5, plants = plants,
                 mistakes = listOf(
-                    Mistake(plants[0].label, Outcome.Wrong(previewGiven)),
-                    Mistake(plants[2].label, Outcome.TimeUp),
-                    Mistake(plants[3].label, Outcome.Skipped),
+                    Mistake(0, plants[0].label, Outcome.Wrong(previewGiven)),
+                    Mistake(4, plants[2].label, Outcome.TimeUp),
+                    Mistake(6, plants[3].label, Outcome.Skipped),
                 ),
             ),
             onAction = {},

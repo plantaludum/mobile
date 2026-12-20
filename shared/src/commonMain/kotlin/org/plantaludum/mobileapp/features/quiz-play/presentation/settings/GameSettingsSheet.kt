@@ -66,6 +66,7 @@ import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameLevel
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameRules
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameSettings
+import org.plantaludum.mobileapp.features.`quiz-play`.presentation.components.AbandonGameDialog
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.MAX_PHOTOS_PER_QUESTION
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.MIN_PHOTOS_PER_QUESTION
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.MIN_PLANTS
@@ -99,8 +100,9 @@ import plantaludum.shared.generated.resources.play_summary_up_to_questions
 import plantaludum.shared.generated.resources.play_value_of_total
 
 /**
- * Settings of a game, shown over the quiz detail. [photoCounts] gives the number of photos of each
- * species of the quiz, and can change while the sheet is open, when photos arrive.
+ * Settings of a game, shown over the quiz detail or the Games screen. [photoCounts] gives the
+ * number of photos of each species of the quiz, and can change while the sheet is open, when
+ * photos arrive. [proposed] fills the sheet instead of the settings of the last game started.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -108,10 +110,11 @@ fun GameSettingsSheet(
     photoCounts: List<Int>,
     onStart: (GameSettings) -> Unit,
     onDismiss: () -> Unit,
+    proposed: GameSettings? = null,
     viewModel: GameSettingsViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel) { viewModel.onAction(GameSettingsAction.OnOpen) }
+    LaunchedEffect(viewModel, proposed) { viewModel.onAction(GameSettingsAction.OnOpen(proposed)) }
     LaunchedEffect(viewModel, photoCounts) { viewModel.onAction(GameSettingsAction.OnQuizChange(photoCounts)) }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -126,6 +129,12 @@ fun GameSettingsSheet(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         GameSettingsContent(state = state, onAction = viewModel::onAction)
+    }
+    if (state.isAbandonConfirmationOpen) {
+        AbandonGameDialog(
+            onKeep = { viewModel.onAction(GameSettingsAction.OnKeepGameInProgress) },
+            onAbandon = { viewModel.onAction(GameSettingsAction.OnConfirmAbandon) },
+        )
     }
 }
 

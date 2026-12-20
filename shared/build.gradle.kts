@@ -104,6 +104,10 @@ kotlin {
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
         }
+        // Compose UI tests run on iOS only: on the Android host they would need Robolectric.
+        iosTest.dependencies {
+            implementation(libs.compose.uiTest)
+        }
     }
 
     cocoapods {

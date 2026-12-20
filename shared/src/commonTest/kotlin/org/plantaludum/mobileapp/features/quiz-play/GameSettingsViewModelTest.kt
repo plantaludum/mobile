@@ -13,6 +13,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameLevel
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameRules
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameSettings
+import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameStatus
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.NameDisplay
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.encode
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.settings.GameSettingsAction
@@ -44,9 +45,11 @@ class GameSettingsViewModelTest {
     private fun TestScope.opened(
         preferences: FakeUserPreferences = FakeUserPreferences(),
         vararg photoCounts: Int = IntArray(10) { 3 },
+        games: FakeQuizGameRepository = FakeQuizGameRepository(),
+        proposed: GameSettings? = null,
     ): GameSettingsViewModel {
-        val viewModel = GameSettingsViewModel(preferences)
-        viewModel.onAction(GameSettingsAction.OnOpen)
+        val viewModel = GameSettingsViewModel(preferences, games)
+        viewModel.onAction(GameSettingsAction.OnOpen(proposed))
         viewModel.onAction(GameSettingsAction.OnQuizChange(photoCounts.toList()))
         advanceUntilIdle()
         return viewModel
@@ -182,6 +185,91 @@ class GameSettingsViewModelTest {
     }
 
     @Test
+    fun aProposedLevelWinsOverTheLastGameStarted() = runTest(dispatcher) {
+        val preferences = FakeUserPreferences(GameSettings.Level(GameLevel.DISCOVERY).encode())
+
+        val viewModel = opened(preferences, proposed = GameSettings.Level(GameLevel.EXPERT))
+
+        assertEquals(SettingsTab.SIMPLE, viewModel.current.tab)
+        assertEquals(GameSettings.Level(GameLevel.EXPERT), viewModel.current.settings)
+        // Proposing stores nothing: only a game that starts does.
+        assertEquals(GameSettings.Level(GameLevel.DISCOVERY).encode(), preferences.stored.value)
+    }
+
+    @Test
+    fun proposedCustomValuesLargerThanTheQuizAreLimitedToIt() = runTest(dispatcher) {
+        val proposed = GameSettings.Custom(custom.copy(plantCount = 9))
+
+        val viewModel = opened(FakeUserPreferences(), 3, 3, 3, 3, 3, 0, proposed = proposed)
+
+        assertEquals(SettingsTab.ADVANCED, viewModel.current.tab)
+        assertEquals(GameSettings.Custom(custom.copy(plantCount = 5)), viewModel.current.settings)
+    }
+
+    @Test
+    fun openingAgainForAnotherQuizReplacesWhatWasProposed() = runTest(dispatcher) {
+        val viewModel = opened(proposed = GameSettings.Level(GameLevel.EXPERT))
+
+        viewModel.onAction(GameSettingsAction.OnOpen(GameSettings.Custom(custom)))
+        advanceUntilIdle()
+
+        assertEquals(GameSettings.Custom(custom), viewModel.current.settings)
+    }
+
+    @Test
+    fun startingAsksFirstWhenAGameIsInProgressAndRefusingChangesNothing() = runTest(dispatcher) {
+        val preferences = FakeUserPreferences()
+        val games = FakeQuizGameRepository(savedGame("first"))
+        val viewModel = opened(preferences, games = games)
+
+        viewModel.onAction(GameSettingsAction.OnStart)
+        advanceUntilIdle()
+        assertTrue(viewModel.current.isAbandonConfirmationOpen)
+        assertNull(preferences.stored.value)
+
+        viewModel.onAction(GameSettingsAction.OnKeepGameInProgress)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.current.isAbandonConfirmationOpen)
+        assertNull(preferences.stored.value)
+        assertNull(withTimeoutOrNull(1_000) { viewModel.events.first() })
+        assertEquals(GameStatus.IN_PROGRESS, games["first"].status)
+        assertTrue(games.writes.isEmpty())
+    }
+
+    @Test
+    fun theSettingsAreStoredOnlyOnceThePlayerAcceptsToAbandon() = runTest(dispatcher) {
+        val preferences = FakeUserPreferences()
+        val games = FakeQuizGameRepository(savedGame("first"))
+        val viewModel = opened(preferences, games = games)
+        viewModel.onAction(GameSettingsAction.OnLevelSelect(GameLevel.EXPERT))
+        viewModel.onAction(GameSettingsAction.OnStart)
+        advanceUntilIdle()
+        assertNull(preferences.stored.value)
+
+        viewModel.onAction(GameSettingsAction.OnConfirmAbandon)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.current.isAbandonConfirmationOpen)
+        assertEquals(GameSettings.Level(GameLevel.EXPERT).encode(), preferences.stored.value)
+        assertEquals(GameSettingsEvent.StartGame(GameSettings.Level(GameLevel.EXPERT)), viewModel.events.first())
+        // The game screen abandons the first game, once the new one is ready.
+        assertEquals(GameStatus.IN_PROGRESS, games["first"].status)
+    }
+
+    @Test
+    fun aSecondTapOnStartSendsOneGame() = runTest(dispatcher) {
+        val viewModel = opened()
+
+        viewModel.onAction(GameSettingsAction.OnStart)
+        viewModel.onAction(GameSettingsAction.OnStart)
+        advanceUntilIdle()
+
+        assertEquals(GameSettingsEvent.StartGame(GameSettings.Level(GameLevel.INTERMEDIATE)), viewModel.events.first())
+        assertNull(withTimeoutOrNull(1_000) { viewModel.events.first() })
+    }
+
+    @Test
     fun theStoredNumberOfPlantsIsTheOneOfTheGameStarted() = runTest(dispatcher) {
         val preferences = FakeUserPreferences(GameSettings.Custom(custom).encode())
         val viewModel = opened(preferences, 3, 3, 3, 3, 3)
@@ -199,7 +287,7 @@ class GameSettingsViewModelTest {
         viewModel.onAction(GameSettingsAction.OnTabSelect(SettingsTab.ADVANCED))
         viewModel.onAction(GameSettingsAction.OnPlantCountChange(9))
 
-        viewModel.onAction(GameSettingsAction.OnOpen)
+        viewModel.onAction(GameSettingsAction.OnOpen())
         advanceUntilIdle()
 
         assertEquals(GameSettings.Level(GameLevel.DISCOVERY).encode(), preferences.stored.value)

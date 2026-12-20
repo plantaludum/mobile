@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -39,6 +40,8 @@ import org.plantaludum.mobileapp.features.explore.presentation.feed.feedErrorMes
 import org.plantaludum.mobileapp.features.explore.presentation.feed.toFeedError
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameSettings
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.MIN_PLANTS
+import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.components.ComparisonContent
+import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.components.ComparisonExit
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.components.QuestionContent
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.components.ResultContent
 import plantaludum.shared.generated.resources.Res
@@ -50,17 +53,19 @@ import plantaludum.shared.generated.resources.play_loading
 import plantaludum.shared.generated.resources.play_settings_not_possible
 
 /**
- * The game of one quiz, from its loading to its result. [onLeave] returns to the screen from which
- * the game was started. The shell hides the bottom bar, so [contentPadding] carries only the
- * system bottom inset and this screen handles the top inset itself.
+ * The game of one quiz, from its loading to its result. [resumedGameId] is the game to resume from
+ * the device, or null for a new game with [settings]. [onLeave] returns to the screen from which
+ * the game was started or resumed. The shell hides the bottom bar, so [contentPadding] carries
+ * only the system bottom inset and this screen handles the top inset itself.
  */
 @Composable
 fun GameScreenRoot(
     quizId: String,
     settings: GameSettings,
+    resumedGameId: String? = null,
     contentPadding: PaddingValues = PaddingValues(),
     onLeave: () -> Unit = {},
-    viewModel: GameViewModel = koinViewModel(parameters = { parametersOf(quizId, settings) }),
+    viewModel: GameViewModel = koinViewModel(parameters = { parametersOf(quizId, settings, resumedGameId) }),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val currentOnLeave by rememberUpdatedState(onLeave)
@@ -76,7 +81,7 @@ fun GameScreenRoot(
         viewModel.onAction(GameAction.OnResume)
         onPauseOrDispose { viewModel.onAction(GameAction.OnPause) }
     }
-    SystemBackHandler(enabled = true) { viewModel.onAction(GameAction.OnLeaveClick) }
+    SystemBackHandler(enabled = true) { viewModel.onAction(GameAction.OnBack) }
     GameScreen(state = state, onAction = viewModel::onAction, contentPadding = contentPadding)
 }
 
@@ -114,8 +119,31 @@ fun GameScreen(
                 Spacer(Modifier.height(16.dp))
                 BackButton(onAction)
             }
-            is GameUiState.Playing -> QuestionContent(state, onAction)
-            is GameUiState.Finished -> ResultContent(state.quizName, state.result, onAction)
+            is GameUiState.Playing -> {
+                val comparison = state.comparison
+                if (comparison == null) {
+                    QuestionContent(state, onAction)
+                } else {
+                    ComparisonContent(comparison, ComparisonExit.CONTINUE, onExit = { onAction(GameAction.OnContinue) })
+                }
+            }
+            is GameUiState.Finished -> {
+                // Kept here and not in the result, which leaves the composition while a mistake is
+                // compared: the list is then found at the same position.
+                val resultScroll = rememberScrollState()
+                val comparison = state.comparison
+                if (comparison == null) {
+                    ResultContent(
+                        quizName = state.quizName,
+                        result = state.result,
+                        onAction = onAction,
+                        scrollState = resultScroll,
+                        isAbandonConfirmationOpen = state.isAbandonConfirmationOpen,
+                    )
+                } else {
+                    ComparisonContent(comparison, ComparisonExit.BACK, onExit = { onAction(GameAction.OnCloseComparison) })
+                }
+            }
         }
     }
 }

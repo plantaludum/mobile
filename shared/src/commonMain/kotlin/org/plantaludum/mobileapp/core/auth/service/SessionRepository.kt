@@ -41,7 +41,7 @@ class SessionRepository(
     private val cacheMaintenanceDao: CacheMaintenanceDao,
     scope: CoroutineScope,
     private val clock: Clock = Clock.System,
-) : ProfileSource {
+) : ProfileSource, AccessTokenSource {
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state.asStateFlow()
 
@@ -80,7 +80,7 @@ class SessionRepository(
      * while the server is unreachable, requests go out without a token and the session stays
      * [SessionState.Authenticated]. A rejected refresh token signs the user out.
      */
-    suspend fun validAccessToken(): String? = refreshMutex.withLock {
+    override suspend fun validAccessToken(): String? = refreshMutex.withLock {
         val tokens = authService.currentTokens()
         if (tokens == null) {
             _state.value = SessionState.Unauthenticated

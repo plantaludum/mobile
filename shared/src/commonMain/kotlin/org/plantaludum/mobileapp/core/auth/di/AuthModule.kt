@@ -3,6 +3,7 @@ package org.plantaludum.mobileapp.core.auth.di
 import org.plantaludum.mobileapp.core.auth.config.AuthConfig
 import org.plantaludum.mobileapp.core.auth.service.AuthService
 import org.plantaludum.mobileapp.core.auth.service.ProfileSource
+import org.plantaludum.mobileapp.core.auth.service.AccessTokenSource
 import org.plantaludum.mobileapp.core.auth.service.SessionRepository
 import org.plantaludum.mobileapp.core.auth.token.SecureTokenStore
 
@@ -38,4 +39,5 @@ val authModule = module {
     single<CoroutineScope> { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
     single { SessionRepository(authService = get<AuthService>(), cacheMaintenanceDao = get(), scope = get()) }
     single<ProfileSource> { get<SessionRepository>() }
+    single<AccessTokenSource> { get<SessionRepository>() }
 }

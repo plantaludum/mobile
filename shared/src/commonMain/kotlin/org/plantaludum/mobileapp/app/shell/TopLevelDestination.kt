@@ -28,16 +28,20 @@ import plantaludum.shared.generated.resources.feed_tab_search
 @Serializable data object BiodexRoute
 
 /**
- * Profile of the signed-in user, pushed from the avatar of Explore or of the favorites; not a tab,
- * so the bottom bar keeps Explore selected.
+ * Profile of the signed-in user, pushed from an avatar. It is not a tab: [origin] is the tab the
+ * user started from, which the bottom bar keeps selected, because the shell has one NavHost for
+ * every tab and a pushed route belongs to none of them.
+ *
+ * The origin of every pushed route has a default value, so that a route saved by a version
+ * without it can still be read.
  */
-@Serializable data object ProfileRoute
+@Serializable data class ProfileRoute(val origin: TopLevelDestination = TopLevelDestination.Explore)
 
-/** Favorite quizzes, pushed from Explore; not a tab, so the bottom bar keeps Explore selected. */
-@Serializable data object FavoritesRoute
+/** Favorite quizzes, pushed from Explore or Games. It passes its [origin] on to the detail and the profile it opens. */
+@Serializable data class FavoritesRoute(val origin: TopLevelDestination = TopLevelDestination.Explore)
 
-/** Quiz creation form, pushed from Explore; not a tab, so the bottom bar keeps Explore selected. */
-@Serializable data object CreateQuizRoute
+/** Quiz creation form, pushed from Explore or Games. The detail of the quiz created takes its [origin]. */
+@Serializable data class CreateQuizRoute(val origin: TopLevelDestination = TopLevelDestination.Explore)
 
 /**
  * Species-adding screen, pushed from the creation form, so it keeps Explore selected.
@@ -46,17 +50,25 @@ import plantaludum.shared.generated.resources.feed_tab_search
  */
 @Serializable data class SpeciesSelectRoute(val excludedTaxonIds: List<String>, val remainingSlots: Int)
 
-/**
- * Quiz detail, pushed on the stack of the tab it was opened from. [origin] tells the bottom bar
- * which tab to keep selected, because the shell has one NavHost for every tab and a pushed route
- * belongs to none of them.
- */
-@Serializable data class QuizDetailRoute(val quizId: String, val origin: DetailOrigin)
+/** Quiz detail, pushed from a tab or from the favorites, whose [origin] it then takes. */
+@Serializable data class QuizDetailRoute(val quizId: String, val origin: TopLevelDestination = TopLevelDestination.Explore)
+
+/** The tab a pushed [route] was opened from, or null for a route that carries no origin. */
+internal fun originOf(route: Any?): TopLevelDestination? = when (route) {
+    is QuizDetailRoute -> route.origin
+    is FavoritesRoute -> route.origin
+    is ProfileRoute -> route.origin
+    is CreateQuizRoute -> route.origin
+    else -> null
+}
 
 /**
- * A game of one quiz and its result, pushed from the quiz detail without the bottom bar. The
- * settings travel flat, because a route holds only simple values: [level] is the name of a
- * `GameLevel`, or null for custom settings, which the four other values then give.
+ * A game of one quiz and its result, pushed without the bottom bar from the quiz detail or from
+ * the Games screen. The settings travel flat, because a route holds only simple values: [level]
+ * is the name of a `GameLevel`, or null for custom settings, which the four other values then give.
+ *
+ * [resumedGameId] is the game of the device to resume; null starts a new game. It has a default
+ * value so that a route saved by a version without it can still be read.
  */
 @Serializable data class GameRoute(
     val quizId: String,
@@ -65,10 +77,12 @@ import plantaludum.shared.generated.resources.feed_tab_search
     val photosPerQuestion: Int,
     val names: NameDisplay,
     val timeLimited: Boolean,
+    val resumedGameId: String? = null,
 )
 
-fun GameSettings.toGameRoute(quizId: String) = GameRoute(
+fun GameSettings.toGameRoute(quizId: String, resumedGameId: String? = null) = GameRoute(
     quizId = quizId,
+    resumedGameId = resumedGameId,
     level = (this as? GameSettings.Level)?.level?.name,
     plantCount = rules.plantCount,
     photosPerQuestion = rules.photosPerQuestion,
@@ -80,16 +94,6 @@ fun GameSettings.toGameRoute(quizId: String) = GameRoute(
 fun GameRoute.settings(): GameSettings =
     GameLevel.entries.firstOrNull { it.name == level }?.let { GameSettings.Level(it) }
         ?: GameSettings.Custom(GameRules(plantCount, photosPerQuestion, names, timeLimited))
-
-/** Screen a quiz detail was opened from. */
-@Serializable enum class DetailOrigin { Explore, Search, Favorites }
-
-/** The tab that stays selected while a detail opened from this screen is shown. */
-fun DetailOrigin.selectedTab(): TopLevelDestination = when (this) {
-    // The favorites screen is pushed from Explore.
-    DetailOrigin.Explore, DetailOrigin.Favorites -> TopLevelDestination.Explore
-    DetailOrigin.Search -> TopLevelDestination.Search
-}
 
 /** The top-level destinations reachable from the bottom navigation bar. */
 enum class TopLevelDestination(
