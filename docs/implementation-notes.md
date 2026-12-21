@@ -6,6 +6,7 @@ a note when the code it describes changes.
 
 ## General
 
+- Follow the [shared integration test guide](integration-tests.md) for cross-layer scenarios. Android device and iOS simulator tests share Compose and in-memory Room through `commonIntegrationTest`. The host suite stays independent of devices.
 - AppAuth is `compileOnly` in `:shared` and `implementation` in `:androidApp`, which owns the manifest. Otherwise the manifest merge of the `:shared` host tests fails on the missing `appAuthRedirectScheme`.
 - Room migration tests live in `iosTest`, because the bundled SQLite driver does not load in Android host tests. Migrations on Android are only proven on a device.
 - No foreign key cascade may cross from a cache table to a durable table. Each Room entity states its cache or durable policy in its KDoc, and `CacheMaintenanceDao.clearCache()` is the only place that lists the disposable tables.
@@ -101,7 +102,7 @@ a note when the code it describes changes.
 - The comparison of a mistake is a field of `GameUiState.Playing` and `Finished`, not a route, so the game stays one back stack entry. `GameScreen` owns the scroll state of the result, because the result leaves the composition while a mistake is compared.
 - `comparison(questionIndex, plants)` in the domain chooses the photos from the questions alone, never from the progress of the game: the result must show the same photos as the game did.
 - The system back goes through `GameAction.OnBack`, which closes a comparison first. The cross keeps `OnLeaveClick`.
-- Compose UI tests (`runComposeUiTest`) live in `iosTest`, because the Android host tests have no Robolectric. They read the texts with `stringResource` inside the composition, since the language of the simulator is not fixed.
+- Existing quiz-play component tests remain in `iosTest`. They read labels with `stringResource` inside composition because device locales vary. Use `commonIntegrationTest` for new cross-layer scenarios, where `label()` does the same.
 
 ## quiz-game-history
 

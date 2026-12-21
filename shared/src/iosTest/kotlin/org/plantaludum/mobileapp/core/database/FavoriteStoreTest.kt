@@ -14,7 +14,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Real Room database (bundled SQLite), which only runs on iOS in this project. */
 class FavoriteStoreTest {
 
     private val database = Room.inMemoryDatabaseBuilder<PlantaludumDatabase>(

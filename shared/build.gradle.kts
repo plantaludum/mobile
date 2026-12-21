@@ -42,8 +42,14 @@ kotlin {
        withHostTest {
            isIncludeAndroidResources = true
        }
+       withDeviceTestBuilder {
+           sourceSetTreeName = "test"
+       }.configure {
+           instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+       }
     }
     
+    applyDefaultHierarchyTemplate()
     sourceSets {
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
@@ -104,10 +110,20 @@ kotlin {
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
         }
-        // Compose UI tests run on iOS only: on the Android host they would need Robolectric.
-        iosTest.dependencies {
-            implementation(libs.compose.uiTest)
-            implementation(libs.coil.test)
+        val commonIntegrationTest by creating {
+            dependsOn(commonTest.get())
+            dependencies {
+                implementation(libs.compose.uiTest)
+                implementation(libs.coil.test)
+            }
+        }
+        iosTest.get().dependsOn(commonIntegrationTest)
+        getByName("androidDeviceTest") {
+            dependsOn(commonIntegrationTest)
+            dependencies {
+                implementation(libs.androidx.testRunner)
+                implementation(libs.androidx.compose.uiTestManifest)
+            }
         }
     }
 

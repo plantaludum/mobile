@@ -83,6 +83,7 @@ Run Gradle from the repository root.
 
 - Android build: `./gradlew :androidApp:assembleDebug`
 - Shared tests on the host: `./gradlew :shared:testAndroidHostTest`
+- Shared integration tests on an Android emulator: `./gradlew :shared:connectedAndroidTest`
 - Shared tests on iOS: `./gradlew :shared:iosSimulatorArm64Test`
 
 The GBIF SDK comes from GitHub Packages. It needs `gpr.user` and `gpr.key` in `local.properties`,
@@ -100,6 +101,14 @@ To scaffold code, run `npm install && npm link` once in `dev/generator`. Then, f
 Koin module by hand.
 
 ## Before a task is done
+
+Read [the integration test guide](docs/integration-tests.md) before changing mobile behavior.
+For changes and regressions spanning layers, add or update one shared scenario written with
+`integrationTest { }` under `commonIntegrationTest/.../integration/features/<feature>/`. Extend
+`integration/harness/` instead of duplicating scenarios or containers.
+Run the Android connected and iOS simulator suites and report the scenario and result on each target.
+Mark unavailable targets unverified. If shared integration coverage does not apply, explain why.
+Keep the guide current whenever the infrastructure changes.
 
 1. Add or update tests for ViewModel, repository and cache logic.
 2. Run `:shared:testAndroidHostTest`.

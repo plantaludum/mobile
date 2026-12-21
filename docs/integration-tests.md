@@ -1,0 +1,143 @@
+# Shared mobile integration tests
+
+A scenario drives a production screen root through the real ViewModel, repositories, generated
+SDK and Room database. Only the edges are replaced: the HTTP engine, the image loader, the
+session, the preferences and the clock. The same source runs on an Android emulator and on an
+iOS simulator.
+
+## Run
+
+Run from the mobile repository with the Android SDK, a running emulator visible to
+`adb devices`, and an Apple Silicon Mac with Xcode, an iOS simulator runtime and
+CocoaPods for AppAuth. Use the same sibling API checkout and GitHub Packages
+access as the app build (see `AGENTS.md`). No backend or Keycloak process is needed.
+
+| Target | Command | XML under `shared/build/` |
+| --- | --- | --- |
+| Android host, no device | `./gradlew :shared:testAndroidHostTest` | `test-results/testAndroidHostTest/` |
+| Android emulator | `./gradlew :shared:connectedAndroidTest` | `outputs/androidTest-results/connected/androidMain/` |
+| iOS simulator | `./gradlew :shared:iosSimulatorArm64Test` | `test-results/iosSimulatorArm64Test/` |
+
+One class on both devices:
+
+```sh
+./gradlew :shared:connectedAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=org.plantaludum.mobileapp.integration.features.quiz-detail.QuizDetailRetryTest'
+./gradlew :shared:iosSimulatorArm64Test --tests 'org.plantaludum.mobileapp.integration.features.quiz-detail.QuizDetailRetryTest'
+```
+
+A successful build does not prove that a test ran. Check the test case by name in the XML of
+both devices. Integration tests never appear in the host report: the host has no Android UI
+and cannot load the bundled SQLite driver.
+
+## Layout
+
+Under `shared/src/commonIntegrationTest/kotlin/org/plantaludum/mobileapp/integration`:
+
+| Path | Content |
+| --- | --- |
+| `features/<feature>/` | Scenarios, one class per behavior, with their JSON fixtures. Same directory names as `commonMain/.../features`. |
+| `harness/IntegrationTest.kt` | `integrationTest { }` and its scope: `setScreen`, `label`, `awaitText`, `awaitNoText`, `awaitCalls`, `waitUntil`. |
+| `harness/TestApp.kt` | The isolated application: Koin modules and the replaced edges. |
+| `harness/ScriptedApi.kt` | `Reply` and the scripted HTTP engine. |
+| `harness/TestImages.kt` | The fake image loader. |
+| `harness/*Test.kt` | Tests of the harness itself. |
+
+`androidDeviceTest` and `iosTest` only hold the `actual` Room builders, under the same
+`integration/harness` package. Never copy a scenario there.
+
+## Add a scenario
+
+Keep isolated logic (one ViewModel, one mapper, one repository with fakes) in `commonTest`.
+Write an integration scenario for a user action that crosses layers.
+
+1. Pick an observable scenario in the spec of the feature.
+2. Create `features/<feature>/<Behavior>Test.kt`. Copy the shape of
+   [QuizDetailRetryTest](../shared/src/commonIntegrationTest/kotlin/org/plantaludum/mobileapp/integration/features/quiz-detail/QuizDetailRetryTest.kt):
+
+   ```kotlin
+   @Test
+   fun retryLoadsQuizAfterServerError() {
+       val release = CompletableDeferred<Unit>()
+       integrationTest(
+           Reply(DETAIL_PATH, status = HttpStatusCode.InternalServerError),
+           Reply(DETAIL_PATH, DETAIL_JSON, gate = release),
+       ) {
+           setScreen { QuizDetailScreenRoot(quizId = "q1") }
+           awaitText(Res.string.feed_error)
+           onNodeWithText(label(Res.string.feed_retry)).performClick()
+           awaitText(Res.string.feed_loading)
+           release.complete(Unit)
+           awaitText("Flore")
+           awaitCalls(2)
+       }
+   }
+   ```
+
+3. Run it on both devices and read both reports.
+
+## Rules
+
+- **Screen**: pass the production `<Screen>ScreenRoot` to `setScreen`, once per scenario, and
+  let Koin resolve the ViewModel. A hand-built state or a fake repository bypasses the wiring
+  under test.
+- **HTTP**: list every expected answer as a `Reply`. The path is the encoded path and query
+  that the SDK sends; the origin comes from BuildKonfig; the method defaults to GET and the
+  status to 200. Answers of one route are served in the order given. Different routes are
+  independent, so a screen may send them in any order. A request without a reply and a reply
+  without a request both fail the scenario at the end, even when the data layer maps the
+  exception to a domain error.
+- **Fixtures**: keep synthetic JSON as `private const` next to the scenario, and move it to a
+  `<Feature>Fixtures.kt` of the same directory once a second class needs it. Check it against
+  the DTO of the current SDK. Never paste a real token or account.
+- **Timing**: wait on what the user sees, with `awaitText`, `awaitNoText`, `awaitCalls` or
+  `waitUntil { }`. They share one timeout, `WAIT_TIMEOUT_MILLIS`. To observe a loading state,
+  give the reply a `CompletableDeferred<Unit>` gate and complete it afterwards. No sleep, no
+  `runTest` around `integrationTest`, no replaced `Dispatchers.Main`.
+- **Texts**: read a translated label with `label(Res.string.x)` or `awaitText(Res.string.x)`,
+  after `setScreen`. Labels follow the locale of the device. Data from a fixture is matched
+  literally. The API language is fixed to `TestApp.API_LANGUAGE`.
+- **State**: every scenario starts anonymous, without token, at time 0, with fresh preferences
+  and an empty database. Seed through the real DAO (`app.get<FavoriteDao>()`) before
+  `setScreen`. Sign in with `app.profile.signIn("subject")`.
+- **Images**: every URL loads a blank image without network. Pass
+  `integrationTest(failingImages = setOf(url))` for a download failure.
+- **Koin**: never call `startKoin`. `TestApp` already loads the explore, search, favorites,
+  quiz-detail, quiz-play, quiz-create and species-select modules. Scenarios run one after the
+  other; do not run two `TestApp` at once.
+
+## Extend the harness
+
+Change `harness/` rather than working around it in a scenario, and cover the change in
+`harness/*Test.kt`.
+
+- A new feature module: add it to the list in `TestApp`.
+- A missing platform binding (connectivity, `PlatformContext`, saved state): add a fake to
+  `boundaries` in `TestApp`, the first time a scenario resolves it. GBIF is deliberately
+  unbound, so a scenario cannot reach it by accident.
+- A new wait or finder used by two scenarios: add it to `IntegrationTestScope`.
+
+Out of reach of this harness: native HTTP engines, real image downloads, the OAuth browser,
+app startup and Room migrations (file-backed tests in `iosTest`).
+
+## Troubleshooting
+
+- **No device or no test found**: check `adb devices` and
+  `xcrun simctl list devices available`, then the class filter. The Android filter takes the
+  class name, the iOS filter a pattern.
+- **iOS `actual` declarations missing**: `applyDefaultHierarchyTemplate()` must stay in
+  `shared/build.gradle.kts`; a custom source set turns the default hierarchy off.
+- **`NoDefinitionFoundException`**: see "Extend the harness". Add the production module before
+  a fake.
+- **`KoinApplication has not been started`**: a composable ran outside `setScreen`.
+- **`Unexpected requests` / `Unused replies`**: the message lists the routes. Compare the path
+  and query with `api.calls`.
+- **Timeout**: check `api.calls`, an uncompleted gate, then the semantics tree
+  (`onRoot().printToLog("TAG")`) before raising the timeout.
+
+## Review checklist
+
+- The scenario names a behavior of a spec and uses a production screen root.
+- Replies, waits and fixtures follow the rules above; nothing sleeps.
+- The test case is in both device reports. Report the result of each target; mark a target
+  that could not run as unverified.
+- This guide is updated with any change to the harness or the commands.
