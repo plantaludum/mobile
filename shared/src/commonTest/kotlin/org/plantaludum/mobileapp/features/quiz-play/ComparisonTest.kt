@@ -155,4 +155,12 @@ class ComparisonTest {
         assertEquals(PlantLabel("2", "Plant 2", "Taxon 2"), chosen.label)
         assertNull(chosen.photo)
     }
+
+    @Test
+    fun aQuestionPassedWithoutAPhotoHasNoComparison() {
+        val game = GameState(listOf(question(1, 0), question(2, 0))).reduce(GameIntent.PassWithoutPhoto)
+
+        assertEquals(listOf<Outcome>(Outcome.NotShown), game.outcomes)
+        assertNull(game.comparison(0, plants))
+    }
 }

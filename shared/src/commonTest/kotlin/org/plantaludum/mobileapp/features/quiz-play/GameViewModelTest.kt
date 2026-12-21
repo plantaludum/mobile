@@ -25,7 +25,6 @@ import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.GameActi
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.GameEvent
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.GameUiState
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.GameViewModel
-import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -78,6 +77,7 @@ class GameViewModelTest {
         val viewModel = newViewModel(repository, settings, resumedGameId, savedState)
         if (inForeground) viewModel.onAction(GameAction.OnResume)
         runCurrent()
+        viewModel.showPhoto()
         return viewModel
     }
 
@@ -87,16 +87,12 @@ class GameViewModelTest {
         settings: GameSettings = intermediate,
         resumedGameId: String? = null,
         savedState: SavedStateHandle = SavedStateHandle(),
-    ) = GameViewModel(
-        quizId = "q1",
-        initialSettings = settings,
+    ) = newGameViewModel(
+        quizzes = repository,
+        games = games,
+        settings = settings,
         resumedGameId = resumedGameId,
         savedState = savedState,
-        repository = repository,
-        games = games,
-        appScope = this,
-        timeSource = testScheduler.timeSource,
-        random = Random(7),
         newGameId = { "game-${nextGameId++}" },
     ).also { created += it }
 
@@ -104,7 +100,7 @@ class GameViewModelTest {
     private val GameViewModel.rightAnswer get() = playing.game.question!!.plant.taxonId
     private val GameViewModel.wrongAnswer get() = playing.game.question!!.answers.first { it.taxonId != rightAnswer }.taxonId
 
-    private fun GameViewModel.tap(taxonId: String) = onAction(GameAction.OnAnswerTap(taxonId))
+    private fun GameViewModel.tap(taxonId: String) = perform(GameAction.OnAnswerTap(taxonId))
     private fun GameViewModel.validate(taxonId: String) {
         tap(taxonId)
         tap(taxonId)
@@ -120,7 +116,7 @@ class GameViewModelTest {
     @Test
     fun theGameWaitsWhileTheQuizIsLoadedThenShowsTheFirstQuestion() = gameTest {
         val viewModel = newViewModel()
-        assertEquals(GameUiState.Loading, viewModel.state.value)
+        assertEquals(GameUiState.Preparing(intermediate), viewModel.state.value)
 
         runCurrent()
 
@@ -139,7 +135,7 @@ class GameViewModelTest {
         val viewModel = viewModel(repository)
         assertEquals(GameUiState.Error(DataError.Remote.NO_INTERNET), viewModel.state.value)
 
-        viewModel.onAction(GameAction.OnRetry)
+        viewModel.perform(GameAction.OnRetry)
         runCurrent()
 
         assertIs<GameUiState.Playing>(viewModel.state.value)
@@ -152,7 +148,7 @@ class GameViewModelTest {
         val viewModel = viewModel(repository)
         assertEquals(GameUiState.NotFound, viewModel.state.value)
 
-        viewModel.onAction(GameAction.OnRetry)
+        viewModel.perform(GameAction.OnRetry)
         runCurrent()
 
         assertEquals(1, repository.loads)
@@ -167,14 +163,14 @@ class GameViewModelTest {
     @Test
     fun aQuizWithFewerThanFourPlayablePlantsCannotBePlayed() = gameTest {
         val viewModel = viewModel(FakeQuizDetailRepository(QuizDetailResult.Loaded(quizDetailWithPhotos(3, 3, 3, 0, 0))))
-        assertEquals(GameUiState.TooFewPlants, viewModel.state.value)
+        assertEquals(GameUiState.TooFewPlants("Quiz q1"), viewModel.state.value)
     }
 
     @Test
     fun aSpeciesWhoseImagesAreStillFetchedCountsAsHavingNoPhoto() = gameTest {
         val detail = quizDetailWithPhotos(3, 3, 3, 3, 3, pending = setOf(4, 5))
         val viewModel = viewModel(FakeQuizDetailRepository(QuizDetailResult.Loaded(detail)))
-        assertEquals(GameUiState.TooFewPlants, viewModel.state.value)
+        assertEquals(GameUiState.TooFewPlants("Quiz q1"), viewModel.state.value)
     }
 
     @Test
@@ -188,7 +184,7 @@ class GameViewModelTest {
     fun theCrossLeavesAtOnceWhenThereIsNoGame() = gameTest {
         val viewModel = viewModel(FakeQuizDetailRepository(QuizDetailResult.Error(DataError.Remote.SERVER)))
 
-        viewModel.onAction(GameAction.OnLeaveClick)
+        viewModel.perform(GameAction.OnLeaveClick)
         runCurrent()
 
         assertEquals(GameEvent.Leave, viewModel.events.first())
@@ -211,14 +207,14 @@ class GameViewModelTest {
     fun continueShowsTheNextQuestionAndTheResultAfterTheLastOne() = gameTest {
         val viewModel = viewModel()
         repeat(9) {
-            viewModel.onAction(GameAction.OnSkip)
-            viewModel.onAction(GameAction.OnContinue)
+            viewModel.perform(GameAction.OnSkip)
+            viewModel.perform(GameAction.OnContinue)
         }
         assertEquals(9, viewModel.playing.game.index)
 
         viewModel.validate(viewModel.rightAnswer)
         assertIs<GameUiState.Playing>(viewModel.state.value)
-        viewModel.onAction(GameAction.OnContinue)
+        viewModel.perform(GameAction.OnContinue)
 
         val finished = assertIs<GameUiState.Finished>(viewModel.state.value)
         assertEquals("Quiz q1", finished.quizName)
@@ -240,7 +236,7 @@ class GameViewModelTest {
         wait(30)
         assertEquals(0, viewModel.playing.elapsedSeconds)
 
-        viewModel.onAction(GameAction.OnResume)
+        viewModel.perform(GameAction.OnResume)
         wait(5)
 
         assertEquals(5, viewModel.playing.elapsedSeconds)
@@ -255,7 +251,7 @@ class GameViewModelTest {
         wait(30)
         assertEquals(10, viewModel.playing.elapsedSeconds)
 
-        viewModel.onAction(GameAction.OnContinue)
+        viewModel.perform(GameAction.OnContinue)
         wait(4)
         assertEquals(14, viewModel.playing.elapsedSeconds)
     }
@@ -266,12 +262,12 @@ class GameViewModelTest {
         wait(8)
         assertEquals(12, viewModel.playing.remainingSeconds)
 
-        viewModel.onAction(GameAction.OnPause)
+        viewModel.perform(GameAction.OnPause)
         wait(60)
         assertEquals(12, viewModel.playing.remainingSeconds)
         assertTrue(viewModel.playing.game.isAnswering)
 
-        viewModel.onAction(GameAction.OnResume)
+        viewModel.perform(GameAction.OnResume)
         runCurrent()
         assertEquals(12, viewModel.playing.remainingSeconds)
         wait(2)
@@ -283,7 +279,7 @@ class GameViewModelTest {
         val viewModel = viewModel(settings = expert)
         wait(5)
 
-        viewModel.onAction(GameAction.OnLeaveClick)
+        viewModel.perform(GameAction.OnLeaveClick)
         assertTrue(viewModel.playing.isLeaveConfirmationOpen)
         wait(60)
 
@@ -298,10 +294,10 @@ class GameViewModelTest {
         val selected = viewModel.wrongAnswer
         viewModel.tap(selected)
         wait(3)
-        viewModel.onAction(GameAction.OnLeaveClick)
+        viewModel.perform(GameAction.OnLeaveClick)
         wait(20)
 
-        viewModel.onAction(GameAction.OnKeepPlaying)
+        viewModel.perform(GameAction.OnKeepPlaying)
         runCurrent()
 
         assertFalse(viewModel.playing.isLeaveConfirmationOpen)
@@ -315,10 +311,10 @@ class GameViewModelTest {
     @Test
     fun theAnswersDoNotReactBehindTheConfirmation() = gameTest {
         val viewModel = viewModel()
-        viewModel.onAction(GameAction.OnLeaveClick)
+        viewModel.perform(GameAction.OnLeaveClick)
 
         viewModel.tap(viewModel.rightAnswer)
-        viewModel.onAction(GameAction.OnSkip)
+        viewModel.perform(GameAction.OnSkip)
 
         assertNull(viewModel.playing.game.selectedTaxonId)
         assertTrue(viewModel.playing.game.isAnswering)
@@ -327,9 +323,9 @@ class GameViewModelTest {
     @Test
     fun leaveSendsBackToTheDetailAndStopsTheTime() = gameTest {
         val viewModel = viewModel(settings = expert)
-        viewModel.onAction(GameAction.OnLeaveClick)
+        viewModel.perform(GameAction.OnLeaveClick)
 
-        viewModel.onAction(GameAction.OnConfirmLeave)
+        viewModel.perform(GameAction.OnConfirmLeave)
         runCurrent()
 
         assertEquals(GameEvent.Leave, viewModel.events.first())
@@ -340,9 +336,9 @@ class GameViewModelTest {
     @Test
     fun theCrossAlsoAsksForAConfirmationWhileTheRightAnswerIsShown() = gameTest {
         val viewModel = viewModel()
-        viewModel.onAction(GameAction.OnSkip)
+        viewModel.perform(GameAction.OnSkip)
 
-        viewModel.onAction(GameAction.OnLeaveClick)
+        viewModel.perform(GameAction.OnLeaveClick)
 
         assertTrue(viewModel.playing.isLeaveConfirmationOpen)
         assertTrue(viewModel.noEvent())
@@ -355,8 +351,8 @@ class GameViewModelTest {
         wait(7)
         assertEquals(13, viewModel.playing.remainingSeconds)
 
-        viewModel.onAction(GameAction.OnSkip)
-        viewModel.onAction(GameAction.OnContinue)
+        viewModel.perform(GameAction.OnSkip)
+        viewModel.perform(GameAction.OnContinue)
         runCurrent()
 
         assertEquals(20, viewModel.playing.remainingSeconds)
@@ -389,7 +385,7 @@ class GameViewModelTest {
         val viewModel = viewModel(FakeQuizDetailRepository(detail), settings = expert)
         repeat(4) {
             wait(25)
-            viewModel.onAction(GameAction.OnContinue)
+            viewModel.perform(GameAction.OnContinue)
             runCurrent()
         }
 
@@ -407,7 +403,7 @@ class GameViewModelTest {
             wait(10)
             viewModel.validate(viewModel.rightAnswer)
             wait(30)
-            viewModel.onAction(GameAction.OnContinue)
+            viewModel.perform(GameAction.OnContinue)
             runCurrent()
         }
 
@@ -424,8 +420,8 @@ class GameViewModelTest {
         val viewModel = viewModel(repository, settings)
         while (viewModel.state.value is GameUiState.Playing) {
             wait(3)
-            if (flawless) viewModel.validate(viewModel.rightAnswer) else viewModel.onAction(GameAction.OnSkip)
-            viewModel.onAction(GameAction.OnContinue)
+            if (flawless) viewModel.validate(viewModel.rightAnswer) else viewModel.perform(GameAction.OnSkip)
+            viewModel.perform(GameAction.OnContinue)
             runCurrent()
         }
         return viewModel
@@ -438,7 +434,7 @@ class GameViewModelTest {
         val firstOrders = mutableListOf<List<String>>()
 
         repeat(3) {
-            viewModel.onAction(GameAction.OnReplay)
+            viewModel.perform(GameAction.OnReplay)
             runCurrent()
             val playing = viewModel.playing
             assertEquals(0, playing.game.index)
@@ -447,8 +443,8 @@ class GameViewModelTest {
             assertEquals(10, playing.game.questions.size)
             firstOrders += playing.game.questions.map { it.plant.taxonId }
             while (viewModel.state.value is GameUiState.Playing) {
-                viewModel.onAction(GameAction.OnSkip)
-                viewModel.onAction(GameAction.OnContinue)
+                viewModel.perform(GameAction.OnSkip)
+                viewModel.perform(GameAction.OnContinue)
             }
         }
 
@@ -460,10 +456,10 @@ class GameViewModelTest {
     @Test
     fun replayDoesNothingDuringAGame() = gameTest {
         val viewModel = viewModel()
-        viewModel.onAction(GameAction.OnSkip)
+        viewModel.perform(GameAction.OnSkip)
 
-        viewModel.onAction(GameAction.OnReplay)
-        viewModel.onAction(GameAction.OnReplayAtExpert)
+        viewModel.perform(GameAction.OnReplay)
+        viewModel.perform(GameAction.OnReplayAtExpert)
 
         assertEquals(Outcome.Skipped, viewModel.playing.game.outcome)
     }
@@ -474,7 +470,7 @@ class GameViewModelTest {
         val viewModel = finishedGame(repository = repository, flawless = true)
         assertTrue((viewModel.state.value as GameUiState.Finished).result.offersExpert)
 
-        viewModel.onAction(GameAction.OnReplayAtExpert)
+        viewModel.perform(GameAction.OnReplayAtExpert)
         runCurrent()
 
         val playing = viewModel.playing
@@ -492,7 +488,7 @@ class GameViewModelTest {
         assertTrue(result.isFlawless)
         assertFalse(result.offersExpert)
 
-        viewModel.onAction(GameAction.OnReplay)
+        viewModel.perform(GameAction.OnReplay)
         runCurrent()
 
         assertEquals(20, viewModel.playing.remainingSeconds)
@@ -512,15 +508,15 @@ class GameViewModelTest {
     @Test
     fun theSettingsOfAnExpertReplayAreKeptForTheNextReplay() = gameTest {
         val viewModel = finishedGame(flawless = true)
-        viewModel.onAction(GameAction.OnReplayAtExpert)
+        viewModel.perform(GameAction.OnReplayAtExpert)
         runCurrent()
         while (viewModel.state.value is GameUiState.Playing) {
-            viewModel.onAction(GameAction.OnSkip)
-            viewModel.onAction(GameAction.OnContinue)
+            viewModel.perform(GameAction.OnSkip)
+            viewModel.perform(GameAction.OnContinue)
         }
         assertEquals(expert, (viewModel.state.value as GameUiState.Finished).result.settings)
 
-        viewModel.onAction(GameAction.OnReplay)
+        viewModel.perform(GameAction.OnReplay)
         runCurrent()
 
         assertEquals(20, viewModel.playing.remainingSeconds)
@@ -531,7 +527,7 @@ class GameViewModelTest {
         for (action in listOf(GameAction.OnFinish, GameAction.OnLeaveClick)) {
             val viewModel = finishedGame()
 
-            viewModel.onAction(action)
+            viewModel.perform(action)
             runCurrent()
 
             assertEquals(GameEvent.Leave, viewModel.events.first())

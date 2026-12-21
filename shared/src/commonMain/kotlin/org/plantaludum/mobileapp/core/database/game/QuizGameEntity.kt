@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.core.database.game
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -40,6 +41,11 @@ data class QuizGameEntity(
     val contentJson: String,
     /** Outcome of each question answered so far, serialized by the game feature. */
     val outcomesJson: String,
+    /**
+     * One of [QuizGameSyncStatus]. The default is pending, so that a game finished before this
+     * column existed is sent too.
+     */
+    @ColumnInfo(defaultValue = QuizGameSyncStatus.PENDING) val syncStatus: String = QuizGameSyncStatus.PENDING,
 )
 
 /** Values of [QuizGameEntity.status]. The queries of `QuizGameDao` repeat them as SQL literals. */
@@ -47,6 +53,15 @@ object QuizGameStatus {
     const val IN_PROGRESS = "IN_PROGRESS"
     const val COMPLETED = "COMPLETED"
     const val ABANDONED = "ABANDONED"
+}
+
+/** Values of [QuizGameEntity.syncStatus]: whether the account has the game. */
+object QuizGameSyncStatus {
+    const val PENDING = "PENDING"
+    const val SENT = "SENT"
+
+    /** The server refused the game for good, so it is never sent again. */
+    const val REFUSED = "REFUSED"
 }
 
 /** The columns that a list shows, without the content of the game. */

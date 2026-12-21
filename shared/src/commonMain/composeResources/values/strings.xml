@@ -215,6 +215,19 @@
     <string name="play_result_flawless">Flawless!</string>
     <string name="play_result_flawless_time">Finished in %1$s</string>
     <string name="play_result_credits">Photo credits</string>
+    <string name="play_preparing_message">The photos of the first questions are loading.</string>
+    <string name="play_removed_played">You will play with %1$d plants instead of %2$d.</string>
+    <string name="play_action_play">Play</string>
+    <string name="play_impossible_title">This quiz cannot be played</string>
+    <string name="play_impossible_message">A game needs at least %1$d plants with a photo. Choose another quiz or try again later.</string>
+    <string name="play_impossible_back">Back to the quiz</string>
+    <string name="play_photo_failed_title">The photo does not load</string>
+    <string name="play_photo_failed_message">Check your connection, then try again.</string>
+    <string name="play_cd_photo_loading">Loading photo %1$d of %2$d</string>
+    <string name="play_cd_answers_waiting">The answers are not available yet. Skipping will not count as a mistake.</string>
+    <string name="play_skip_not_counted">Skipping will not count as a mistake</string>
+    <string name="play_no_photo_title">No photo could be loaded</string>
+    <string name="play_no_photo_message">This game does not count. Check your connection, then play again.</string>
     <string name="games_title">Play</string>
     <string name="games_resume_caption">Resume the game</string>
     <string name="games_resume_progress">Question %1$d of %2$d</string>
@@ -259,8 +272,20 @@
         <item quantity="one">%1$d answer to review</item>
         <item quantity="other">%1$d answers to review</item>
     </plurals>
+    <plurals name="play_result_not_counted">
+        <item quantity="one">%1$d question without a photo does not count</item>
+        <item quantity="other">%1$d questions without a photo do not count</item>
+    </plurals>
     <plurals name="play_result_flawless_message">
         <item quantity="one">You recognised the plant.</item>
         <item quantity="other">You recognised the %1$d plants.</item>
+    </plurals>
+    <plurals name="play_removed_title">
+        <item quantity="one">A plant was removed</item>
+        <item quantity="other">%1$d plants were removed</item>
+    </plurals>
+    <plurals name="play_removed_names">
+        <item quantity="one">%1$s has no photo available.</item>
+        <item quantity="other">%1$s have no photo available.</item>
     </plurals>
 </resources>

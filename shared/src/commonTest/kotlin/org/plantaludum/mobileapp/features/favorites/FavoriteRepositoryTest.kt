@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import org.plantaludum.mobileapp.core.auth.service.AccountGate
 import org.plantaludum.mobileapp.core.database.favorite.FavoritePendingOpEntity
 import org.plantaludum.mobileapp.core.database.favorite.FavoriteQuizEntity
 import org.plantaludum.mobileapp.core.domain.DataError
@@ -48,7 +49,7 @@ class FavoriteRepositoryTest {
         // and the sync launched by a toggle must run before the assertions.
         appScope = this,
         timeProvider = TimeProvider { now++ },
-        onAccountChanged = { accountChanges += profile.profile.value?.subject },
+        accountGate = AccountGate(profile) { accountChanges += profile.profile.value?.subject },
     )
 
     @Test
@@ -220,6 +221,33 @@ class FavoriteRepositoryTest {
         repo.sync()
 
         assertEquals(listOf(null, USER, OTHER), accountChanges)
+    }
+
+    @Test
+    fun aSwitchOfAccountWithFavoritesWaitingSendsThemOnlyForTheirAccountAfterTheTokenIsDropped() = runTest {
+        profile.signIn(USER)
+        remote.outcomes["q1"] = LikeOutcome.RETRY
+        val repo = repository()
+        repo.toggle(quiz("q1"))
+        advanceUntilIdle()
+        assertEquals(setOf("q1"), dao.ops.keys)
+        remote.outcomes.clear()
+        remote.calls.clear()
+        remote.beforeCall = { assertEquals(profile.profile.value?.subject, accountChanges.last()) }
+
+        profile.signIn(OTHER)
+        repo.sync()
+
+        assertEquals(listOf<String?>(USER, OTHER), accountChanges)
+        assertTrue(remote.calls.none { it.startsWith("like:") })
+        assertEquals(USER, dao.ops.getValue("q1").subject)
+
+        profile.signIn(USER)
+        repo.sync()
+
+        assertEquals(listOf<String?>(USER, OTHER, USER), accountChanges)
+        assertEquals(listOf("like:q1"), remote.calls.filter { it.startsWith("like:") })
+        assertTrue(dao.ops.isEmpty())
     }
 
     @Test

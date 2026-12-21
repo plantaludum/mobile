@@ -38,6 +38,9 @@ data class GameSettingsState(
             SettingsTab.ADVANCED -> GameSettings.Custom(customRules)
         }
 
+    /** Plants that the game of [settings] plays on this quiz, which the game screen compares with what it finds. */
+    val announcedPlants: Int get() = settings.rules.plantsPlayed(playablePlants)
+
     fun summary(level: GameLevel): LevelSummary {
         val plants = level.rules.plantsPlayed(playablePlants)
         return LevelSummary(
@@ -88,5 +91,6 @@ sealed interface GameSettingsAction {
 }
 
 sealed interface GameSettingsEvent {
-    data class StartGame(val settings: GameSettings) : GameSettingsEvent
+    /** [announcedPlants] is the number of plants that the sheet said the game would play. */
+    data class StartGame(val settings: GameSettings, val announcedPlants: Int) : GameSettingsEvent
 }

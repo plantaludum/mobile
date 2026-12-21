@@ -24,7 +24,6 @@ import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.GameEven
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.GameUiState
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.GameViewModel
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.SAVED_GAME_ID
-import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -52,6 +51,7 @@ class GameSavingTest {
     private val expert = GameSettings.Level(GameLevel.EXPERT)
     private val quizzes = FakeQuizDetailRepository(QuizDetailResult.Loaded(quizDetailWithPhotos(3, 3, 3, 3, 3)))
     private val games = FakeQuizGameRepository()
+    private val gameSync = RecordingGameSync(games)
     private val created = mutableListOf<GameViewModel>()
     private var nextGameId = 1
 
@@ -69,21 +69,20 @@ class GameSavingTest {
         resumedGameId: String? = null,
         savedState: SavedStateHandle = SavedStateHandle(),
         repository: FakeQuizDetailRepository = quizzes,
+        showsPhotos: Boolean = true,
     ): GameViewModel {
-        val viewModel = GameViewModel(
-            quizId = "q1",
-            initialSettings = settings,
+        val viewModel = newGameViewModel(
+            quizzes = repository,
+            games = games,
+            settings = settings,
             resumedGameId = resumedGameId,
             savedState = savedState,
-            repository = repository,
-            games = games,
-            appScope = this,
-            timeSource = testScheduler.timeSource,
-            random = Random(7),
+            gameSync = gameSync,
             newGameId = { "game-${nextGameId++}" },
         ).also { created += it }
         viewModel.onAction(GameAction.OnResume)
         runCurrent()
+        if (showsPhotos) viewModel.showPhoto()
         return viewModel
     }
 
@@ -91,8 +90,8 @@ class GameSavingTest {
     private val GameViewModel.rightAnswer get() = playing.game.question!!.plant.taxonId
     private val GameViewModel.wrongAnswer get() = playing.game.question!!.answers.first { it.taxonId != rightAnswer }.taxonId
     private fun GameViewModel.validate(taxonId: String) {
-        onAction(GameAction.OnAnswerTap(taxonId))
-        onAction(GameAction.OnAnswerTap(taxonId))
+        perform(GameAction.OnAnswerTap(taxonId))
+        perform(GameAction.OnAnswerTap(taxonId))
     }
 
     private fun TestScope.wait(seconds: Int) {
@@ -101,8 +100,9 @@ class GameSavingTest {
     }
 
     private fun TestScope.act(viewModel: GameViewModel, vararg actions: GameAction) {
-        actions.forEach(viewModel::onAction)
+        actions.forEach(viewModel::perform)
         runCurrent()
+        viewModel.showPhoto()
     }
 
     private fun TestScope.playToTheResult(viewModel: GameViewModel) {
@@ -254,6 +254,72 @@ class GameSavingTest {
         assertEquals(GameEvent.Leave, viewModel.events.first())
     }
 
+    // Sending
+
+    @Test
+    fun theGamesAreSentOnceTheCompletedGameIsWritten() = gameTest {
+        val viewModel = viewModel()
+        act(viewModel, GameAction.OnSkip, GameAction.OnContinue)
+        assertTrue(gameSync.writesBeforeEachRequest.isEmpty())
+
+        playToTheResult(viewModel)
+
+        assertEquals(GameStatus.COMPLETED, games["game-1"].status)
+        assertEquals("complete:game-1", gameSync.writesBeforeEachRequest.single().last())
+
+        // Leaving the result or reading it again sends nothing more.
+        act(viewModel, GameAction.OnPause, GameAction.OnFinish)
+        assertEquals(1, gameSync.writesBeforeEachRequest.size)
+    }
+
+    @Test
+    fun anAbandonedGameIsNotSent() = gameTest {
+        val viewModel = viewModel()
+        act(viewModel, GameAction.OnSkip, GameAction.OnContinue)
+
+        act(viewModel, GameAction.OnLeaveClick, GameAction.OnConfirmLeave)
+        games.abandon("game-1")
+        runCurrent()
+
+        assertEquals(GameStatus.ABANDONED, games["game-1"].status)
+        assertTrue(gameSync.writesBeforeEachRequest.isEmpty())
+    }
+
+    @Test
+    fun aGameWithoutAnyQuestionThatCountsIsNotSent() = gameTest {
+        val viewModel = viewModel(showsPhotos = false)
+        // No photo is ever reported as visible, so "Skip" passes each question without counting it.
+        while (viewModel.state.value is GameUiState.Playing) {
+            viewModel.onAction(GameAction.OnSkip)
+            runCurrent()
+        }
+
+        assertFalse(assertIs<GameUiState.Finished>(viewModel.state.value).result.hasQuestionThatCounts)
+        assertEquals("complete:game-1", games.writes.last())
+        assertEquals(GameStatus.ABANDONED, games["game-1"].status)
+        assertTrue(gameSync.writesBeforeEachRequest.isEmpty())
+    }
+
+    @Test
+    fun aCompletedGameThatCouldNotBeWrittenIsNotSent() = gameTest {
+        val viewModel = viewModel()
+        games.failWrites = true
+
+        playToTheResult(viewModel)
+
+        assertIs<GameUiState.Finished>(viewModel.state.value)
+        assertTrue(gameSync.writesBeforeEachRequest.isEmpty())
+    }
+
+    @Test
+    fun aFinishedGameShownAgainIsNotSentAgain() = gameTest {
+        games.stored.value += ("g1" to finishedGame("g1", right = 6))
+
+        viewModel(savedState = SavedStateHandle(mapOf(SAVED_GAME_ID to "g1")))
+
+        assertTrue(gameSync.writesBeforeEachRequest.isEmpty())
+    }
+
     // One game in progress
 
     @Test
@@ -286,7 +352,7 @@ class GameSavingTest {
 
         val viewModel = viewModel(repository = FakeQuizDetailRepository(QuizDetailResult.Loaded(quizDetailWithPhotos(3, 3, 0, 0))))
 
-        assertEquals(GameUiState.TooFewPlants, viewModel.state.value)
+        assertEquals(GameUiState.TooFewPlants("Quiz q1"), viewModel.state.value)
         assertEquals(listOf("old"), games.inProgress.map { it.id })
     }
 

@@ -5,33 +5,39 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
-import org.plantaludum.mobileapp.core.domain.DataError
-import org.plantaludum.mobileapp.features.`quiz-detail`.domain.QuizDetailRepository
-import org.plantaludum.mobileapp.features.`quiz-detail`.domain.QuizDetailResult
+import org.plantaludum.mobileapp.core.domain.Result
+import org.plantaludum.mobileapp.features.`quiz-play`.domain.GamePreparation
+import org.plantaludum.mobileapp.features.`quiz-play`.domain.GamePreparer
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameClock
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameIntent
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameLevel
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameSettings
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameState
+import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameSync
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameStatus
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.Outcome
+import org.plantaludum.mobileapp.features.`quiz-play`.domain.PhotoLoader
+import org.plantaludum.mobileapp.features.`quiz-play`.domain.PlantPhoto
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.PlayableQuiz
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.QUESTION_TIME_LIMIT
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.QuizGameRepository
+import org.plantaludum.mobileapp.features.`quiz-play`.domain.Question
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.SavedGame
+import org.plantaludum.mobileapp.features.`quiz-play`.domain.SeenPhotoRepository
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.comparison
-import org.plantaludum.mobileapp.features.`quiz-play`.domain.generateQuestions
+import org.plantaludum.mobileapp.features.`quiz-play`.domain.label
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.reduce
-import org.plantaludum.mobileapp.features.`quiz-play`.domain.toPlayableQuiz
+import org.plantaludum.mobileapp.features.`quiz-play`.domain.status
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.toResult
-import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -45,34 +51,47 @@ internal val CLOCK_TICK = 100.milliseconds
 /** Key of the id of the game on screen in the saved state of the destination. */
 internal const val SAVED_GAME_ID = "gameId"
 
+/** Photos of the coming questions loaded together. */
+internal const val PHOTOS_LOADED_AT_ONCE = 3
+
 /**
- * One game, from the loading of the quiz to its result. The rules live in the domain: this class
- * connects the generator, the reducer and the clock to the screen, and saves the game on the
- * device.
+ * One game, from its preparation to its result. The rules live in the domain: this class connects
+ * the preparer, the reducer and the clock to the screen, and saves the game on the device.
  *
  * The game on screen is found in this order: the id kept in [savedState], so that the system
  * restores the same game after it killed the process; then [resumedGameId], for a game resumed
  * from the Games screen; and only then a new game of [quizId] with the settings of the route.
  *
- * The game is saved when it starts, after each change of outcome or of question, and when the
- * screen goes to the background or is left, which only updates its times. The selected answer is
- * never saved. A write runs in [appScope], so that closing the screen does not cancel it, and a
- * failed write is ignored: the game goes on in memory.
+ * A new game exists on the device only from its first question on: leaving the preparation leaves
+ * nothing behind, and the game in progress is abandoned as late as possible. The game is then
+ * saved after each change of outcome or of question, and when the screen goes to the background or
+ * is left, which only updates its times. The selected answer is never saved. A write runs in
+ * [appScope], so that closing the screen does not cancel it, and a failed write is ignored: the
+ * game goes on in memory.
  *
- * The time runs only while a question waits for an answer, no confirmation is open and the screen
- * is in the foreground.
+ * The photos are loaded ahead of their question, in the order of the game. A question still waits
+ * for the screen to report one of its photos as visible: until then its answers do not react and
+ * its time does not run. Whether a photo was visible is never saved.
+ *
+ * The time runs only while a question with a visible photo waits for an answer, no confirmation is
+ * open and the screen is in the foreground.
+ *
+ * [announcedPlants] is the number of plants that the settings announced, or 0 when it is unknown.
  */
 @OptIn(ExperimentalUuidApi::class)
 class GameViewModel(
     private val quizId: String,
     initialSettings: GameSettings,
     private val resumedGameId: String?,
+    announcedPlants: Int,
     private val savedState: SavedStateHandle,
-    private val repository: QuizDetailRepository,
+    private val preparer: GamePreparer,
     private val games: QuizGameRepository,
+    private val photoLoader: PhotoLoader,
+    private val seenPhotos: SeenPhotoRepository,
+    private val gameSync: GameSync,
     private val appScope: CoroutineScope,
     private val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
-    private val random: Random = Random.Default,
     private val newGameId: () -> String = { Uuid.random().toString() },
 ) : ViewModel() {
 
@@ -84,9 +103,25 @@ class GameViewModel(
 
     private var settings = initialSettings
 
-    /** Kept after the first load or read from the saved game, so that a replay draws again without a request. */
+    /** Kept from the last game prepared or read from the saved game, so that a replay needs no request for the names. */
     private var quiz: PlayableQuiz? = null
     private var gameId: String? = null
+
+    /** Plants that the next game is expected to play: those of the settings, then those of the game before. 0 when unknown. */
+    private var announced = announcedPlants
+
+    /** The game that waits behind the preparation for the photos of its question, or for "Play". */
+    private var waiting: WaitingGame? = null
+
+    /** Every photo from the question on screen to the last one. A photo that is queued is already [PhotoStatus.LOADING]. */
+    private val photoStatus = mutableMapOf<Long, PhotoStatus>()
+    private val photoQueue = ArrayDeque<PlantPhoto>()
+
+    /** Parent of every load of a photo, so that leaving or ending the game stops them all at once. */
+    private var photoJobs: Job = newPhotoJobs()
+
+    /** Photos already reported as seen for the game on screen, so that each one is written once. */
+    private val markedSeen = mutableSetOf<Long>()
 
     /** The game whose result is shown, kept to open the comparison of a mistake. */
     private var finishedGame: GameState? = null
@@ -102,17 +137,22 @@ class GameViewModel(
     private var lastWrite: Job? = null
 
     init {
+        val savedId = savedState.get<String>(SAVED_GAME_ID) ?: resumedGameId
+        if (savedId == null) _state.value = preparing()
         loadJob = viewModelScope.launch {
-            val savedId = savedState.get<String>(SAVED_GAME_ID) ?: resumedGameId
             val saved = savedId?.let { games.load(it) }?.takeIf { it.status != GameStatus.ABANDONED }
-            if (saved != null) resume(saved) else load()
+            if (saved != null) resume(saved) else prepare()
         }
     }
 
     fun onAction(action: GameAction) {
         when (action) {
-            is GameAction.OnAnswerTap -> play(GameIntent.TapAnswer(action.taxonId))
-            GameAction.OnSkip -> play(GameIntent.Skip)
+            is GameAction.OnAnswerTap -> if (isPhotoVisible) play(GameIntent.TapAnswer(action.taxonId))
+            GameAction.OnSkip -> play(if (isPhotoVisible) GameIntent.Skip else GameIntent.PassWithoutPhoto)
+            GameAction.OnPlay -> playWithFewerPlants()
+            is GameAction.OnPhotoVisible -> onPhotoVisible(action.photo)
+            is GameAction.OnPhotoFailed -> onPhotoFailed(action.photo)
+            is GameAction.OnPhotoRetry -> retryPhoto(action.photo)
             GameAction.OnContinue -> play(GameIntent.Continue)
             GameAction.OnCompare -> compare()
             is GameAction.OnMistakeClick -> reviewMistake(action.questionIndex)
@@ -138,26 +178,67 @@ class GameViewModel(
         }
     }
 
+    private val isPhotoVisible: Boolean get() = (_state.value as? GameUiState.Playing)?.isPhotoVisible == true
+
     private fun retry() {
         loadJob?.cancel()
-        loadJob = viewModelScope.launch { load() }
+        loadJob = viewModelScope.launch { prepare() }
     }
 
-    private suspend fun load() {
-        _state.value = GameUiState.Loading
-        when (val result = repository.load(quizId)) {
-            is QuizDetailResult.Loaded -> {
-                quiz = result.detail.toPlayableQuiz()
-                startGame()
-            }
-            // The snapshot of a favorite has one photo per plant at most, which is too few for a game.
-            is QuizDetailResult.OfflineSnapshot -> _state.value = GameUiState.Error(DataError.Remote.NO_INTERNET)
-            QuizDetailResult.NotFound -> _state.value = GameUiState.NotFound
-            is QuizDetailResult.Error -> _state.value = GameUiState.Error(result.error)
+    private fun preparing(plants: Int = announced) = GameUiState.Preparing(settings, quiz?.name, plants.takeIf { it > 0 })
+
+    /** Prepares a new game of [quizId] with [settings]. Nothing is written before its first question is shown. */
+    private suspend fun prepare() {
+        stopLoadingPhotos()
+        waiting = null
+        _state.value = preparing()
+        when (val result = preparer.prepare(quizId, settings.rules, known = quiz)) {
+            is GamePreparation.Ready -> onPrepared(result.quiz, GameState(result.questions))
+            is GamePreparation.TooFewPlants -> _state.value = GameUiState.TooFewPlants(result.quiz.name)
+            GamePreparation.QuizNotFound -> _state.value = GameUiState.NotFound
+            is GamePreparation.Failed -> _state.value = GameUiState.Error(result.error)
         }
     }
 
-    /** Shows [saved] where it was left: on its question, with its right answer if it was shown, or on its result. */
+    private fun onPrepared(prepared: PlayableQuiz, game: GameState) {
+        quiz = prepared
+        waiting = WaitingGame(game, saved = null)
+        val played = game.plantsPlayed
+        _state.value = if (played < announced) {
+            GameUiState.PlantsRemoved(
+                quizName = prepared.name,
+                settings = settings,
+                plantsWithoutPhoto = prepared.plants.filter { !it.isPlayable }.map { it.label(settings.rules.names) },
+                plantsPlayed = played,
+                plantsAnnounced = announced,
+            )
+        } else {
+            preparing(played)
+        }
+        // The photos load behind the message on the plants removed, so that "Play" rarely waits.
+        loadPhotosFrom(game)
+        showWhenReady()
+    }
+
+    private fun playWithFewerPlants() {
+        val removed = _state.value as? GameUiState.PlantsRemoved ?: return
+        _state.value = preparing(removed.plantsPlayed)
+        showWhenReady()
+    }
+
+    /** Leaves the preparation for the question of the waiting game, once each of its photos is loaded or has failed. */
+    private fun showWhenReady() {
+        val ready = waiting ?: return
+        if (_state.value !is GameUiState.Preparing) return
+        if (ready.game.question?.photos.orEmpty().any { photoStatus[it.id] == PhotoStatus.LOADING }) return
+        waiting = null
+        if (ready.saved == null) begin(ready.game) else show(ready.saved)
+    }
+
+    /**
+     * Brings [saved] back: its result at once, or its question where it was left, with its right
+     * answer if it was shown, once the photos of this question are loaded.
+     */
     private fun resume(saved: SavedGame) {
         quiz = saved.quiz
         settings = saved.settings
@@ -169,39 +250,120 @@ class GameViewModel(
             _state.value = GameUiState.Finished(saved.quiz.name, saved.state.toResult(settings, elapsed))
             return
         }
+        waiting = WaitingGame(saved.state, saved)
+        _state.value = preparing(saved.state.plantsPlayed)
+        loadPhotosFrom(saved.state)
+        showWhenReady()
+    }
+
+    private fun show(saved: SavedGame) {
+        markedSeen.clear()
         clock = newClock(saved.previousQuestionsElapsed, saved.questionElapsed)
         _state.value = GameUiState.Playing(
             quizName = saved.quiz.name,
             game = saved.state,
             elapsedSeconds = clock.elapsed.inWholeSeconds,
             remainingSeconds = clock.remainingSeconds(),
+            photos = statusesOf(saved.state.question),
+            isPhotoVisible = false,
         )
         syncClock()
     }
 
-    private fun startGame() {
+    /** Shows the first question of a new game, which only now exists on the device. */
+    private fun begin(game: GameState) {
         val quiz = quiz ?: return
-        val questions = generateQuestions(quiz, settings.rules, random)
-        if (questions == null) {
-            _state.value = GameUiState.TooFewPlants
-            return
-        }
         val id = newGameId()
         gameId = id
         savedState[SAVED_GAME_ID] = id
         finishedGame = null
+        markedSeen.clear()
         clock = newClock()
-        val game = GameState(questions)
         _state.value = GameUiState.Playing(
             quizName = quiz.name,
             game = game,
             elapsedSeconds = 0,
             remainingSeconds = clock.remainingSeconds(),
+            photos = statusesOf(game.question),
+            isPhotoVisible = false,
         )
-        // The game in progress, if any, is abandoned here and not earlier: a quiz that failed to
-        // load must leave it untouched.
+        // The game in progress, if any, is abandoned here and not earlier: a game that could not
+        // be prepared, or whose preparation was left, must leave it untouched.
         snapshot(game)?.let { started -> write { games.start(started) } }
         syncClock()
+    }
+
+    private fun newPhotoJobs(): Job = SupervisorJob(viewModelScope.coroutineContext.job)
+
+    private fun stopLoadingPhotos() {
+        photoJobs.cancel()
+        photoJobs = newPhotoJobs()
+        photoQueue.clear()
+    }
+
+    /**
+     * Loads the photos of [game] from its question on screen, in the order of the questions,
+     * [PHOTOS_LOADED_AT_ONCE] at a time. The loads belong to `viewModelScope`: closing the screen
+     * stops them.
+     */
+    private fun loadPhotosFrom(game: GameState) {
+        stopLoadingPhotos()
+        photoStatus.clear()
+        val photos = game.questions.drop(game.index).flatMap { it.photos }
+        photos.forEach { photoStatus[it.id] = PhotoStatus.LOADING }
+        photoQueue.addAll(photos)
+        repeat(minOf(PHOTOS_LOADED_AT_ONCE, photos.size)) {
+            viewModelScope.launch(photoJobs) {
+                while (true) load(photoQueue.removeFirstOrNull() ?: break)
+            }
+        }
+    }
+
+    private suspend fun load(photo: PlantPhoto) {
+        val status = if (photoLoader.load(photo)) PhotoStatus.READY else PhotoStatus.FAILED
+        setPhotoStatus(photo, status)
+        showWhenReady()
+    }
+
+    private fun setPhotoStatus(photo: PlantPhoto, status: PhotoStatus) {
+        photoStatus[photo.id] = status
+        val playing = _state.value as? GameUiState.Playing ?: return
+        if (photo.id in playing.photos) _state.value = playing.copy(photos = statusesOf(playing.game.question))
+    }
+
+    private fun statusesOf(question: Question?): Map<Long, PhotoStatus> =
+        question?.photos.orEmpty().associate { it.id to (photoStatus[it.id] ?: PhotoStatus.READY) }
+
+    /** "Retry" does not wait for its turn in the queue: the player is looking at this photo. */
+    private fun retryPhoto(photo: PlantPhoto) {
+        if (photoStatus[photo.id] != PhotoStatus.FAILED) return
+        setPhotoStatus(photo, PhotoStatus.LOADING)
+        viewModelScope.launch(photoJobs) { load(photo) }
+    }
+
+    /** The screen could not draw a photo that was loaded, for instance because it left the cache since. */
+    private fun onPhotoFailed(photo: PlantPhoto) {
+        if (photoStatus[photo.id] == PhotoStatus.READY) setPhotoStatus(photo, PhotoStatus.FAILED)
+    }
+
+    /**
+     * The screen drew [photo], in a question or in a comparison. It now counts as seen, and the
+     * question it belongs to opens: its answers react and its time runs.
+     */
+    private fun onPhotoVisible(photo: PlantPhoto) {
+        val current = _state.value
+        if (current !is GameUiState.Playing && current !is GameUiState.Finished) return
+        markSeen(photo)
+        if (current !is GameUiState.Playing || current.isPhotoVisible || current.comparison != null) return
+        if (current.game.question?.photos?.any { it.id == photo.id } != true) return
+        _state.value = current.copy(isPhotoVisible = true)
+        syncClock()
+    }
+
+    private fun markSeen(photo: PlantPhoto) {
+        val plant = quiz?.plants?.firstOrNull { plant -> plant.photos.any { it.id == photo.id } } ?: return
+        if (!markedSeen.add(photo.id)) return
+        appScope.launch { seenPhotos.markSeen(plant.taxonId, photo.id) }
     }
 
     /** "Replay" starts at once, unless another game is in progress: the player then confirms first. */
@@ -226,7 +388,9 @@ class GameViewModel(
         pendingReplay = null
         if (_state.value !is GameUiState.Finished) return
         settings = newSettings
-        startGame()
+        // A replay is compared with the game that just ended, not with the settings of the first game.
+        announced = finishedGame?.plantsPlayed ?: 0
+        retry()
     }
 
     private fun cancelReplay() {
@@ -245,15 +409,19 @@ class GameViewModel(
         when {
             next.isFinished -> {
                 finishedGame = next
+                stopLoadingPhotos()
                 _state.value = GameUiState.Finished(playing.quizName, next.toResult(settings, clock.elapsed))
             }
             else -> {
-                if (next.index != playing.game.index) clock.nextQuestion()
+                val isNewQuestion = next.index != playing.game.index
+                if (isNewQuestion) clock.nextQuestion()
                 _state.value = playing.copy(
                     game = next,
                     elapsedSeconds = clock.elapsed.inWholeSeconds,
                     remainingSeconds = clock.remainingSeconds(),
                     comparison = null,
+                    photos = if (isNewQuestion) statusesOf(next.question) else playing.photos,
+                    isPhotoVisible = playing.isPhotoVisible && !isNewQuestion,
                 )
             }
         }
@@ -300,6 +468,8 @@ class GameViewModel(
     }
 
     private fun leave() {
+        loadJob?.cancel()
+        stopLoadingPhotos()
         tickerJob?.cancel()
         clock.pause()
         saveTimes()
@@ -319,9 +489,22 @@ class GameViewModel(
     private fun saveProgress() {
         when (val current = _state.value) {
             is GameUiState.Playing -> snapshot(current.game)?.let { game -> write { games.save(game) } }
-            is GameUiState.Finished -> finishedGame?.let { snapshot(it) }?.let { game -> write { games.complete(game) } }
+            is GameUiState.Finished -> finishedGame?.let { snapshot(it) }?.let { game ->
+                write {
+                    val written = games.complete(game)
+                    if (written is Result.Success && game.status == GameStatus.COMPLETED) onGameCompleted()
+                }
+            }
             else -> Unit
         }
+    }
+
+    /**
+     * Runs once the final state of a completed game is on the device, so that the sending finds
+     * it. A game without any question that counts is abandoned and never gets here.
+     */
+    private fun onGameCompleted() {
+        gameSync.requestSync()
     }
 
     private fun snapshot(game: GameState): SavedGame? {
@@ -335,7 +518,7 @@ class GameViewModel(
             // A finished game has no current question: its whole time counts as past questions.
             previousQuestionsElapsed = if (game.isFinished) clock.elapsed else clock.previousQuestionsElapsed,
             questionElapsed = if (game.isFinished) Duration.ZERO else clock.questionElapsed,
-            status = if (game.isFinished) GameStatus.COMPLETED else GameStatus.IN_PROGRESS,
+            status = game.status,
         )
     }
 
@@ -353,7 +536,8 @@ class GameViewModel(
      */
     private fun syncClock() {
         val playing = _state.value as? GameUiState.Playing
-        val shouldRun = playing != null && playing.game.isAnswering && !playing.isLeaveConfirmationOpen && isInForeground
+        val shouldRun = playing != null && playing.game.isAnswering && playing.isPhotoVisible &&
+            !playing.isLeaveConfirmationOpen && isInForeground
         if (shouldRun) {
             clock.resume()
             if (tickerJob?.isActive == true) return
@@ -387,3 +571,6 @@ class GameViewModel(
     private fun GameClock.remainingSeconds(): Int? =
         remaining?.let { ((it + 1.seconds - 1.milliseconds).inWholeSeconds).toInt().coerceAtLeast(0) }
 }
+
+/** A game behind the preparation. [saved] is the game to resume, or null for a new game, which is not on the device yet. */
+private class WaitingGame(val game: GameState, val saved: SavedGame?)

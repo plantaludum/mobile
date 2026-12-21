@@ -31,9 +31,10 @@ import org.plantaludum.mobileapp.features.`quiz-play`.domain.RecentQuiz
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.SavedGame
 
 /**
- * Games in the local database only. This class is the single place that reads the account: every
- * query gets its subject from here, so that no screen can forget the filter and show the games of
- * another account. The owner of a game is the account signed in when it starts, and never changes.
+ * Games in the local database only. This class is the single place that reads the account for a
+ * screen: every query gets its subject from here, so that no screen can forget the filter and show
+ * the games of another account. The owner of a game is the account signed in when it starts; a
+ * game finished without an account gets one later, from `GameSync`.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DefaultQuizGameRepository(
@@ -66,7 +67,7 @@ class DefaultQuizGameRepository(
     }
 
     override suspend fun complete(game: SavedGame): EmptyResult<DataError.Local> = write("complete", game.id) {
-        update(game, GameStatus.COMPLETED)
+        update(game, if (game.state.countedQuestions.isEmpty()) GameStatus.ABANDONED else GameStatus.COMPLETED)
     }
 
     override suspend fun abandon(gameId: String): EmptyResult<DataError.Local> = write("abandon", gameId) {

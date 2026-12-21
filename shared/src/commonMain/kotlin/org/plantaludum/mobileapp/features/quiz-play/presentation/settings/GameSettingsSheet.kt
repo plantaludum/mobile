@@ -103,12 +103,13 @@ import plantaludum.shared.generated.resources.play_value_of_total
  * Settings of a game, shown over the quiz detail or the Games screen. [photoCounts] gives the
  * number of photos of each species of the quiz, and can change while the sheet is open, when
  * photos arrive. [proposed] fills the sheet instead of the settings of the last game started.
+ * [onStart] also gets the number of plants that the sheet announced for the game.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GameSettingsSheet(
     photoCounts: List<Int>,
-    onStart: (GameSettings) -> Unit,
+    onStart: (settings: GameSettings, announcedPlants: Int) -> Unit,
     onDismiss: () -> Unit,
     proposed: GameSettings? = null,
     viewModel: GameSettingsViewModel = koinViewModel(),
@@ -119,7 +120,7 @@ fun GameSettingsSheet(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                is GameSettingsEvent.StartGame -> onStart(event.settings)
+                is GameSettingsEvent.StartGame -> onStart(event.settings, event.announcedPlants)
             }
         }
     }

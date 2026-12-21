@@ -10,7 +10,7 @@ data class ComparedPlant(
 /** A question not found, with the right plant and the plant chosen side by side. */
 data class Comparison(
     val questionIndex: Int,
-    /** Never [Outcome.Right]. */
+    /** Never [Outcome.Right] nor [Outcome.NotShown]. */
     val outcome: Outcome,
     val right: ComparedPlant,
     /** Null when the player gave no answer: the question was skipped or ran out of time. */
@@ -18,8 +18,8 @@ data class Comparison(
 )
 
 /**
- * The comparison of the question at [questionIndex], or null when it has no outcome yet or was
- * found. [plants] are every plant of the quiz, because the plant chosen may not be played.
+ * The comparison of the question at [questionIndex], or null when it has no outcome yet, was
+ * found or does not count. [plants] are every plant of the quiz, because the plant chosen may not be played.
  *
  * The photos depend only on the questions and on [questionIndex], never on the progress of the
  * game, so that the result shows the same ones as the game did.
@@ -27,7 +27,7 @@ data class Comparison(
 fun GameState.comparison(questionIndex: Int, plants: List<QuizPlant>): Comparison? {
     val question = questions.getOrNull(questionIndex) ?: return null
     val outcome = outcomes.getOrNull(questionIndex) ?: return null
-    if (outcome == Outcome.Right) return null
+    if (outcome == Outcome.Right || !outcome.counts) return null
     val chosen = (outcome as? Outcome.Wrong)?.let { wrong ->
         val plant = plants.firstOrNull { it.taxonId == wrong.given.taxonId }
         ComparedPlant(

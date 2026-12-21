@@ -181,7 +181,7 @@ class GameSettingsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(GameSettings.Level(GameLevel.EXPERT).encode(), preferences.stored.value)
-        assertEquals(GameSettingsEvent.StartGame(GameSettings.Level(GameLevel.EXPERT)), viewModel.events.first())
+        assertEquals(GameSettingsEvent.StartGame(GameSettings.Level(GameLevel.EXPERT), announcedPlants = 10), viewModel.events.first())
     }
 
     @Test
@@ -252,9 +252,19 @@ class GameSettingsViewModelTest {
 
         assertFalse(viewModel.current.isAbandonConfirmationOpen)
         assertEquals(GameSettings.Level(GameLevel.EXPERT).encode(), preferences.stored.value)
-        assertEquals(GameSettingsEvent.StartGame(GameSettings.Level(GameLevel.EXPERT)), viewModel.events.first())
+        assertEquals(GameSettingsEvent.StartGame(GameSettings.Level(GameLevel.EXPERT), announcedPlants = 10), viewModel.events.first())
         // The game screen abandons the first game, once the new one is ready.
         assertEquals(GameStatus.IN_PROGRESS, games["first"].status)
+    }
+
+    @Test
+    fun theGameIsAnnouncedOnThePlantsThatHaveAPhoto() = runTest(dispatcher) {
+        val viewModel = opened(photoCounts = intArrayOf(3, 3, 3, 3, 3, 3, 3, 0))
+
+        viewModel.onAction(GameSettingsAction.OnStart)
+        advanceUntilIdle()
+
+        assertEquals(GameSettingsEvent.StartGame(GameSettings.Level(GameLevel.INTERMEDIATE), announcedPlants = 7), viewModel.events.first())
     }
 
     @Test
@@ -265,7 +275,7 @@ class GameSettingsViewModelTest {
         viewModel.onAction(GameSettingsAction.OnStart)
         advanceUntilIdle()
 
-        assertEquals(GameSettingsEvent.StartGame(GameSettings.Level(GameLevel.INTERMEDIATE)), viewModel.events.first())
+        assertEquals(GameSettingsEvent.StartGame(GameSettings.Level(GameLevel.INTERMEDIATE), announcedPlants = 8), viewModel.events.first())
         assertNull(withTimeoutOrNull(1_000) { viewModel.events.first() })
     }
 

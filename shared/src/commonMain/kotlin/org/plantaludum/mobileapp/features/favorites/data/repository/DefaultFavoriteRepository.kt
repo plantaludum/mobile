@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.plantaludum.mobileapp.core.auth.service.AccountGate
 import org.plantaludum.mobileapp.core.auth.service.ProfileSource
 import org.plantaludum.mobileapp.core.database.favorite.FavoriteDao
 import org.plantaludum.mobileapp.core.domain.DataError
@@ -36,8 +37,8 @@ import kotlin.time.Instant
  * Every server write goes through the queue, so an online toggle, an offline toggle and the push
  * of anonymous favorites at sign-in share one path and resume the same way after an interruption.
  *
- * [onAccountChanged] runs before any favorite request of a new account. It must drop the bearer
- * token cached by the HTTP client, otherwise the first request after a sign-in or an account
+ * [accountGate] is asked before any favorite request. It drops the bearer token cached by the HTTP
+ * client when the account changed, otherwise the first request after a sign-in or an account
  * switch could still carry the previous account's token.
  */
 @OptIn(ExperimentalTime::class)
@@ -49,12 +50,11 @@ class DefaultFavoriteRepository(
     private val deviceLanguage: DeviceLanguage,
     private val appScope: CoroutineScope,
     private val timeProvider: TimeProvider,
-    private val onAccountChanged: () -> Unit,
+    private val accountGate: AccountGate,
     private val taxonCachePolicy: TaxonCachePolicy = TaxonCachePolicy(),
 ) : FavoriteRepository {
 
     private val syncMutex = Mutex()
-    private var knownAccount: Any? = NO_ACCOUNT_YET
     private var hydratedSubject: String? = null
 
     override val favoriteIds: Flow<Set<String>> = favoriteDao.observeFavoriteIds().map { it.toSet() }
@@ -110,14 +110,13 @@ class DefaultFavoriteRepository(
         }
     }
 
-    /** Must run under [syncMutex]. Notices an account change before any request is sent. */
-    private fun currentSubject(): String? {
-        val subject = profileSource.profile.value?.subject
-        if (subject != knownAccount) {
-            knownAccount = subject
-            hydratedSubject = null
-            onAccountChanged()
-        }
+    /**
+     * Must run under [syncMutex], before any request is sent. The likes of the server are read
+     * again for an account that is not the one they were last read for.
+     */
+    private suspend fun currentSubject(): String? {
+        val subject = accountGate.currentSubject()
+        if (subject != hydratedSubject) hydratedSubject = null
         return subject
     }
 
@@ -143,8 +142,4 @@ class DefaultFavoriteRepository(
     // Strictly increasing so that the FIFO order holds even for two toggles in the same millisecond.
     private suspend fun nextQueuedAt(): Long =
         maxOf(timeProvider.nowMillis(), (favoriteDao.getLastQueuedAt() ?: Long.MIN_VALUE) + 1)
-
-    private companion object {
-        val NO_ACCOUNT_YET = Any()
-    }
 }

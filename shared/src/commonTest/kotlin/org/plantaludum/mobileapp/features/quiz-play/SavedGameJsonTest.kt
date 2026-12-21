@@ -122,4 +122,27 @@ class SavedGameJsonTest {
         val newer = entity.contentJson.replaceFirst("{", """{"addedLater":true,""")
         assertEquals(fresh, entity.copy(contentJson = newer).toSavedGameOrNull())
     }
+
+    @Test
+    fun aQuestionPassedWithoutAPhotoComesBackUnchanged() {
+        val game = savedGame(played = listOf(Played.RIGHT, Played.NOT_SHOWN, Played.SKIPPED))
+        val entity = game.toEntity(ownerSubject = null, now = 1_000)
+
+        assertEquals(listOf(Outcome.Right, Outcome.NotShown, Outcome.Skipped), game.state.outcomes)
+        assertEquals("""[{"type":"RIGHT"},{"type":"NOT_SHOWN"},{"type":"SKIPPED"}]""", entity.outcomesJson)
+        assertEquals(1, entity.rightCount)
+        assertEquals(game, entity.toSavedGameOrNull())
+    }
+
+    @Test
+    fun aGameSavedByThePreviousVersionIsStillRead() {
+        val game = savedGame(played = listOf(Played.WRONG, Played.RIGHT, Played.SKIPPED, Played.TIME_UP))
+        val given = (game.state.outcomes[0] as Outcome.Wrong).given.taxonId
+        val entity = game.toEntity(ownerSubject = null, now = 1_000)
+        // What the version without NOT_SHOWN wrote for these outcomes.
+        val previous = """[{"type":"WRONG","given":"$given"},{"type":"RIGHT"},{"type":"SKIPPED"},{"type":"TIME_UP"}]"""
+
+        assertEquals(previous, entity.outcomesJson)
+        assertEquals(game, entity.copy(outcomesJson = previous).toSavedGameOrNull())
+    }
 }

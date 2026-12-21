@@ -17,7 +17,7 @@ a note when the code it describes changes.
 
 - Writing the feed cache needs a cached plant row for every species of a quiz because of the foreign key, while quiz creation does not check that taxon ids exist, so test any cache change with an unregistered taxon.
 - A plant first cached without a preview image stays fresh for 30 days without one: the image is shown online from the response but is missing offline until the entry expires.
-- iNaturalist original photo URLs are rewritten to the large rendition at display time only, so that the cache and the API keep the original URL.
+- iNaturalist original photo URLs are rewritten to the large rendition at display time only, so that the cache and the API keep the original URL. The rendition keeps the extension of the original, case included: `large.jpg` of an `original.jpeg` is a 404, which a game shows as a photo that does not load.
 
 ## quiz-search
 
@@ -38,7 +38,7 @@ a note when the code it describes changes.
 - Favorites and their send queue live in their own local tables, outside CacheMaintenanceDao.clearCache(), because sign-out clears the cache; the isFavorite column of the cached quiz table is inert and must not be used as a source of state.
 - Every server write for a favorite goes through the pending-operation queue, including online toggles and the push at sign-in; never call the likes API directly from a screen.
 - An operation is closed only if the stored one still has the same account and wanted state as the one sent, so that a newer toggle made during the request is not lost.
-- The HTTP client caches the bearer token: clearAuthTokens() must run on an account change before any favorite request, otherwise a like can be written to the previous account.
+- The HTTP client caches the bearer token: the favorites ask `AccountGate.currentSubject()` before any request, which drops it on an account change, otherwise a like can be written to the previous account.
 - Like times are stored as fixed-width UTC text with milliseconds because the local store sorts them as strings; Instant.toString() drops a zero fraction and breaks the order.
 
 ## quiz-creation
@@ -62,7 +62,7 @@ a note when the code it describes changes.
 
 ## user-session
 
-- The bearer token cached by the API client is cleared only by the favorites sync when the profile subject changes (FavoritesModule.kt, DefaultFavoriteRepository.currentSubject); any other request sent just after an account switch can still carry the old token, so a new feature that writes account data must wait for this purge or trigger it.
+- The bearer token cached by the API client is cleared only by `AccountGate` (`core/auth`), when a caller asks `currentSubject()` and the profile subject is not the one of the previous call. The favorites sync and the games sync are its callers, and they share one instance. Any other request sent just after an account switch can still carry the old token: a new feature that writes account data must ask the same gate before it sends, never detect the change itself.
 - Only AuthException.Rejected (400 or 401 from the token endpoint) may end a session; any new failure type of the refresh must stay out of it, otherwise an offline relaunch signs the user out.
 
 ## app-navigation
@@ -79,13 +79,22 @@ a note when the code it describes changes.
 - The rules live in `features/quiz-play/domain` as pure functions (generator, reducer, clock); the view model only connects them. Add a rule there with a seeded test, not in the view model.
 - Photo sharing: a plant with one photo gives one question; otherwise two questions take `min(k, ceil(p / 2))` then `min(k, floor(p / 2))` photos after a shuffle, and no photo is repeated in a game. The generator accepts any number of photos per plant.
 - The clock reads a monotonic `TimeSource` on demand; the ticker only refreshes the display and notices the end of the limit. The ticker job is tracked apart from the clock, because the clock is paused before the state changes when an answer is shown.
-- The time runs only while a question waits for an answer, no confirmation is open and the screen is resumed. `GameScreenRoot` reports resume and pause; a new game starts paused until the first resume.
+- The time runs only while a question with a visible photo waits for an answer, no confirmation is open and the screen is resumed. `GameScreenRoot` reports resume and pause; a new game starts paused until the first resume.
 - `runTest` runs the pending tasks of the scheduler before it returns, so a view model test that ends with the time running never finishes. `GameViewModelTest.gameTest` puts every game in the background at the end.
 - `GameRoute` carries the settings as flat values, because a route holds only simple types. The game and its result are one back stack entry, so leaving is one `popBackStack<GameRoute>(inclusive = true)`.
+- `GameRoute.announcedPlants` is the number of plants that the settings sheet said the game would play; 0 means unknown, for a resumed game and for a route saved by an earlier version, and then no plant is reported as removed. The Games screen starts a game after its own checks and only passes the settings on, so `AppShell` keeps the number between the sheet and the navigation. A replay is compared with the plants of the game that just ended, not with the route.
 - The quiz detail view model is created in `AppShell` with an explicit key and passed to the screen, so that the settings sheet reads the same state as the detail.
 - The last settings are an opaque string for `UserPreferences`; `GameSettingsCodec` owns the format, and an unreadable value gives Intermediate.
 - Durations use a non-breaking space before the unit (`20\u00A0s`), otherwise the unit wraps alone on a line.
 - The offline snapshot of a favorite has one photo per plant at most: the detail shows a connection message instead of the settings, and the game treats it as a connection error.
+- `GamePreparer` is the only way to the questions of a new game, for a first game and for a replay. The photos of the quiz detail are never used for a game, not even when the draw fails: they are the same at each game. A replay reuses the quiz in memory for the names only.
+- A new game is written when its first question is shown, not when its preparation starts: the preparation, the message on the plants removed and the error states have no game on the device, so leaving them needs no confirmation and no cleanup. Until then `gameId` and the saved state still point to the game before.
+- The view model keeps a status per photo from the question on screen to the last one, and loads them in the order of the game, `PHOTOS_LOADED_AT_ONCE` at a time. A photo that is queued already counts as loading. "Retry" starts its load at once, beyond that limit, because the player is looking at this photo.
+- The screen composes the image of a photo only once its status is ready, so that Coil never downloads a photo twice at the same time. A ready photo is not a visible one: the page shown reports `OnPhotoVisible` when its painter succeeds, and only this opens the answers, starts the time and marks the photo as seen. A painter that fails on a ready photo reports `OnPhotoFailed`, which brings "Retry" back; this covers a photo that left the disk cache.
+- Whether a photo was visible lives in `GameUiState.Playing` only and is never saved: a resumed question waits for its photo again, with its saved time. "Skip" reads it to choose between `Skip` and `PassWithoutPhoto`.
+- A game whose questions were all passed without a photo is still `GameUiState.Finished`, so that "Replay" works as after any game; the screen reads `GameResult.hasQuestionThatCounts` to show the message instead of the result. The repository writes it as abandoned, so the system does not restore it and it is never sent.
+- A photo is marked as seen from the question and from the comparison, never from the result, whose thumbnails can be photos that were not visible.
+- The view model tests report a visible photo themselves: `perform` and `showPhoto` in `GameFixtures.kt` act as a screen that draws each photo at once, and the tests on the wait call `onAction` directly.
 - A game is saved at its start, each time an answer is shown, on each "Continue", on pause and on leave, and it is completed when the result appears. An answer that is only selected is never saved. The id of the game goes to the `SavedStateHandle`, which wins over `resumedGameId` of the route: the system then restores the same game, finished or not.
 - The writes of a game run one after the other in the application scope, not in `viewModelScope`, so that closing the screen does not cancel the last one. Leaving and "Replay" wait for the last write before they go on. A write that fails does not stop the game, which goes on in memory.
 - Only one game can be resumed, so "Start the game" and "Replay" ask before a new game replaces it, with the same `AbandonGameDialog`. The view model that starts the game asks `QuizGameRepository.hasGameInProgress()`; nothing is abandoned before the new game is ready, in `QuizGameRepository.start`.
@@ -93,15 +102,18 @@ a note when the code it describes changes.
 - `comparison(questionIndex, plants)` in the domain chooses the photos from the questions alone, never from the progress of the game: the result must show the same photos as the game did.
 - The system back goes through `GameAction.OnBack`, which closes a comparison first. The cross keeps `OnLeaveClick`.
 - Compose UI tests (`runComposeUiTest`) live in `iosTest`, because the Android host tests have no Robolectric. They read the texts with `stringResource` inside the composition, since the language of the simulator is not fixed.
-- Interim rules, each removed by its issue:
-  - At most three photos per plant come from the API, so "3 photos" shows 2 at most and a replay can show the same photos (PLANT-79).
-  - The limit starts with the question, even if the photo is not loaded yet, and photos are not preloaded (PLANT-76).
 
 ## quiz-game-history
 
-- `quiz_game` is a durable table: it stays out of `CacheMaintenanceDao.clearCache()`, so sign-out keeps the games, and it has no foreign key to the cache tables `quiz` and `taxon`. A row carries every plant, photo and question of its game.
-- Only `DefaultQuizGameRepository` reads the account. Every query of `QuizGameDao` takes the subject and keeps the rows of this account and those without an account; add a query the same way, never a filter in a screen.
-- The owner of a game is the account signed in when it starts. Nothing attaches a guest game to an account (PLANT-78).
+- `quiz_game` is a durable table: it stays out of `CacheMaintenanceDao.clearCache()`, so sign-out keeps the games, and it has no foreign key to the cache tables `quiz` and `taxon`. A row carries every plant, photo and question of its game, except a row restored from the account.
+- Only `DefaultQuizGameRepository` reads the account for a screen. Every query of `QuizGameDao` takes the subject and keeps the rows of this account and those without an account; add a query the same way, never a filter in a screen. The queries of the sync are apart, in `QuizGameSyncDao`: they take an account that is never null.
+- The owner of a game is the account signed in when it starts. A completed game without an owner joins the account that is signed in at the next `GameSync.sync()`, in one update before any request, so a guest game is hidden again after a sign-out. A guest game in progress keeps no owner until it is completed.
+- `DefaultGameSync` is a send queue, not a sync engine: a finished game never changes and the server records an id once, so sending twice is safe and there is no conflict. One `sync()` runs at a time. It gives the guest games to the account, sends the completed games that are `PENDING`, the oldest first, then restores the games of the account once per process and account.
+- `syncStatus` of a row: `200` and `201` give `SENT`; `400`, `404` and `409` give `REFUSED`, which is never sent again; a network failure, `401`, `403` or `429` stop the queue; any other answer leaves the game `PENDING` and the queue goes on. A row that cannot be read is also set to `REFUSED`. Abandoned games and the game in progress are never selected.
+- The sync asks `AccountGate.currentSubject()` before each game and before it writes the restored games, and stops when the account is no longer the one it started for. Never send a game from a screen or with a subject read elsewhere.
+- The body of a game is built from the saved outcomes, not from the columns: the `questionCount` column counts the questions passed without a photo, which the server must not receive. `plantCount` is the number of plants with a question, counted or not, because the server refuses fewer than 4. Always set `level` and `names`: the API refuses the default value that the SDK generates for them.
+- The triggers of the sync are the change of account and the return of the network (`GameSyncTriggers`), the return to the foreground (`AppShell`) and the end of a game (`GameViewModel`). They call `GameSync.requestSync()`, which runs in the application scope and returns at once: no screen waits for the server, and no failure is shown.
+- A restored game is the last completed game of a quiz, read from `GET /quiz-games` in pages of 100 until 10 readable quizzes are found. Its row is `SENT`, has the photo of the quiz and an empty `contentJson`: it can be listed and replayed, but `toSavedGameOrNull()` gives null for it. Never load a completed game from a list. An id already on the device is ignored, and a failed read restores nothing and is tried again at the next trigger.
 - The content of a game is JSON written by the classes of `features/quiz-play/data/local/SavedGameJson.kt`, not by the domain models. Never rename one of their properties, and give a default value to a new one, otherwise the games already saved become unreadable. A row that cannot be read is logged and treated as absent.
 - `QuizGameDao.updateProgress` only touches a game in progress, so a late save cannot bring back a game that was abandoned or completed.
 - The repository of the games is tested in `iosTest` on a real Room database, for the same reason as the migrations. `RoomMigration6To7Test` opens a v6 file with Room itself, which compares the migrated schema with the entities.

@@ -21,8 +21,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,7 +71,8 @@ internal const val COMPARISON_CHOSEN_TAG = "comparison-chosen"
  * The right plant, then the plant chosen, each with one photo and both names (Figma `1054:5851`
  * during a game, `1111:6549` from the result, `1111:6632` without an answer). Each photo is a
  * single one, without the dots of the mockup. The plants scroll on a small screen, while the
- * action stays at the bottom.
+ * action stays at the bottom. [onPhotoVisible] gets each photo once it is drawn, because a photo
+ * compared counts as seen.
  */
 @Composable
 fun ComparisonContent(
@@ -77,6 +80,7 @@ fun ComparisonContent(
     exit: ComparisonExit,
     onExit: () -> Unit,
     modifier: Modifier = Modifier,
+    onPhotoVisible: (PlantPhoto) -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     Column(modifier.fillMaxSize().background(colors.surface).statusBarsPadding()) {
@@ -92,6 +96,7 @@ fun ComparisonContent(
                 content = colors.onPrimaryContainer,
                 iconTint = colors.primary,
                 tag = COMPARISON_RIGHT_TAG,
+                onPhotoVisible = onPhotoVisible,
             )
             val chosen = comparison.chosen
             if (chosen != null) {
@@ -103,6 +108,7 @@ fun ComparisonContent(
                     content = colors.onErrorContainer,
                     iconTint = colors.error,
                     tag = COMPARISON_CHOSEN_TAG,
+                    onPhotoVisible = onPhotoVisible,
                 )
             } else {
                 Text(
@@ -138,9 +144,10 @@ private fun ComparedPlantBlock(
     content: Color,
     iconTint: Color,
     tag: String,
+    onPhotoVisible: (PlantPhoto) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        ComparedPhoto(plant.photo)
+        ComparedPhoto(plant.photo, onPhotoVisible)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -173,7 +180,7 @@ private fun ComparedNames(label: PlantLabel, color: Color) = PlantNames(label, c
  * says nothing to a screen reader.
  */
 @Composable
-private fun ComparedPhoto(photo: PlantPhoto?) {
+private fun ComparedPhoto(photo: PlantPhoto?, onVisible: (PlantPhoto) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier.fillMaxWidth().height(COMPARED_PHOTO_HEIGHT).background(colors.surfaceContainerHigh),
@@ -187,6 +194,8 @@ private fun ComparedPhoto(photo: PlantPhoto?) {
         val painterState by painter.state.collectAsState()
         Image(painter = painter, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         if (painterState is AsyncImagePainter.State.Error) PhotoPlaceholder(stringResource(Res.string.feed_image_unavailable))
+        val currentOnVisible by rememberUpdatedState(onVisible)
+        if (painterState is AsyncImagePainter.State.Success) LaunchedEffect(photo.id) { currentOnVisible(photo) }
         // The credit stays next to the photo (licence obligation), also when the photo failed to load.
         Text(
             text = photoCredit(photo),

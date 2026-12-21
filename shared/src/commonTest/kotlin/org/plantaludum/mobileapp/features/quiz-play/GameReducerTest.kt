@@ -119,8 +119,38 @@ class GameReducerTest {
     fun aFinishedGameIgnoresEveryIntent() {
         var state = start
         repeat(start.questions.size) { state = state.reduce(GameIntent.Skip).reduce(GameIntent.Continue) }
-        listOf(GameIntent.TapAnswer("1"), GameIntent.Skip, GameIntent.TimeUp, GameIntent.Continue).forEach {
+        listOf(GameIntent.TapAnswer("1"), GameIntent.Skip, GameIntent.TimeUp, GameIntent.Continue, GameIntent.PassWithoutPhoto).forEach {
             assertSame(state, state.reduce(it))
         }
+    }
+
+    @Test
+    fun passingAQuestionWithoutAPhotoShowsTheNextOneInOneStep() {
+        val next = start.tap(start.wrong.taxonId).reduce(GameIntent.PassWithoutPhoto)
+
+        assertEquals(1, next.index)
+        assertEquals(listOf<Outcome>(Outcome.NotShown), next.outcomes)
+        assertNull(next.selectedTaxonId)
+        assertTrue(next.isAnswering)
+        assertEquals(0, next.countedQuestions.size)
+    }
+
+    @Test
+    fun aQuestionWhoseRightAnswerIsShownCannotBePassedWithoutAPhoto() {
+        val skipped = start.reduce(GameIntent.Skip)
+
+        assertSame(skipped, skipped.reduce(GameIntent.PassWithoutPhoto))
+    }
+
+    @Test
+    fun passingTheLastQuestionWithoutAPhotoEndsTheGame() {
+        var state = start
+        repeat(start.questions.size - 1) { state = state.tap(state.right).tap(state.right).reduce(GameIntent.Continue) }
+
+        state = state.reduce(GameIntent.PassWithoutPhoto)
+
+        assertTrue(state.isFinished)
+        assertEquals(Outcome.NotShown, state.outcomes.last())
+        assertEquals(start.questions.size - 1, state.countedQuestions.size)
     }
 }

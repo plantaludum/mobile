@@ -19,6 +19,7 @@ import plantaludum.shared.generated.resources.play_cd_answer_choose
 import plantaludum.shared.generated.resources.play_cd_answer_right
 import plantaludum.shared.generated.resources.play_cd_answer_validate
 import plantaludum.shared.generated.resources.play_cd_answer_wrong
+import plantaludum.shared.generated.resources.play_cd_answers_waiting
 import plantaludum.shared.generated.resources.play_cd_feedback_skipped
 import plantaludum.shared.generated.resources.play_cd_feedback_time_up
 import plantaludum.shared.generated.resources.play_feedback_right
@@ -27,6 +28,7 @@ import plantaludum.shared.generated.resources.play_feedback_time_up
 import plantaludum.shared.generated.resources.play_feedback_wrong
 import plantaludum.shared.generated.resources.play_hint_choose
 import plantaludum.shared.generated.resources.play_hint_validate
+import plantaludum.shared.generated.resources.play_skip_not_counted
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -53,6 +55,25 @@ class QuestionUiTest {
         assertTrue(answers.all { it.mark == AnswerMark.NONE && it.isEnabled && !it.isSelected })
         assertTrue(answers.all { it.actionLabel == Res.string.play_cd_answer_choose && it.outcomeLabel == null })
         assertEquals(Res.string.play_hint_choose, start.feedbackUi()!!.text)
+    }
+
+    @Test
+    fun untilAPhotoIsVisibleNoAnswerReactsAndTheLineSaysWhatSkipDoes() {
+        val answers = start.answersUi(canAnswer = false)
+        assertTrue(answers.none { it.isEnabled })
+        assertTrue(answers.all { it.mark == AnswerMark.NONE && it.actionLabel == null && it.outcomeLabel == null })
+
+        val feedback = start.feedbackUi(isPhotoVisible = false)!!
+        assertEquals(Res.string.play_skip_not_counted, feedback.text)
+        assertEquals(Res.string.play_cd_answers_waiting, feedback.spoken)
+        assertEquals(FeedbackTone.HINT, feedback.tone)
+        assertNull(feedback.rightPlant)
+    }
+
+    @Test
+    fun onceTheAnswerIsShownTheLineNoLongerDependsOnThePhoto() {
+        val skipped = start.reduce(GameIntent.Skip)
+        assertEquals(skipped.feedbackUi(), skipped.feedbackUi(isPhotoVisible = false))
     }
 
     @Test

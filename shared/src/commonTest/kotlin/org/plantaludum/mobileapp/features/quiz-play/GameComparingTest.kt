@@ -1,6 +1,5 @@
 package org.plantaludum.mobileapp.features.`quiz-play`
 
-import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -21,7 +20,6 @@ import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.GameActi
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.GameEvent
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.GameUiState
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.GameViewModel
-import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -60,20 +58,10 @@ class GameComparingTest {
         settings: GameSettings = GameSettings.Level(GameLevel.INTERMEDIATE),
         resumedGameId: String? = null,
     ): GameViewModel {
-        val viewModel = GameViewModel(
-            quizId = "q1",
-            initialSettings = settings,
-            resumedGameId = resumedGameId,
-            savedState = SavedStateHandle(),
-            repository = quizzes,
-            games = games,
-            appScope = this,
-            timeSource = testScheduler.timeSource,
-            random = Random(7),
-            newGameId = { "game" },
-        ).also { created += it }
+        val viewModel = newGameViewModel(quizzes, games, settings, resumedGameId).also { created += it }
         viewModel.onAction(GameAction.OnResume)
         runCurrent()
+        viewModel.showPhoto()
         return viewModel
     }
 
@@ -83,8 +71,9 @@ class GameComparingTest {
     private val GameViewModel.wrongAnswer get() = playing.game.question!!.answers.first { it.taxonId != rightAnswer }.taxonId
 
     private fun TestScope.act(viewModel: GameViewModel, vararg actions: GameAction) {
-        actions.forEach(viewModel::onAction)
+        actions.forEach(viewModel::perform)
         runCurrent()
+        viewModel.showPhoto()
     }
 
     private fun TestScope.answerWrong(viewModel: GameViewModel): String {

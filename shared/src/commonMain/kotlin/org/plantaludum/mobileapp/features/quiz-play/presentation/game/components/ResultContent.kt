@@ -111,6 +111,7 @@ import plantaludum.shared.generated.resources.play_result_flawless_message
 import plantaludum.shared.generated.resources.play_result_flawless_time
 import plantaludum.shared.generated.resources.play_result_limit
 import plantaludum.shared.generated.resources.play_result_mistakes
+import plantaludum.shared.generated.resources.play_result_not_counted
 import plantaludum.shared.generated.resources.play_result_names_both
 import plantaludum.shared.generated.resources.play_result_names_common
 import plantaludum.shared.generated.resources.play_result_names_scientific
@@ -165,7 +166,12 @@ fun ResultContent(
             modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState).testTag(RESULT_LIST_TAG),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (result.isFlawless) Flawless(result) else Summary(result, onMistakeClick = { onAction(GameAction.OnMistakeClick(it)) })
+            if (result.isFlawless) {
+                Flawless(result)
+                NotCountedNote(result, Modifier.padding(horizontal = 16.dp))
+            } else {
+                Summary(result, onMistakeClick = { onAction(GameAction.OnMistakeClick(it)) })
+            }
             TextButton(onClick = { showCredits = true }, modifier = Modifier.padding(vertical = 8.dp)) {
                 Text(stringResource(Res.string.play_result_credits))
             }
@@ -227,12 +233,25 @@ private fun Summary(result: GameResult, onMistakeClick: (Int) -> Unit) {
             modifier = Modifier.padding(bottom = 8.dp),
         )
     }
-    SettingsChips(result, Arrangement.Start, Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+    SettingsChips(result.settings, result.plantsPlayed, Arrangement.Start, Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+    NotCountedNote(result, Modifier.fillMaxWidth().padding(horizontal = 16.dp))
     PlantCarousel(pluralStringResource(Res.plurals.play_result_species, result.plantsPlayed, result.plantsPlayed), result.plants)
     SectionTitle(pluralStringResource(Res.plurals.play_result_mistakes, result.mistakes.size, result.mistakes.size), contentPadding = RESULT_TITLE_PADDING)
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         result.mistakes.forEach { mistake -> MistakeCard(mistake, onClick = { onMistakeClick(mistake.questionIndex) }) }
     }
+}
+
+/** Says how many questions left the total because none of their photos could be shown. */
+@Composable
+private fun NotCountedNote(result: GameResult, modifier: Modifier = Modifier) {
+    if (result.notShownCount == 0) return
+    Text(
+        text = pluralStringResource(Res.plurals.play_result_not_counted, result.notShownCount, result.notShownCount),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
 }
 
 private const val PLANTS_ON_SCREEN = 2
@@ -287,17 +306,20 @@ private fun PlantCarousel(title: String, plants: List<PlantResult>) {
 /** The titles of the result have room above them, because they follow content and not a top bar. */
 private val RESULT_TITLE_PADDING = PaddingValues(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 12.dp)
 
-/** The settings of the game: level, plants really played, photos per question, names and time limit. */
+/**
+ * The settings of a game: level, plants really played, photos per question, names and time limit.
+ * [plants] is null while the number of plants played is not known, and its chip is then left out.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SettingsChips(result: GameResult, arrangement: Arrangement.Horizontal, modifier: Modifier = Modifier) {
-    val rules = result.settings.rules
-    val chips = listOf(
-        when (val settings = result.settings) {
+internal fun SettingsChips(settings: GameSettings, plants: Int?, arrangement: Arrangement.Horizontal, modifier: Modifier = Modifier) {
+    val rules = settings.rules
+    val chips = listOfNotNull(
+        when (settings) {
             is GameSettings.Level -> stringResource(settings.level.label)
             is GameSettings.Custom -> stringResource(Res.string.play_level_custom)
         },
-        pluralStringResource(Res.plurals.play_summary_plants, result.plantsPlayed, result.plantsPlayed),
+        plants?.let { pluralStringResource(Res.plurals.play_summary_plants, it, it) },
         pluralStringResource(Res.plurals.play_summary_photos, rules.photosPerQuestion, rules.photosPerQuestion),
         stringResource(
             when (rules.names) {
@@ -333,17 +355,19 @@ private fun alignment(arrangement: Arrangement.Horizontal): Alignment.Horizontal
 
 private data class OutcomeIcon(val icon: ImageVector, val label: StringResource, val isRight: Boolean)
 
-private fun Outcome.icon(): OutcomeIcon = when (this) {
+/** Null for an outcome that does not count, which the result never shows. */
+private fun Outcome.icon(): OutcomeIcon? = when (this) {
     Outcome.Right -> OutcomeIcon(Lucide.Check, Res.string.play_result_cd_found, isRight = true)
     is Outcome.Wrong -> OutcomeIcon(Lucide.X, Res.string.play_result_cd_missed, isRight = false)
     Outcome.Skipped -> OutcomeIcon(Lucide.SkipForward, Res.string.play_result_cd_skipped, isRight = false)
     Outcome.TimeUp -> OutcomeIcon(Lucide.Timer, Res.string.play_result_cd_time_up, isRight = false)
+    Outcome.NotShown -> null
 }
 
 /** One plant played: a photo seen in the game, its name, and one icon per question on it. */
 @Composable
 private fun PlantThumbnail(plant: PlantResult, modifier: Modifier = Modifier) {
-    val outcomes = plant.outcomes.map { it.icon() }
+    val outcomes = plant.outcomes.mapNotNull { it.icon() }
     val description = (listOf(plant.label.text) + outcomes.map { stringResource(it.label) }).joinToString(", ")
     Column(
         modifier = modifier.clearAndSetSemantics { contentDescription = description },
@@ -412,7 +436,7 @@ private fun MistakeCard(mistake: Mistake, onClick: () -> Unit) {
             when (val outcome = mistake.outcome) {
                 is Outcome.Wrong -> MistakePart(Lucide.X, colors.error, stringResource(Res.string.play_result_your_answer), outcome.given)
                 Outcome.TimeUp -> MistakePart(Lucide.Timer, colors.error, stringResource(Res.string.play_result_time_up), plant = null)
-                Outcome.Skipped, Outcome.Right ->
+                Outcome.Skipped, Outcome.Right, Outcome.NotShown ->
                     MistakePart(Lucide.SkipForward, colors.error, stringResource(Res.string.play_result_skipped), plant = null)
             }
         }
@@ -493,7 +517,7 @@ private fun Flawless(result: GameResult) {
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        SettingsChips(result, Arrangement.Center, Modifier.padding(top = 16.dp))
+        SettingsChips(result.settings, result.plantsPlayed, Arrangement.Center, Modifier.padding(top = 16.dp))
     }
 }
 

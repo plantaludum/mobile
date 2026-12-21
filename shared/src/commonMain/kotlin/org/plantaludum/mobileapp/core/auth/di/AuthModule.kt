@@ -1,6 +1,8 @@
 package org.plantaludum.mobileapp.core.auth.di
 
+import io.ktor.client.plugins.auth.clearAuthTokens
 import org.plantaludum.mobileapp.core.auth.config.AuthConfig
+import org.plantaludum.mobileapp.core.auth.service.AccountGate
 import org.plantaludum.mobileapp.core.auth.service.AuthService
 import org.plantaludum.mobileapp.core.auth.service.ProfileSource
 import org.plantaludum.mobileapp.core.auth.service.AccessTokenSource
@@ -12,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.koin.dsl.module
 import org.plantaludum.mobileapp.config.BuildKonfig
+import org.plantaludum.mobileapp.core.data.ApiClient
 
 // Endpoints derived from the active BuildKonfig flavor (dev/prod).
 // Dev on Android requires `adb reverse tcp:8095 tcp:8095` so the emulator's
@@ -40,4 +43,8 @@ val authModule = module {
     single { SessionRepository(authService = get<AuthService>(), cacheMaintenanceDao = get(), scope = get()) }
     single<ProfileSource> { get<SessionRepository>() }
     single<AccessTokenSource> { get<SessionRepository>() }
+    single {
+        val apiClient = get<ApiClient>()
+        AccountGate(profileSource = get(), clearToken = { apiClient.httpClient.clearAuthTokens() })
+    }
 }

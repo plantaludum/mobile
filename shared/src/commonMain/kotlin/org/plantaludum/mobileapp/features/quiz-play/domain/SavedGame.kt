@@ -5,6 +5,18 @@ import kotlin.time.Duration
 enum class GameStatus { IN_PROGRESS, COMPLETED, ABANDONED }
 
 /**
+ * The status that the device keeps for a game in this state. A game whose questions were all
+ * passed without a photo is abandoned, not completed, so that it is neither listed among the
+ * recent quizzes nor sent to the account.
+ */
+val GameState.status: GameStatus
+    get() = when {
+        !isFinished -> GameStatus.IN_PROGRESS
+        countedQuestions.isEmpty() -> GameStatus.ABANDONED
+        else -> GameStatus.COMPLETED
+    }
+
+/**
  * A game as the device keeps it: enough to resume it on the same question, with the same photos
  * and answers, and to replay the quiz without a request.
  */

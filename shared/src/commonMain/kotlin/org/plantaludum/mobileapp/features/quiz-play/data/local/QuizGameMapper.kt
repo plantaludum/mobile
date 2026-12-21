@@ -6,7 +6,6 @@ import org.plantaludum.mobileapp.core.database.game.QuizGameSummary
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameInProgress
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameState
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameStatus
-import org.plantaludum.mobileapp.features.`quiz-play`.domain.Outcome
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.PlantPhoto
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.PlayableQuiz
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.RecentQuiz
@@ -23,7 +22,7 @@ internal fun GameStatus.toColumn(): String = when (this) {
 
 private fun statusOf(column: String): GameStatus? = GameStatus.entries.firstOrNull { it.toColumn() == column }
 
-internal val SavedGame.rightCount: Int get() = state.outcomes.count { it == Outcome.Right }
+internal val SavedGame.rightCount: Int get() = state.rightCount
 
 /**
  * The photo that lists show: one of the question reached, so that the resume card shows what the

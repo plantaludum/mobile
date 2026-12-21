@@ -48,6 +48,7 @@ internal data class OutcomeJson(val type: String, val given: String? = null) {
         const val WRONG = "WRONG"
         const val SKIPPED = "SKIPPED"
         const val TIME_UP = "TIME_UP"
+        const val NOT_SHOWN = "NOT_SHOWN"
     }
 }
 
@@ -111,6 +112,7 @@ internal fun encodeOutcomes(outcomes: List<Outcome>): String = gameJson.encodeTo
             is Outcome.Wrong -> OutcomeJson(OutcomeJson.WRONG, given = outcome.given.taxonId)
             Outcome.Skipped -> OutcomeJson(OutcomeJson.SKIPPED)
             Outcome.TimeUp -> OutcomeJson(OutcomeJson.TIME_UP)
+            Outcome.NotShown -> OutcomeJson(OutcomeJson.NOT_SHOWN)
         }
     },
 )
@@ -128,6 +130,7 @@ internal fun decodeOutcomes(json: String, questions: List<Question>): List<Outco
             OutcomeJson.WRONG -> Outcome.Wrong(questions[index].answers.first { it.taxonId == outcome.given }.label)
             OutcomeJson.SKIPPED -> Outcome.Skipped
             OutcomeJson.TIME_UP -> Outcome.TimeUp
+            OutcomeJson.NOT_SHOWN -> Outcome.NotShown
             else -> error("unknown outcome ${outcome.type}")
         }
     }

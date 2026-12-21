@@ -39,9 +39,12 @@ import org.plantaludum.mobileapp.core.ui.SystemBackHandler
 import org.plantaludum.mobileapp.features.explore.presentation.feed.feedErrorMessage
 import org.plantaludum.mobileapp.features.explore.presentation.feed.toFeedError
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameSettings
-import org.plantaludum.mobileapp.features.`quiz-play`.domain.MIN_PLANTS
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.components.ComparisonContent
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.components.ComparisonExit
+import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.components.GameNotPossibleContent
+import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.components.NoPhotoLoadedContent
+import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.components.PlantsRemovedContent
+import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.components.PreparingContent
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.components.QuestionContent
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.components.ResultContent
 import plantaludum.shared.generated.resources.Res
@@ -50,11 +53,11 @@ import plantaludum.shared.generated.resources.favorites_cd_back
 import plantaludum.shared.generated.resources.feed_retry
 import plantaludum.shared.generated.resources.play_cd_close
 import plantaludum.shared.generated.resources.play_loading
-import plantaludum.shared.generated.resources.play_settings_not_possible
 
 /**
- * The game of one quiz, from its loading to its result. [resumedGameId] is the game to resume from
- * the device, or null for a new game with [settings]. [onLeave] returns to the screen from which
+ * The game of one quiz, from its preparation to its result. [resumedGameId] is the game to resume
+ * from the device, or null for a new game with [settings], which the settings sheet announced on
+ * [announcedPlants] plants (0 when unknown). [onLeave] returns to the screen from which
  * the game was started or resumed. The shell hides the bottom bar, so [contentPadding] carries
  * only the system bottom inset and this screen handles the top inset itself.
  */
@@ -63,9 +66,10 @@ fun GameScreenRoot(
     quizId: String,
     settings: GameSettings,
     resumedGameId: String? = null,
+    announcedPlants: Int = 0,
     contentPadding: PaddingValues = PaddingValues(),
     onLeave: () -> Unit = {},
-    viewModel: GameViewModel = koinViewModel(parameters = { parametersOf(quizId, settings, resumedGameId) }),
+    viewModel: GameViewModel = koinViewModel(parameters = { parametersOf(quizId, settings, resumedGameId, announcedPlants) }),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val currentOnLeave by rememberUpdatedState(onLeave)
@@ -114,17 +118,20 @@ fun GameScreen(
                 Spacer(Modifier.height(16.dp))
                 BackButton(onAction)
             }
-            GameUiState.TooFewPlants -> Message(onAction) {
-                MessageText(stringResource(Res.string.play_settings_not_possible, MIN_PLANTS))
-                Spacer(Modifier.height(16.dp))
-                BackButton(onAction)
-            }
+            is GameUiState.Preparing -> PreparingContent(state, onAction)
+            is GameUiState.PlantsRemoved -> PlantsRemovedContent(state, onAction)
+            is GameUiState.TooFewPlants -> GameNotPossibleContent(state.quizName, onAction)
             is GameUiState.Playing -> {
                 val comparison = state.comparison
                 if (comparison == null) {
                     QuestionContent(state, onAction)
                 } else {
-                    ComparisonContent(comparison, ComparisonExit.CONTINUE, onExit = { onAction(GameAction.OnContinue) })
+                    ComparisonContent(
+                        comparison = comparison,
+                        exit = ComparisonExit.CONTINUE,
+                        onExit = { onAction(GameAction.OnContinue) },
+                        onPhotoVisible = { onAction(GameAction.OnPhotoVisible(it)) },
+                    )
                 }
             }
             is GameUiState.Finished -> {
@@ -132,7 +139,9 @@ fun GameScreen(
                 // compared: the list is then found at the same position.
                 val resultScroll = rememberScrollState()
                 val comparison = state.comparison
-                if (comparison == null) {
+                if (!state.result.hasQuestionThatCounts) {
+                    NoPhotoLoadedContent(state.quizName, onAction, isAbandonConfirmationOpen = state.isAbandonConfirmationOpen)
+                } else if (comparison == null) {
                     ResultContent(
                         quizName = state.quizName,
                         result = state.result,
@@ -141,7 +150,12 @@ fun GameScreen(
                         isAbandonConfirmationOpen = state.isAbandonConfirmationOpen,
                     )
                 } else {
-                    ComparisonContent(comparison, ComparisonExit.BACK, onExit = { onAction(GameAction.OnCloseComparison) })
+                    ComparisonContent(
+                        comparison = comparison,
+                        exit = ComparisonExit.BACK,
+                        onExit = { onAction(GameAction.OnCloseComparison) },
+                        onPhotoVisible = { onAction(GameAction.OnPhotoVisible(it)) },
+                    )
                 }
             }
         }

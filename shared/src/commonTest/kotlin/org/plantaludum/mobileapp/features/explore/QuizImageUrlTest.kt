@@ -19,6 +19,18 @@ class QuizImageUrlTest {
     }
 
     @Test
+    fun theLargeRenditionKeepsTheExtensionOfTheOriginal() {
+        assertEquals(
+            "https://inaturalist-open-data.s3.amazonaws.com/photos/193221065/large.jpeg",
+            displayImageUrl("https://inaturalist-open-data.s3.amazonaws.com/photos/193221065/original.jpeg"),
+        )
+        assertEquals(
+            "https://inaturalist-open-data.s3.amazonaws.com/photos/4241123/large.JPG",
+            displayImageUrl("https://inaturalist-open-data.s3.amazonaws.com/photos/4241123/original.JPG"),
+        )
+    }
+
+    @Test
     fun anAlreadyDisplaySizedUrlIsLeftAlone() {
         assertEquals(
             "https://inaturalist-open-data.s3.amazonaws.com/photos/605345288/large.jpg",

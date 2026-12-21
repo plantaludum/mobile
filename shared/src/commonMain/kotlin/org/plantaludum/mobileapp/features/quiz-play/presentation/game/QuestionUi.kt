@@ -9,6 +9,7 @@ import plantaludum.shared.generated.resources.play_cd_answer_choose
 import plantaludum.shared.generated.resources.play_cd_answer_right
 import plantaludum.shared.generated.resources.play_cd_answer_validate
 import plantaludum.shared.generated.resources.play_cd_answer_wrong
+import plantaludum.shared.generated.resources.play_cd_answers_waiting
 import plantaludum.shared.generated.resources.play_cd_feedback_skipped
 import plantaludum.shared.generated.resources.play_cd_feedback_time_up
 import plantaludum.shared.generated.resources.play_feedback_right
@@ -17,6 +18,7 @@ import plantaludum.shared.generated.resources.play_feedback_time_up
 import plantaludum.shared.generated.resources.play_feedback_wrong
 import plantaludum.shared.generated.resources.play_hint_choose
 import plantaludum.shared.generated.resources.play_hint_validate
+import plantaludum.shared.generated.resources.play_skip_not_counted
 
 /** How an answer is drawn. Each mark other than [NONE] has its own colour and, once judged, its own icon. */
 enum class AnswerMark { NONE, SELECTED, RIGHT, WRONG }
@@ -39,8 +41,9 @@ data class AnswerUi(
  * The answers of the question on screen. While the player can answer, the selected answer offers
  * "Validate" and the others "Choose". Once the right answer is shown, it is marked, and so is a
  * wrong answer that was validated; a selection that was only skipped or timed out is not judged.
+ * With [canAnswer] false, no photo of the question is visible yet and the answers do not react.
  */
-fun GameState.answersUi(): List<AnswerUi> {
+fun GameState.answersUi(canAnswer: Boolean = true): List<AnswerUi> {
     val question = question ?: return emptyList()
     val outcome = outcome
     return question.answers.map { answer ->
@@ -55,7 +58,7 @@ fun GameState.answersUi(): List<AnswerUi> {
             label = answer.label,
             mark = mark,
             actionLabel = when {
-                outcome != null -> null
+                outcome != null || !canAnswer -> null
                 mark == AnswerMark.SELECTED -> Res.string.play_cd_answer_validate
                 else -> Res.string.play_cd_answer_choose
             },
@@ -83,11 +86,17 @@ data class FeedbackUi(
 
 enum class FeedbackTone { HINT, RIGHT, MISSED }
 
-fun GameState.feedbackUi(): FeedbackUi? {
+/**
+ * With [isPhotoVisible] false, the line says what "Skip" does while the question waits for a
+ * photo, and a screen reader also hears that the answers are not available yet.
+ */
+fun GameState.feedbackUi(isPhotoVisible: Boolean = true): FeedbackUi? {
     val question = question ?: return null
     val rightPlant = question.label.text
     return when (outcome) {
-        null -> FeedbackUi(
+        null -> if (!isPhotoVisible) {
+            FeedbackUi(Res.string.play_skip_not_counted, FeedbackTone.HINT, spoken = Res.string.play_cd_answers_waiting)
+        } else FeedbackUi(
             text = if (selectedTaxonId == null) Res.string.play_hint_choose else Res.string.play_hint_validate,
             tone = FeedbackTone.HINT,
         )
@@ -110,6 +119,8 @@ fun GameState.feedbackUi(): FeedbackUi? {
             spoken = Res.string.play_cd_feedback_time_up,
             rightPlant = rightPlant,
         )
+        // Never on screen: passing a question without a photo leads to the next one in the same step.
+        Outcome.NotShown -> null
     }
 }
 

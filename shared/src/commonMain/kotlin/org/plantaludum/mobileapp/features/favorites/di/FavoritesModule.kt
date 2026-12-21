@@ -1,11 +1,9 @@
 package org.plantaludum.mobileapp.features.favorites.di
 
-import io.ktor.client.plugins.auth.clearAuthTokens
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
-import org.plantaludum.mobileapp.core.data.ApiClient
 import org.plantaludum.mobileapp.features.favorites.data.FavoriteSessionSync
 import org.plantaludum.mobileapp.features.favorites.data.network.FavoriteRemoteDataSource
 import org.plantaludum.mobileapp.features.favorites.data.network.PlantaludumFavoriteRemoteDataSource
@@ -16,7 +14,6 @@ import org.plantaludum.mobileapp.features.favorites.presentation.FavoritesViewMo
 val favoritesModule = module {
     singleOf(::PlantaludumFavoriteRemoteDataSource).bind<FavoriteRemoteDataSource>()
     single<FavoriteRepository> {
-        val apiClient = get<ApiClient>()
         DefaultFavoriteRepository(
             favoriteDao = get(),
             remote = get(),
@@ -25,7 +22,7 @@ val favoritesModule = module {
             deviceLanguage = get(),
             appScope = get(),
             timeProvider = get(),
-            onAccountChanged = { apiClient.httpClient.clearAuthTokens() },
+            accountGate = get(),
             taxonCachePolicy = get(),
         )
     }

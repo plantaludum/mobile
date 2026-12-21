@@ -15,6 +15,7 @@ import org.plantaludum.mobileapp.features.`quiz-play`.data.repository.DefaultQui
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameLevel
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameSettings
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameStatus
+import org.plantaludum.mobileapp.features.`quiz-play`.domain.Outcome
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.SavedGame
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -244,5 +245,28 @@ class QuizGameStoreTest {
         assertEquals(before, after)
         assertEquals("going", inProgress()!!.gameId)
         assertEquals(listOf("q1"), recent().map { it.quizId })
+    }
+
+    @Test
+    fun aGameWithoutAnyQuestionThatCountsIsAbandonedAndNotListed() = runBlocking {
+        games.start(savedGame("g1"))
+
+        games.complete(savedGame("g1", played = List(8) { Played.NOT_SHOWN }, status = GameStatus.COMPLETED))
+
+        assertNull(inProgress())
+        assertEquals(emptyList(), recent())
+        val kept = games.load("g1")!!
+        assertEquals(GameStatus.ABANDONED, kept.status)
+        assertEquals(List(8) { Outcome.NotShown }, kept.state.outcomes)
+    }
+
+    @Test
+    fun aGameWithAQuestionThatDoesNotCountIsCompletedWithItsRightAnswers() = runBlocking {
+        games.start(savedGame("g1"))
+
+        games.complete(savedGame("g1", played = listOf(Played.NOT_SHOWN) + List(7) { Played.RIGHT }, status = GameStatus.COMPLETED))
+
+        assertEquals(GameStatus.COMPLETED, games.load("g1")!!.status)
+        assertEquals(7, recent().single().rightCount)
     }
 }

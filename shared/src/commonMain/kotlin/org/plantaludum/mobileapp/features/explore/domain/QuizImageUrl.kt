@@ -2,10 +2,11 @@ package org.plantaludum.mobileapp.features.explore.domain
 
 /**
  * iNaturalist open-data still photos: `.../photos/<id>/original.jpg`. The same key also
- * serves `square|small|medium|large.jpg`.
+ * serves `square|small|medium|large`, under the extension of the original only: `large.jpg`
+ * of an `original.jpeg` is a 404.
  */
 private val INATURALIST_ORIGINAL_PHOTO = Regex(
-    pattern = """^(https://inaturalist-open-data\.s3\.amazonaws\.com/photos/\d+/)original\.jpe?g$""",
+    pattern = """^(https://inaturalist-open-data\.s3\.amazonaws\.com/photos/\d+/)original(\.jpe?g)$""",
     option = RegexOption.IGNORE_CASE,
 )
 
@@ -19,4 +20,4 @@ private val INATURALIST_ORIGINAL_PHOTO = Regex(
  * only rewrite a pattern we know to have renditions.
  */
 internal fun displayImageUrl(url: String): String =
-    INATURALIST_ORIGINAL_PHOTO.replace(url) { match -> "${match.groupValues[1]}large.jpg" }
+    INATURALIST_ORIGINAL_PHOTO.replace(url) { match -> "${match.groupValues[1]}large${match.groupValues[2]}" }

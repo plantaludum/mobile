@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -24,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -32,15 +34,18 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -58,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
 import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.ImageOff
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Timer
 import com.composables.icons.lucide.X
@@ -84,34 +90,41 @@ import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.Feedback
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.GameAction
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.GameUiState
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.PhotoDescription
+import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.PhotoStatus
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.announcesTimeLeft
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.answersUi
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.feedbackUi
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.formatClock
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.photoDescription
 import plantaludum.shared.generated.resources.Res
-import plantaludum.shared.generated.resources.feed_image_unavailable
+import plantaludum.shared.generated.resources.feed_retry
 import plantaludum.shared.generated.resources.play_action_compare
 import plantaludum.shared.generated.resources.play_action_continue
 import plantaludum.shared.generated.resources.play_action_skip
 import plantaludum.shared.generated.resources.play_cd_elapsed
 import plantaludum.shared.generated.resources.play_cd_leave
 import plantaludum.shared.generated.resources.play_cd_photo
+import plantaludum.shared.generated.resources.play_cd_photo_loading
 import plantaludum.shared.generated.resources.play_cd_photo_revealed
 import plantaludum.shared.generated.resources.play_cd_time_left
 import plantaludum.shared.generated.resources.play_leave_confirm
 import plantaludum.shared.generated.resources.play_leave_message
 import plantaludum.shared.generated.resources.play_leave_stay
 import plantaludum.shared.generated.resources.play_leave_title
+import plantaludum.shared.generated.resources.play_photo_failed_message
+import plantaludum.shared.generated.resources.play_photo_failed_title
 import plantaludum.shared.generated.resources.play_time_left
 import plantaludum.shared.generated.resources.play_value_of_total
 import kotlin.random.Random
 
 /**
- * One question of a game (Figma `1053:5258` and its states). The photo and the answers scroll
- * together on a small screen or with a large font, while the hint and the actions stay at the
- * bottom. "Compare" joins "Continue" after a wrong answer only: a question skipped or out of time
- * has no answer to compare.
+ * One question of a game (Figma `1053:5258` and its states, `1077:6309` for a photo that failed).
+ * The photo and the answers scroll together on a small screen or with a large font, while the hint
+ * and the actions stay at the bottom. "Compare" joins "Continue" after a wrong answer only: a
+ * question skipped or out of time has no answer to compare.
+ *
+ * A photo is drawn only once it is loaded, and the page on screen reports it as visible when its
+ * painter succeeds: a loaded photo that is not drawn yet does not open the answers.
  */
 @Composable
 fun QuestionContent(
@@ -122,22 +135,29 @@ fun QuestionContent(
     val game = state.game
     val question = game.question ?: return
     Column(modifier.fillMaxSize().statusBarsPadding()) {
-        GameHeader(state, onLeave = { onAction(GameAction.OnLeaveClick) })
+        GameTopBar(state.quizName, onLeave = { onAction(GameAction.OnLeaveClick) }) { GameProgress(state) }
+        QuestionProgressBar(state)
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val photoHeight = (maxHeight * PHOTO_HEIGHT_SHARE).coerceAtLeast(MIN_PHOTO_HEIGHT)
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 // A new question starts on its first photo, so the pager is not kept between questions.
                 key(game.index) {
-                    PhotoPager(photos = question.photos, height = photoHeight, describe = { game.photoDescription(it) })
+                    PhotoPager(
+                        photos = question.photos,
+                        statuses = state.photos,
+                        height = photoHeight,
+                        describe = { game.photoDescription(it) },
+                        onAction = onAction,
+                    )
                 }
                 Answers(
-                    answers = game.answersUi(),
+                    answers = game.answersUi(canAnswer = state.isPhotoVisible),
                     onTap = { onAction(GameAction.OnAnswerTap(it)) },
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 )
             }
         }
-        game.feedbackUi()?.let { Feedback(it) }
+        game.feedbackUi(state.isPhotoVisible)?.let { Feedback(it) }
         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
             if (game.isAnswering) {
                 OutlinedButton(onClick = { onAction(GameAction.OnSkip) }, modifier = Modifier.fillMaxWidth()) {
@@ -168,40 +188,51 @@ fun QuestionContent(
 private const val PHOTO_HEIGHT_SHARE = 0.48f
 private val MIN_PHOTO_HEIGHT = 180.dp
 
+/**
+ * The bar of a game and of its preparation: the cross, the name of the quiz once it is known, and
+ * [trailing] for the time and the progress of a question.
+ */
 @Composable
-private fun GameHeader(state: GameUiState.Playing, onLeave: () -> Unit) {
-    val number = state.game.index + 1
-    val total = state.game.questions.size
-    Column(Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onLeave) {
-                Icon(Lucide.X, contentDescription = stringResource(Res.string.play_cd_leave))
-            }
-            Text(
-                text = state.quizName,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
-            )
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                GameTime(state)
-                Text(
-                    text = stringResource(Res.string.play_value_of_total, number, total),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+internal fun GameTopBar(quizName: String?, onLeave: () -> Unit, trailing: @Composable () -> Unit = {}) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onLeave) {
+            Icon(Lucide.X, contentDescription = stringResource(Res.string.play_cd_leave))
         }
-        LinearProgressIndicator(
-            progress = { number.toFloat() / total },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp).clearAndSetSemantics { },
+        Text(
+            text = quizName.orEmpty(),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+        )
+        trailing()
+    }
+}
+
+@Composable
+private fun GameProgress(state: GameUiState.Playing) {
+    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        GameTime(state)
+        Text(
+            text = stringResource(Res.string.play_value_of_total, state.game.index + 1, state.game.questions.size),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+}
+
+@Composable
+private fun QuestionProgressBar(state: GameUiState.Playing) {
+    val number = state.game.index + 1
+    val total = state.game.questions.size
+    LinearProgressIndicator(
+        progress = { number.toFloat() / total },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp).clearAndSetSemantics { },
+    )
 }
 
 /**
@@ -247,14 +278,27 @@ private fun GameTime(state: GameUiState.Playing) {
 }
 
 @Composable
-private fun PhotoPager(photos: List<PlantPhoto>, height: Dp, describe: (Int) -> PhotoDescription?) {
+private fun PhotoPager(
+    photos: List<PlantPhoto>,
+    statuses: Map<Long, PhotoStatus>,
+    height: Dp,
+    describe: (Int) -> PhotoDescription?,
+    onAction: (GameAction) -> Unit,
+) {
     val pagerState = rememberPagerState { photos.size }
     Box(Modifier.fillMaxWidth().height(height).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
-            Photo(photos[page], describe(page))
+            val photo = photos[page]
+            Photo(
+                photo = photo,
+                status = statuses[photo.id] ?: PhotoStatus.READY,
+                description = describe(page),
+                isOnScreen = page == pagerState.currentPage,
+                onAction = onAction,
+            )
         }
-        // The credit follows the photo on screen (licence obligation).
-        photos.getOrNull(pagerState.currentPage)?.let { photo ->
+        // The credit follows the photo on screen (licence obligation). A photo that is not loaded shows nothing to credit.
+        photos.getOrNull(pagerState.currentPage)?.takeIf { (statuses[it.id] ?: PhotoStatus.READY) == PhotoStatus.READY }?.let { photo ->
             attributionLabel(photo.attributionText, photo.licenseType)?.let { credit ->
                 Text(
                     text = credit,
@@ -286,26 +330,82 @@ private fun PhotoPager(photos: List<PlantPhoto>, height: Dp, describe: (Int) -> 
     }
 }
 
+/**
+ * One photo of the question. It is requested by the screen only once the view model has loaded
+ * it, so that a photo is never downloaded twice at the same time. [isOnScreen] tells the page
+ * shown from its neighbours, which the pager composes too: only the page shown reports its photo
+ * as visible.
+ */
 @Composable
-private fun Photo(photo: PlantPhoto, description: PhotoDescription?) {
-    val painter = rememberAsyncImagePainter(model = displayImageUrl(photo.url))
-    val painterState by painter.state.collectAsState()
-    val spoken = description?.let {
-        if (it.plant == null) stringResource(Res.string.play_cd_photo, it.number, it.count)
-        else stringResource(Res.string.play_cd_photo_revealed, it.number, it.count, it.plant)
-    }
+private fun Photo(
+    photo: PlantPhoto,
+    status: PhotoStatus,
+    description: PhotoDescription?,
+    isOnScreen: Boolean,
+    onAction: (GameAction) -> Unit,
+) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Image(painter = painter, contentDescription = spoken, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        if (painterState is AsyncImagePainter.State.Error) {
-            Text(
-                text = stringResource(Res.string.feed_image_unavailable),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
+        when (status) {
+            PhotoStatus.FAILED -> PhotoFailed(onRetry = { onAction(GameAction.OnPhotoRetry(photo)) })
+            PhotoStatus.LOADING -> PhotoLoading(description)
+            PhotoStatus.READY -> {
+                val painter = rememberAsyncImagePainter(model = displayImageUrl(photo.url))
+                val painterState by painter.state.collectAsState()
+                val currentOnAction by rememberUpdatedState(onAction)
+                val spoken = description?.let {
+                    if (it.plant == null) stringResource(Res.string.play_cd_photo, it.number, it.count)
+                    else stringResource(Res.string.play_cd_photo_revealed, it.number, it.count, it.plant)
+                }
+                Image(painter = painter, contentDescription = spoken, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                when (painterState) {
+                    is AsyncImagePainter.State.Success ->
+                        LaunchedEffect(photo.id, isOnScreen) { if (isOnScreen) currentOnAction(GameAction.OnPhotoVisible(photo)) }
+                    is AsyncImagePainter.State.Error -> LaunchedEffect(photo.id) { currentOnAction(GameAction.OnPhotoFailed(photo)) }
+                    else -> PhotoLoading(description = null)
+                }
+            }
         }
     }
 }
+
+/** A photo on its way. The description never names the plant, whatever the state of the question. */
+@Composable
+private fun PhotoLoading(description: PhotoDescription?) {
+    val spoken = description?.let { stringResource(Res.string.play_cd_photo_loading, it.number, it.count) }
+    CircularProgressIndicator(
+        modifier = Modifier.testTag(PHOTO_LOADING_TAG).clearAndSetSemantics { if (spoken != null) contentDescription = spoken },
+    )
+}
+
+/** In place of a photo that could not be loaded. Nothing here names the plant. */
+@Composable
+private fun PhotoFailed(onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(Lucide.ImageOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(48.dp))
+        Text(
+            text = stringResource(Res.string.play_photo_failed_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        Text(
+            text = stringResource(Res.string.play_photo_failed_message),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        Button(onClick = onRetry, modifier = Modifier.padding(top = 16.dp).widthIn(min = 160.dp).heightIn(min = 48.dp)) {
+            Text(stringResource(Res.string.feed_retry))
+        }
+    }
+}
+
+internal const val PHOTO_LOADING_TAG = "photo-loading"
 
 @Composable
 private fun Answers(answers: List<AnswerUi>, onTap: (String) -> Unit, modifier: Modifier = Modifier) {
@@ -434,8 +534,18 @@ private val previewQuiz = PlayableQuiz(
 private fun previewGame(limited: Boolean = false, then: GameState.() -> GameState = { this }): GameUiState.Playing {
     val rules = GameRules(plantCount = 5, photosPerQuestion = 2, names = NameDisplay.BOTH, timeLimited = limited)
     val game = GameState(generateQuestions(previewQuiz, rules, Random(3))!!, index = 2).then()
-    return GameUiState.Playing(previewQuiz.name, game, elapsedSeconds = 84, remainingSeconds = if (limited) 12 else null)
+    return GameUiState.Playing(
+        quizName = previewQuiz.name,
+        game = game,
+        elapsedSeconds = 84,
+        remainingSeconds = if (limited) 12 else null,
+        isPhotoVisible = true,
+    )
 }
+
+/** The question while its photos have the given [status]: no photo was visible yet. */
+private fun GameUiState.Playing.withPhotos(status: PhotoStatus) =
+    copy(photos = game.question!!.photos.associate { it.id to status }, isPhotoVisible = false)
 
 private fun GameState.tapWrong() = reduce(GameIntent.TapAnswer(question!!.answers.first { it.taxonId != question!!.plant.taxonId }.taxonId))
 private fun GameState.tapRight() = reduce(GameIntent.TapAnswer(question!!.plant.taxonId))
@@ -488,4 +598,24 @@ private fun QuestionTimeUpPreview() {
 @Composable
 private fun QuestionLeavePreview() {
     PlantaludumTheme { QuestionContent(previewGame { tapWrong() }.copy(isLeaveConfirmationOpen = true), onAction = {}) }
+}
+
+@Preview
+@Composable
+private fun QuestionPhotoLoadingPreview() {
+    PlantaludumTheme { QuestionContent(previewGame().withPhotos(PhotoStatus.LOADING), onAction = {}) }
+}
+
+@Preview
+@Composable
+private fun QuestionPhotoFailedPreview() {
+    PlantaludumTheme { QuestionContent(previewGame().withPhotos(PhotoStatus.FAILED), onAction = {}) }
+}
+
+@Preview
+@Composable
+private fun QuestionPhotoFailedWithLimitPreview() {
+    PlantaludumTheme {
+        QuestionContent(previewGame(limited = true).withPhotos(PhotoStatus.FAILED).copy(remainingSeconds = 20), onAction = {})
+    }
 }

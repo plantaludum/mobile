@@ -58,6 +58,14 @@ sealed interface Outcome {
     data class Wrong(val given: PlantLabel) : Outcome
     data object Skipped : Outcome
     data object TimeUp : Outcome
+
+    /**
+     * No photo of the question could be shown, so the player passed it. The question does not
+     * count: it is neither right nor a mistake, and it leaves the total.
+     */
+    data object NotShown : Outcome
+
+    val counts: Boolean get() = this != NotShown
 }
 
 sealed interface GameIntent {
@@ -66,6 +74,9 @@ sealed interface GameIntent {
     data object Skip : GameIntent
     data object TimeUp : GameIntent
     data object Continue : GameIntent
+
+    /** "Skip" on a question of which no photo was visible. */
+    data object PassWithoutPhoto : GameIntent
 }
 
 /**
@@ -86,4 +97,20 @@ data class GameState(
     /** Outcome of the question on screen; null while the player can still answer. */
     val outcome: Outcome? get() = outcomes.getOrNull(index)
     val isAnswering: Boolean get() = !isFinished && outcome == null
+
+    /**
+     * The questions answered so far that count, in the order of the game. Every count of a game
+     * reads this list, so that a question passed without a photo is left out of all of them.
+     */
+    val countedQuestions: List<CountedQuestion>
+        get() = questions.zip(outcomes)
+            .mapIndexedNotNull { index, (question, outcome) -> CountedQuestion(index, question, outcome).takeIf { outcome.counts } }
+
+    val rightCount: Int get() = countedQuestions.count { it.outcome == Outcome.Right }
+
+    /** Plants with at least one question, whatever its outcome. */
+    val plantsPlayed: Int get() = questions.distinctBy { it.plant.taxonId }.size
 }
+
+/** A question with an outcome that counts. [index] is its position among every question of the game. */
+data class CountedQuestion(val index: Int, val question: Question, val outcome: Outcome)

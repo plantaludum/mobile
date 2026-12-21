@@ -67,8 +67,9 @@ internal fun originOf(route: Any?): TopLevelDestination? = when (route) {
  * the Games screen. The settings travel flat, because a route holds only simple values: [level]
  * is the name of a `GameLevel`, or null for custom settings, which the four other values then give.
  *
- * [resumedGameId] is the game of the device to resume; null starts a new game. It has a default
- * value so that a route saved by a version without it can still be read.
+ * [resumedGameId] is the game of the device to resume; null starts a new game. [announcedPlants]
+ * is the number of plants that the settings said the game would play, or 0 when nothing announced
+ * it. Both have a default value so that a route saved by a version without them can still be read.
  */
 @Serializable data class GameRoute(
     val quizId: String,
@@ -78,11 +79,13 @@ internal fun originOf(route: Any?): TopLevelDestination? = when (route) {
     val names: NameDisplay,
     val timeLimited: Boolean,
     val resumedGameId: String? = null,
+    val announcedPlants: Int = 0,
 )
 
-fun GameSettings.toGameRoute(quizId: String, resumedGameId: String? = null) = GameRoute(
+fun GameSettings.toGameRoute(quizId: String, resumedGameId: String? = null, announcedPlants: Int = 0) = GameRoute(
     quizId = quizId,
     resumedGameId = resumedGameId,
+    announcedPlants = announcedPlants,
     level = (this as? GameSettings.Level)?.level?.name,
     plantCount = rules.plantCount,
     photosPerQuestion = rules.photosPerQuestion,

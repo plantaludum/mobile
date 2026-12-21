@@ -25,6 +25,7 @@ import org.plantaludum.mobileapp.features.`quiz-play`.domain.RecentQuiz
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.SavedGame
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.generateQuestions
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.reduce
+import org.plantaludum.mobileapp.features.`quiz-play`.domain.status
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -81,7 +82,7 @@ internal class FakeUserPreferences(lastGameSettings: String? = null) : UserPrefe
     }
 }
 
-internal enum class Played { RIGHT, WRONG, SKIPPED, TIME_UP }
+internal enum class Played { RIGHT, WRONG, SKIPPED, TIME_UP, NOT_SHOWN }
 
 /**
  * A game of 8 questions on a quiz of 5 plants, the last of which has no photo. [played] gives what
@@ -108,6 +109,7 @@ internal fun savedGame(
                 .let { state.reduce(it).reduce(it) }
             Played.SKIPPED -> state.reduce(GameIntent.Skip)
             Played.TIME_UP -> state.reduce(GameIntent.TimeUp)
+            Played.NOT_SHOWN -> state.reduce(GameIntent.PassWithoutPhoto)
         }
         if (continued || index < played.lastIndex) state = state.reduce(GameIntent.Continue)
     }
@@ -151,7 +153,7 @@ internal class FakeQuizGameRepository(vararg stored: SavedGame) : QuizGameReposi
     }
 
     override suspend fun save(game: SavedGame) = write("save:${game.id}") { update(game) }
-    override suspend fun complete(game: SavedGame) = write("complete:${game.id}") { update(game.copy(status = GameStatus.COMPLETED)) }
+    override suspend fun complete(game: SavedGame) = write("complete:${game.id}") { update(game.copy(status = game.state.status)) }
     override suspend fun abandon(gameId: String) = write("abandon:$gameId") {
         stored.value[gameId]?.let { update(it.copy(status = GameStatus.ABANDONED)) }
     }

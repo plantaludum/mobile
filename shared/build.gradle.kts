@@ -107,6 +107,7 @@ kotlin {
         // Compose UI tests run on iOS only: on the Android host they would need Robolectric.
         iosTest.dependencies {
             implementation(libs.compose.uiTest)
+            implementation(libs.coil.test)
         }
     }
 

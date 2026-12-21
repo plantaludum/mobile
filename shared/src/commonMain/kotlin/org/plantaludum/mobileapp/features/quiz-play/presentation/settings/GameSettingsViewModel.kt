@@ -110,7 +110,7 @@ class GameSettingsViewModel(
         if (current.isReady && current.canPlay) {
             val settings = current.settings
             preferences.setLastGameSettings(settings.encode())
-            _events.send(GameSettingsEvent.StartGame(settings))
+            _events.send(GameSettingsEvent.StartGame(settings, current.announcedPlants))
         }
         isStarting = false
     }

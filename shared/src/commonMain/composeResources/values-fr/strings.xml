@@ -216,6 +216,19 @@
     <string name="play_result_flawless">Sans-faute !</string>
     <string name="play_result_flawless_time">Terminé en %1$s</string>
     <string name="play_result_credits">Crédits photo</string>
+    <string name="play_preparing_message">Les photos des premières questions se chargent.</string>
+    <string name="play_removed_played">Vous jouerez avec %1$d plantes au lieu de %2$d.</string>
+    <string name="play_action_play">Jouer</string>
+    <string name="play_impossible_title">Ce quiz ne peut pas être joué</string>
+    <string name="play_impossible_message">Il faut au moins %1$d plantes avec une photo. Choisissez un autre quiz ou réessayez plus tard.</string>
+    <string name="play_impossible_back">Retour au quiz</string>
+    <string name="play_photo_failed_title">La photo ne se charge pas</string>
+    <string name="play_photo_failed_message">Vérifiez votre connexion, puis réessayez.</string>
+    <string name="play_cd_photo_loading">Chargement de la photo %1$d sur %2$d</string>
+    <string name="play_cd_answers_waiting">Les réponses ne sont pas encore disponibles. Passer ne comptera pas comme une erreur.</string>
+    <string name="play_skip_not_counted">Passer ne comptera pas comme une erreur</string>
+    <string name="play_no_photo_title">Aucune photo n’a pu être chargée</string>
+    <string name="play_no_photo_message">Cette partie ne compte pas. Vérifiez votre connexion, puis rejouez.</string>
     <string name="games_title">Jouer</string>
     <string name="games_resume_caption">Reprendre la partie</string>
     <string name="games_resume_progress">Question %1$d sur %2$d</string>
@@ -260,8 +273,20 @@
         <item quantity="one">%1$d réponse à revoir</item>
         <item quantity="other">%1$d réponses à revoir</item>
     </plurals>
+    <plurals name="play_result_not_counted">
+        <item quantity="one">%1$d question sans photo ne compte pas</item>
+        <item quantity="other">%1$d questions sans photo ne comptent pas</item>
+    </plurals>
     <plurals name="play_result_flawless_message">
         <item quantity="one">Vous avez reconnu la plante.</item>
         <item quantity="other">Vous avez reconnu les %1$d plantes.</item>
+    </plurals>
+    <plurals name="play_removed_title">
+        <item quantity="one">Une plante a été retirée</item>
+        <item quantity="other">%1$d plantes ont été retirées</item>
+    </plurals>
+    <plurals name="play_removed_names">
+        <item quantity="one">%1$s n’a pas de photo disponible.</item>
+        <item quantity="other">%1$s n’ont pas de photo disponible.</item>
     </plurals>
 </resources>

@@ -104,6 +104,25 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
     }
 }
 
+/**
+ * v7 -> v8: a game records whether the account has it, and a durable table keeps the photos seen
+ * in games. Every existing game becomes pending, so that the games finished before this version
+ * are sent too. `seen_photo` is kept out of `CacheMaintenanceDao`.
+ *
+ * Additive only: no existing row is removed. The DDL is copied from `schemas/.../8.json`; Room
+ * validates it against the entities at startup.
+ */
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.exec("ALTER TABLE `quiz_game` ADD COLUMN `syncStatus` TEXT NOT NULL DEFAULT 'PENDING'")
+        connection.exec(
+            "CREATE TABLE IF NOT EXISTS `seen_photo` (`photoId` INTEGER NOT NULL, `taxonId` TEXT NOT NULL, " +
+                "`seenAt` INTEGER NOT NULL, PRIMARY KEY(`photoId`))",
+        )
+        connection.exec("CREATE INDEX IF NOT EXISTS `index_seen_photo_taxonId_seenAt` ON `seen_photo` (`taxonId`, `seenAt`)")
+    }
+}
+
 private const val QUIZ_GAME_V7_DDL =
     "CREATE TABLE IF NOT EXISTS `quiz_game` (`id` TEXT NOT NULL, `quizId` TEXT NOT NULL, `quizName` TEXT NOT NULL, " +
         "`ownerSubject` TEXT, `status` TEXT NOT NULL, `settings` TEXT NOT NULL, `questionCount` INTEGER NOT NULL, " +

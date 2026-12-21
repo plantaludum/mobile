@@ -5,12 +5,14 @@ import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameLevel
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameRules
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameSettings
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameState
+import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameStatus
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.Mistake
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.NameDisplay
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.Outcome
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.PlantPhoto
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.generateQuestions
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.reduce
+import org.plantaludum.mobileapp.features.`quiz-play`.domain.status
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.toResult
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.components.photoCredit
 import kotlin.random.Random
@@ -174,5 +176,90 @@ class GameResultTest {
         assertEquals("Alex — CC BY-NC", photoCredit(PlantPhoto(1, "u", "Alex — CC_BY_NC", "CC_BY_NC")))
         assertEquals("CC BY", photoCredit(PlantPhoto(1, "u", "", "CC_BY")))
         assertEquals("UNKNOWN", photoCredit(PlantPhoto(1, "u", "UNKNOWN", "UNKNOWN")))
+    }
+
+    private val sixteenQuestions = GameSettings.Custom(GameRules(plantCount = 8, photosPerQuestion = 2, names = NameDisplay.COMMON, timeLimited = false))
+
+    private fun gameOfSixteen() = newGame(sixteenQuestions, 4, 4, 4, 4, 4, 4, 4, 4).also { assertEquals(16, it.questions.size) }
+
+    @Test
+    fun aQuestionPassedWithoutAPhotoLeavesTheTotalAndTheMistakes() {
+        val finished = gameOfSixteen().playAll { index, _ ->
+            when (index) {
+                2 -> reduce(GameIntent.PassWithoutPhoto)
+                5 -> answerWrong()
+                9 -> reduce(GameIntent.Skip)
+                else -> answerRight()
+            }
+        }
+
+        val result = finished.toResult(sixteenQuestions, 60.seconds)
+
+        assertEquals(13, result.rightCount)
+        assertEquals(15, result.questionCount)
+        assertEquals(1, result.notShownCount)
+        assertEquals(listOf(5, 9), result.mistakes.map { it.questionIndex })
+        assertTrue(result.mistakes.none { it.outcome == Outcome.NotShown })
+        assertTrue(result.hasQuestionThatCounts)
+        assertFalse(result.isFlawless)
+        assertEquals(GameStatus.COMPLETED, finished.status)
+    }
+
+    @Test
+    fun aPlantAppearsOnlyWithItsQuestionsThatCount() {
+        val game = gameOfSixteen()
+        val neverShown = game.questions[0].plant.taxonId
+        val shownOnce = game.questions.first { it.plant.taxonId != neverShown }.plant.taxonId
+        val firstOfShownOnce = game.questions.indexOfFirst { it.plant.taxonId == shownOnce }
+        val finished = game.playAll { index, taxonId ->
+            if (taxonId == neverShown || index == firstOfShownOnce) reduce(GameIntent.PassWithoutPhoto) else answerRight()
+        }
+
+        val result = finished.toResult(sixteenQuestions, 60.seconds)
+
+        assertEquals(3, result.notShownCount)
+        assertEquals(13, result.questionCount)
+        assertEquals(7, result.plantsPlayed)
+        assertTrue(result.plants.none { it.label.taxonId == neverShown })
+        val plant = result.plants.single { it.label.taxonId == shownOnce }
+        assertEquals(listOf<Outcome>(Outcome.Right), plant.outcomes)
+        val questionThatCounts = finished.questions.last { it.plant.taxonId == shownOnce }
+        assertTrue(plant.photo in questionThatCounts.photos)
+        assertTrue(result.plants.all { played -> played.outcomes.none { it == Outcome.NotShown } })
+    }
+
+    @Test
+    fun aGameWithoutMistakeIsFlawlessEvenWithAQuestionThatDoesNotCount() {
+        val result = gameOfSixteen()
+            .playAll { index, _ -> if (index == 0) reduce(GameIntent.PassWithoutPhoto) else answerRight() }
+            .toResult(sixteenQuestions, 60.seconds)
+
+        assertEquals(15, result.rightCount)
+        assertEquals(emptyList<Mistake>(), result.mistakes)
+        assertTrue(result.isFlawless)
+        assertTrue(result.offersExpert)
+    }
+
+    @Test
+    fun aGameWithoutAnyQuestionThatCountsIsNeitherFlawlessNorCompleted() {
+        val finished = gameOfSixteen().playAll { _, _ -> reduce(GameIntent.PassWithoutPhoto) }
+
+        val result = finished.toResult(sixteenQuestions, 0.seconds)
+
+        assertTrue(finished.isFinished)
+        assertEquals(0, result.questionCount)
+        assertEquals(0, result.rightCount)
+        assertEquals(16, result.notShownCount)
+        assertEquals(0, result.plantsPlayed)
+        assertEquals(emptyList<Mistake>(), result.mistakes)
+        assertFalse(result.hasQuestionThatCounts)
+        assertFalse(result.isFlawless)
+        assertFalse(result.offersExpert)
+        assertEquals(GameStatus.ABANDONED, finished.status)
+    }
+
+    @Test
+    fun aGameThatIsStillPlayedIsInProgress() {
+        assertEquals(GameStatus.IN_PROGRESS, gameOfSixteen().reduce(GameIntent.PassWithoutPhoto).status)
     }
 }

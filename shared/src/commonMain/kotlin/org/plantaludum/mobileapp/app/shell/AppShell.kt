@@ -8,6 +8,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -42,6 +43,8 @@ import org.koin.core.parameter.parametersOf
 import org.plantaludum.mobileapp.features.`quiz-detail`.domain.QuizDetail
 import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.QuizDetailState
 import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.QuizDetailViewModel
+import org.plantaludum.mobileapp.features.`quiz-play`.data.GameSyncTriggers
+import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameSync
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.toPlayableQuiz
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.GameScreenRoot
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.games.GamesAction
@@ -69,10 +72,13 @@ fun AppShell() {
     val nestedNav = rememberNavController()
     val favoriteRepository = koinInject<FavoriteRepository>()
     koinInject<FavoriteSessionSync>()
+    val gameSync = koinInject<GameSync>()
+    koinInject<GameSyncTriggers>()
     val scope = rememberCoroutineScope()
-    // Coming back to the foreground is one of the triggers that sends favorites queued offline.
-    LifecycleResumeEffect(favoriteRepository) {
+    // Coming back to the foreground is one of the triggers that sends the favorites and the games that wait.
+    LifecycleResumeEffect(favoriteRepository, gameSync) {
         scope.launch { favoriteRepository.sync() }
+        gameSync.requestSync()
         onPauseOrDispose { }
     }
     Scaffold(
@@ -163,9 +169,9 @@ fun AppShell() {
                 if (showGameSettings && detail != null) {
                     GameSettingsSheet(
                         photoCounts = remember(detail) { detail.photoCounts() },
-                        onStart = { settings ->
+                        onStart = { settings, announcedPlants ->
                             showGameSettings = false
-                            nestedNav.navigate(settings.toGameRoute(route.quizId))
+                            nestedNav.navigate(settings.toGameRoute(route.quizId, announcedPlants = announcedPlants))
                         },
                         onDismiss = { showGameSettings = false },
                     )
@@ -177,6 +183,7 @@ fun AppShell() {
                     quizId = route.quizId,
                     settings = route.settings(),
                     resumedGameId = route.resumedGameId,
+                    announcedPlants = route.announcedPlants,
                     contentPadding = innerPadding,
                     // The game and its result are one entry, so one pop returns to the detail or to Games, whatever the replays.
                     onLeave = { nestedNav.popBackStack<GameRoute>(inclusive = true) },
@@ -196,6 +203,8 @@ fun AppShell() {
                 val gamesViewModel = koinViewModel<GamesViewModel>()
                 val gamesState by gamesViewModel.state.collectAsStateWithLifecycle()
                 val origin = TopLevelDestination.Games
+                // The Games screen starts the game after its own checks, and only knows the settings.
+                var announcedPlants by rememberSaveable { mutableIntStateOf(0) }
                 GamesScreenRoot(
                     contentPadding = innerPadding,
                     onProfileClick = { nestedNav.navigate(ProfileRoute(origin)) { launchSingleTop = true } },
@@ -204,14 +213,19 @@ fun AppShell() {
                     onCreateQuizClick = { nestedNav.navigate(CreateQuizRoute(origin)) },
                     onExploreClick = { nestedNav.navigateToTab(ExploreRoute) },
                     onResumeGame = { quizId, settings, gameId -> nestedNav.navigate(settings.toGameRoute(quizId, gameId)) },
-                    onStartGame = { quizId, settings -> nestedNav.navigate(settings.toGameRoute(quizId)) },
+                    onStartGame = { quizId, settings ->
+                        nestedNav.navigate(settings.toGameRoute(quizId, announcedPlants = announcedPlants))
+                    },
                     viewModel = gamesViewModel,
                 )
                 gamesState.settings?.let { request ->
                     GameSettingsSheet(
                         photoCounts = request.photoCounts,
                         proposed = request.proposed,
-                        onStart = { gamesViewModel.onAction(GamesAction.OnGameStart(it)) },
+                        onStart = { settings, plants ->
+                            announcedPlants = plants
+                            gamesViewModel.onAction(GamesAction.OnGameStart(settings))
+                        },
                         onDismiss = { gamesViewModel.onAction(GamesAction.OnSettingsDismiss) },
                     )
                 }

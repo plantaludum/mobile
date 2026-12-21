@@ -10,7 +10,7 @@ import org.plantaludum.mobileapp.features.favorites.domain.FavoriteRepository
 /**
  * Starts a favorites sync each time the signed-in account changes (sign-in, sign-out, switch).
  * The other triggers are the app returning to the foreground, each toggle and the favorites
- * screen; there is no connectivity observer, so a queue filled offline is sent at the next one.
+ * screen; the return of the network is not one of them, so a queue filled offline is sent at the next one.
  */
 class FavoriteSessionSync(
     profileSource: ProfileSource,
