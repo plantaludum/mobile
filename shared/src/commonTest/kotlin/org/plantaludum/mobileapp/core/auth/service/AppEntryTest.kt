@@ -23,7 +23,7 @@ class AppEntryTest {
     )
 
     private fun TestScope.entry(auth: SessionAuthenticator, choice: FakeGuestChoiceStore) =
-        AppEntry(SessionRepository(auth, NoCacheMaintenance, choice, backgroundScope), choice)
+        AppEntry(testSessionRepository(auth, backgroundScope, choice = choice), choice)
 
     private suspend fun AppEntry.decided() = entryPoint.first { it != AppEntryPoint.Loading }
 
@@ -61,7 +61,7 @@ class AppEntryTest {
     fun aSessionRefusedAtLaunchOpensTheWelcomeScreenForAFormerGuest() = runTest {
         val choice = FakeGuestChoiceStore(initial = true)
         val signIn = TestAuthenticator(login = { tokens(5.minutes) })
-        SessionRepository(signIn, NoCacheMaintenance, choice, backgroundScope).login()
+        testSessionRepository(signIn, backgroundScope, choice = choice).login()
 
         val relaunch = TestAuthenticator(
             stored = tokens((-1).minutes),

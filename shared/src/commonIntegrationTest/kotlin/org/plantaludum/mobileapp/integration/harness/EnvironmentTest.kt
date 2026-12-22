@@ -61,7 +61,7 @@ class EnvironmentTest {
         val failure = assertFailsWith<IllegalStateException> {
             first.use { app ->
                 assertTrue(dao.observeFavoriteIds().first().isEmpty())
-                app.profile.signIn("first")
+                app.signIn("first")
                 app.get<UserPreferences>().setShowSpeciesPhotos(false)
                 error("test failure")
             }

@@ -2,7 +2,11 @@ package org.plantaludum.mobileapp.core.auth.di
 
 import io.ktor.client.plugins.auth.clearAuthTokens
 import org.plantaludum.mobileapp.core.auth.config.AuthConfig
+import org.plantaludum.mobileapp.core.auth.service.AccountDeletionStore
 import org.plantaludum.mobileapp.core.auth.service.AccountGate
+import org.plantaludum.mobileapp.core.auth.service.DataStoreAccountDeletionStore
+import org.plantaludum.mobileapp.core.auth.service.DefaultDeviceWipe
+import org.plantaludum.mobileapp.core.auth.service.DeviceWipe
 import org.plantaludum.mobileapp.core.auth.service.AppEntry
 import org.plantaludum.mobileapp.core.auth.service.DataStoreGuestChoiceStore
 import org.plantaludum.mobileapp.core.auth.service.GuestChoiceStore
@@ -18,6 +22,8 @@ import kotlinx.coroutines.SupervisorJob
 import org.koin.dsl.module
 import org.plantaludum.mobileapp.config.BuildKonfig
 import org.plantaludum.mobileapp.core.data.ApiClient
+import org.plantaludum.mobileapp.core.ui.CoilImageCache
+import org.plantaludum.mobileapp.core.ui.ImageCache
 
 // Endpoints derived from the active BuildKonfig flavor (dev/prod).
 // Dev on Android requires `adb reverse tcp:8095 tcp:8095` so the emulator's
@@ -44,8 +50,21 @@ val authModule = module {
     // Application-lifetime scope for the session source of truth.
     single<CoroutineScope> { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
     single<GuestChoiceStore> { DataStoreGuestChoiceStore(dataStore = get()) }
+    single<AccountDeletionStore> { DataStoreAccountDeletionStore(dataStore = get()) }
+    single<ImageCache> { CoilImageCache(context = get()) }
+    single<DeviceWipe> {
+        val tokenStore = get<SecureTokenStore>()
+        DefaultDeviceWipe(clearTokens = tokenStore::clear, database = get(), preferences = get(), images = get())
+    }
     single {
-        SessionRepository(authService = get<AuthService>(), cacheMaintenanceDao = get(), guestChoice = get(), scope = get())
+        SessionRepository(
+            authService = get<AuthService>(),
+            cacheMaintenanceDao = get(),
+            guestChoice = get(),
+            accountDeletion = get(),
+            deviceWipe = get(),
+            scope = get(),
+        )
     }
     single { AppEntry(session = get(), guestChoice = get()) }
     single<ProfileSource> { get<SessionRepository>() }

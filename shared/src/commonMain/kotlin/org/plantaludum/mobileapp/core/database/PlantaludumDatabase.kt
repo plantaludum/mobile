@@ -14,6 +14,7 @@ import org.plantaludum.mobileapp.core.database.game.QuizGameSyncDao
 import org.plantaludum.mobileapp.core.database.game.SeenPhotoDao
 import org.plantaludum.mobileapp.core.database.game.SeenPhotoEntity
 import org.plantaludum.mobileapp.core.database.maintenance.CacheMaintenanceDao
+import org.plantaludum.mobileapp.core.database.maintenance.DeviceMaintenanceDao
 import org.plantaludum.mobileapp.core.database.quiz.QuizDao
 import org.plantaludum.mobileapp.core.database.quiz.QuizEntity
 import org.plantaludum.mobileapp.core.database.quiz.QuizTaxonCrossRef
@@ -35,6 +36,7 @@ import org.plantaludum.mobileapp.core.database.quiz.TaxonEntity
 abstract class PlantaludumDatabase : RoomDatabase() {
     abstract fun quizDao(): QuizDao
     abstract fun cacheMaintenanceDao(): CacheMaintenanceDao
+    abstract fun deviceMaintenanceDao(): DeviceMaintenanceDao
     abstract fun favoriteDao(): FavoriteDao
     abstract fun quizGameDao(): QuizGameDao
     abstract fun quizGameSyncDao(): QuizGameSyncDao

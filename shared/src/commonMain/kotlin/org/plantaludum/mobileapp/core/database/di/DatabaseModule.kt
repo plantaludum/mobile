@@ -9,6 +9,7 @@ val databaseModule = module {
     single { getRoomDatabase(get()) }
     single { get<PlantaludumDatabase>().quizDao() }
     single { get<PlantaludumDatabase>().cacheMaintenanceDao() }
+    single { get<PlantaludumDatabase>().deviceMaintenanceDao() }
     single { get<PlantaludumDatabase>().favoriteDao() }
     single { get<PlantaludumDatabase>().quizGameDao() }
     single { get<PlantaludumDatabase>().quizGameSyncDao() }

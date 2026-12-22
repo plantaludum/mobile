@@ -20,6 +20,7 @@ import org.plantaludum.mobileapp.core.auth.service.FakeGuestChoiceStore
 import org.plantaludum.mobileapp.core.auth.service.NoCacheMaintenance
 import org.plantaludum.mobileapp.core.auth.service.ProfileSource
 import org.plantaludum.mobileapp.core.auth.service.SessionRepository
+import org.plantaludum.mobileapp.core.auth.service.testSessionRepository
 import org.plantaludum.mobileapp.core.auth.service.TestAuthenticator
 import org.plantaludum.mobileapp.core.auth.service.testIdToken
 import org.plantaludum.mobileapp.core.domain.TimeProvider
@@ -74,7 +75,7 @@ class ProfileViewModelTest {
     }
 
     private fun TestScope.viewModel(): ProfileViewModel {
-        val session = SessionRepository(auth, NoCacheMaintenance, FakeGuestChoiceStore(), backgroundScope)
+        val session = testSessionRepository(auth, backgroundScope)
         val viewModel = ProfileViewModel(profile, session, games, TimeProvider { now }, utcPlusOne)
         backgroundScope.launch { viewModel.state.collect {} }
         backgroundScope.launch { viewModel.events.collect { events += it } }

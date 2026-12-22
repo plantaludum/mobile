@@ -1,5 +1,9 @@
 package org.plantaludum.mobileapp.core.auth.service
 
+import org.plantaludum.mobileapp.core.auth.model.AccountAction
+import org.plantaludum.mobileapp.core.auth.model.AccountActionOutcome
+import org.plantaludum.mobileapp.core.auth.model.AccountActionResult
+import org.plantaludum.mobileapp.core.auth.model.AccountActionStatus
 import org.plantaludum.mobileapp.core.auth.model.AuthException
 import org.plantaludum.mobileapp.core.auth.model.SessionState
 import org.plantaludum.mobileapp.core.auth.model.TokenSet
@@ -34,12 +38,19 @@ import kotlin.time.Instant
  * When the token endpoint cannot be reached (offline, timeout, 5xx, 429), the session and its
  * stored tokens are kept, so that a user who relaunches the app offline stays signed in; the
  * next online API call refreshes the token.
+ *
+ * A refused session keeps the cache, unless the user opened the account deletion page and
+ * nothing proved since that the account still exists ([accountDeletion]): the account is then
+ * gone and [deviceWipe] erases the device. This class is the only one that ends a session,
+ * erases data or writes that flag.
  */
 @OptIn(ExperimentalTime::class)
 class SessionRepository(
     private val authService: SessionAuthenticator,
     private val cacheMaintenanceDao: CacheMaintenanceDao,
     private val guestChoice: GuestChoiceStore,
+    private val accountDeletion: AccountDeletionStore,
+    private val deviceWipe: DeviceWipe,
     scope: CoroutineScope,
     private val clock: Clock = Clock.System,
 ) : ProfileSource, AccessTokenSource {
@@ -86,7 +97,74 @@ class SessionRepository(
     suspend fun logout() {
         authService.logout()
         cacheMaintenanceDao.clearCache()
+        // The flag belongs to the session that ends: the next account of this device must not
+        // inherit a deletion it never started.
+        clearDeletionStarted()
         _state.value = SessionState.Unauthenticated
+    }
+
+    /**
+     * Opens the page of [action] in the browser and applies what came back.
+     *
+     * The server returns a code after a success and after a cancellation alike. The tokens
+     * exchanged for it replace the stored ones, which is how a new username reaches the profile,
+     * but only when they belong to the account already signed in: the user can sign in with
+     * other credentials in the browser, and that must not switch the account of the app.
+     *
+     * The server returns nothing after a confirmed deletion, and the user closes the browser.
+     * A deletion that comes back without a code is therefore followed by a refresh: a refusal
+     * means that the account is gone.
+     */
+    suspend fun accountAction(action: AccountAction): AccountActionOutcome {
+        if (authService.currentTokens() == null) return AccountActionOutcome.SignedIn
+        val isDeletion = action == AccountAction.DeleteAccount
+        // Written before the browser opens: the process can be killed while the page is shown,
+        // and the next launch must still know that a refused session may be a deletion.
+        if (isDeletion) markDeletionStarted()
+        val result = try {
+            authService.accountAction(action)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: AuthException.Cancelled) {
+            Logger.i { "Account action closed without an answer of the server" }
+            null
+        } catch (e: Throwable) {
+            Logger.w(e) { "Account action failed" }
+            null
+        }
+        return refreshMutex.withLock {
+            when {
+                result != null -> accept(result, isDeletion)
+                isDeletion -> checkDeletion()
+                else -> AccountActionOutcome.SignedIn
+            }
+        }
+    }
+
+    private suspend fun accept(result: AccountActionResult, isDeletion: Boolean): AccountActionOutcome {
+        // The server answered for an account that exists, so no deletion is pending.
+        clearDeletionStarted()
+        val stored = authService.currentTokens()
+        val subject = stored?.subject()
+        if (subject != null && subject == result.tokens.subject()) {
+            authService.store(result.tokens)
+            _state.value = SessionState.Authenticated(result.tokens)
+        } else {
+            Logger.w { "Account action returned the session of another account, which is dropped" }
+        }
+        return if (isDeletion && result.status == AccountActionStatus.Error) {
+            AccountActionOutcome.DeletionUnavailable
+        } else {
+            AccountActionOutcome.SignedIn
+        }
+    }
+
+    private suspend fun checkDeletion(): AccountActionOutcome {
+        val tokens = authService.currentTokens() ?: return AccountActionOutcome.AccountDeleted
+        return when (refresh(tokens, afterDeletionPage = true)) {
+            RefreshOutcome.Rejected -> AccountActionOutcome.AccountDeleted
+            is RefreshOutcome.Refreshed, RefreshOutcome.Unreachable -> AccountActionOutcome.SignedIn
+        }
     }
 
     /**
@@ -115,6 +193,7 @@ class SessionRepository(
             // the sign-in and its write, and the choice would then let a later sign-out or
             // refused session enter as a guest instead of showing the Welcome screen.
             forgetGuestChoice()
+            clearDeletionStarted()
             _state.value = SessionState.Authenticated(tokens)
             Result.success(Unit)
         } catch (e: CancellationException) {
@@ -148,19 +227,31 @@ class SessionRepository(
         }
     }
 
-    private suspend fun refresh(tokens: TokenSet): RefreshOutcome {
+    /**
+     * [afterDeletionPage] is set for the refresh that follows the account deletion page. It
+     * ignores the brake, because the answer is needed now, and a refusal then erases the device
+     * even when the flag could not be written.
+     */
+    private suspend fun refresh(tokens: TokenSet, afterDeletionPage: Boolean = false): RefreshOutcome {
         val now = clock.now()
-        noRefreshBefore?.let { if (now < it) return RefreshOutcome.Unreachable }
+        if (!afterDeletionPage) noRefreshBefore?.let { if (now < it) return RefreshOutcome.Unreachable }
         return try {
             val refreshed = authService.refresh(tokens.refreshToken, tokens.idToken)
             noRefreshBefore = null
+            clearDeletionStarted()
             _state.value = SessionState.Authenticated(refreshed)
             RefreshOutcome.Refreshed(refreshed)
         } catch (e: CancellationException) {
             throw e
         } catch (e: AuthException.Rejected) {
-            Logger.e(e) { "Refresh token rejected, logging out" }
-            authService.logout()
+            if (afterDeletionPage || accountDeletion.isStarted()) {
+                Logger.i { "Session refused after an account deletion, erasing the device" }
+                // No server logout: the account and its sessions no longer exist.
+                deviceWipe.wipe()
+            } else {
+                Logger.e(e) { "Refresh token rejected, logging out" }
+                authService.logout()
+            }
             _state.value = SessionState.Unauthenticated
             RefreshOutcome.Rejected
         } catch (e: Throwable) {
@@ -170,6 +261,29 @@ class SessionRepository(
             RefreshOutcome.Unreachable
         }
     }
+
+    private suspend fun markDeletionStarted() {
+        try {
+            accountDeletion.markStarted()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Logger.w(e) { "The account deletion flag was not saved" }
+        }
+    }
+
+    private suspend fun clearDeletionStarted() {
+        try {
+            // Read first, so that an ordinary refresh does not write the preferences file.
+            if (accountDeletion.isStarted()) accountDeletion.clear()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Logger.w(e) { "The account deletion flag was not cleared" }
+        }
+    }
+
+    private fun TokenSet.subject(): String? = UserProfile.fromIdToken(idToken)?.subject
 
     private fun TokenSet.isFresh(): Boolean = expiresAt > clock.now() + LEEWAY
 

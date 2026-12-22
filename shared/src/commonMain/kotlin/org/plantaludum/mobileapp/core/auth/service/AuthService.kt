@@ -3,6 +3,9 @@ package org.plantaludum.mobileapp.core.auth.service
 import org.plantaludum.mobileapp.core.auth.config.AuthConfig
 import org.plantaludum.mobileapp.core.auth.browser.AuthRequest
 import org.plantaludum.mobileapp.core.auth.browser.BrowserAuthenticator
+import org.plantaludum.mobileapp.core.auth.model.AccountAction
+import org.plantaludum.mobileapp.core.auth.model.AccountActionResult
+import org.plantaludum.mobileapp.core.auth.model.AccountActionStatus
 import org.plantaludum.mobileapp.core.auth.model.AuthException
 import org.plantaludum.mobileapp.core.auth.model.TokenSet
 import org.plantaludum.mobileapp.core.auth.token.SecureTokenStore
@@ -27,8 +30,8 @@ import kotlin.coroutines.cancellation.CancellationException
  *
  * [login] and [register] run the authorization-code + PKCE flow via
  * [BrowserAuthenticator] / AppAuth; [refresh] exchanges a refresh token for a new
- * [TokenSet] directly against the token endpoint. In every case the resulting
- * tokens are persisted through [SecureTokenStore].
+ * [TokenSet] directly against the token endpoint. Both persist the resulting tokens through
+ * [SecureTokenStore]. [accountAction] runs the same browser flow and persists nothing.
  */
 class AuthService(
     private val config: AuthConfig,
@@ -40,6 +43,18 @@ class AuthService(
     override suspend fun register(): TokenSet = authenticate(config.registrationEndpoint)
 
     override suspend fun currentTokens(): TokenSet? = tokenStore.load()
+
+    override suspend fun accountAction(action: AccountAction): AccountActionResult {
+        val result = browser.authenticate(
+            authRequest(config.authEndpoint, mapOf(ACTION_PARAMETER to action.parameter)),
+        )
+        return AccountActionResult(
+            tokens = result.tokens,
+            status = AccountActionStatus.fromParameter(result.responseParameters[ACTION_STATUS_PARAMETER]),
+        )
+    }
+
+    override suspend fun store(tokens: TokenSet) = tokenStore.save(tokens)
 
     /**
      * Ends the session server-side (RP-initiated logout, revoking the refresh
@@ -82,18 +97,24 @@ class AuthService(
             .also { tokenStore.save(it) }
 
     private suspend fun authenticate(authEndpoint: String): TokenSet {
-        val tokens = browser.authenticate(authRequest(authEndpoint))
+        val tokens = browser.authenticate(authRequest(authEndpoint)).tokens
         tokenStore.save(tokens)
         return tokens
     }
 
-    private fun authRequest(authEndpoint: String) = AuthRequest(
+    private fun authRequest(authEndpoint: String, additionalParameters: Map<String, String> = emptyMap()) = AuthRequest(
         authEndpoint = authEndpoint,
         tokenEndpoint = config.tokenEndpoint,
         clientId = config.clientId,
         redirectUri = config.redirectUri,
         scopes = config.scopes.split(' ').filter { it.isNotBlank() },
+        additionalParameters = additionalParameters,
     )
+
+    private companion object {
+        const val ACTION_PARAMETER = "kc_action"
+        const val ACTION_STATUS_PARAMETER = "kc_action_status"
+    }
 }
 
 /**

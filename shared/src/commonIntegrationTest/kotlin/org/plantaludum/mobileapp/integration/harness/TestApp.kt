@@ -11,19 +11,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import okio.FileSystem
 import okio.SYSTEM
 import kotlin.random.Random
 import org.koin.compose.KoinIsolatedContext
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
+import org.plantaludum.mobileapp.core.auth.model.SessionState
+import org.plantaludum.mobileapp.core.auth.service.AccountDeletionStore
 import org.plantaludum.mobileapp.core.auth.service.AccountGate
+import org.plantaludum.mobileapp.core.auth.service.DataStoreAccountDeletionStore
+import org.plantaludum.mobileapp.core.auth.service.DefaultDeviceWipe
+import org.plantaludum.mobileapp.core.auth.service.DeviceWipe
 import org.plantaludum.mobileapp.core.auth.service.DataStoreGuestChoiceStore
 import org.plantaludum.mobileapp.core.auth.service.GuestChoiceStore
 import org.plantaludum.mobileapp.core.auth.service.ProfileSource
-import org.plantaludum.mobileapp.core.auth.service.SessionAuthenticator
 import org.plantaludum.mobileapp.core.auth.service.SessionRepository
-import org.plantaludum.mobileapp.core.auth.model.TokenSet
 import org.plantaludum.mobileapp.core.data.ApiClient
 import org.plantaludum.mobileapp.core.database.PlantaludumDatabase
 import org.plantaludum.mobileapp.core.database.di.databaseModule
@@ -32,9 +37,9 @@ import org.plantaludum.mobileapp.core.domain.TimeProvider
 import org.plantaludum.mobileapp.core.i18n.DeviceLanguage
 import org.plantaludum.mobileapp.core.preferences.UserPreferences
 import org.plantaludum.mobileapp.core.preferences.createPreferencesDataStore
+import org.plantaludum.mobileapp.core.ui.ImageCache
 import org.plantaludum.mobileapp.features.explore.di.exploreModule
 import org.plantaludum.mobileapp.features.explore.domain.TaxonCachePolicy
-import org.plantaludum.mobileapp.features.favorites.FakeProfileSource
 import org.plantaludum.mobileapp.features.favorites.di.favoritesModule
 import org.plantaludum.mobileapp.features.`quiz-create`.di.quizCreateModule
 import org.plantaludum.mobileapp.features.`quiz-detail`.di.quizDetailModule
@@ -45,28 +50,20 @@ import org.plantaludum.mobileapp.features.profile.di.profileModule
 import org.plantaludum.mobileapp.features.search.di.searchModule
 import org.plantaludum.mobileapp.features.`species-select`.di.speciesSelectModule
 
-/** No stored token, so the [SessionRepository] of the welcome screen settles on signed out. */
-private object SignedOutAuthenticator : SessionAuthenticator {
-    override suspend fun login(): TokenSet = error("The OAuth browser is out of reach of the harness")
-    override suspend fun register(): TokenSet = error("The OAuth browser is out of reach of the harness")
-    override suspend fun currentTokens(): TokenSet? = null
-    override suspend fun logout() = Unit
-    override suspend fun refresh(refreshToken: String, idToken: String): TokenSet = error("No token to refresh")
-}
-
 internal expect fun testDatabaseBuilder(): RoomDatabase.Builder<PlantaludumDatabase>
 
 /**
  * One isolated application: the production feature modules over a scripted API, an in-memory
- * Room database, a preferences file deleted on close, fake images and an anonymous session.
+ * Room database, a preferences file deleted on close, fake images and the production session
+ * over a [TestSession], which starts signed out.
  * Scenarios reach it through [integrationTest]; build it directly only for a test without UI.
  */
 internal class TestApp(
     replies: List<Reply> = emptyList(),
     failingImages: Set<String> = emptySet(),
 ) : AutoCloseable {
-    /** Starts anonymous; `signIn(subject)` switches the account. */
-    val profile = FakeProfileSource()
+    /** The authentication server and the browser. Starts signed out; [signIn] opens a session. */
+    val session = TestSession()
     val api = ScriptedApi(replies)
 
     private val images = TestImages(failingImages)
@@ -84,18 +81,23 @@ internal class TestApp(
     // network clients, the device storage and the OAuth stack.
     private val boundaries = module {
         single { database }
-        single<ProfileSource> { profile }
+        single<ProfileSource> { get<SessionRepository>() }
         single<UserPreferences> { FakeUserPreferences() }
         single { language }
         single { client }
-        single { AccountGate(profile) { client.httpClient.clearAuthTokens() } }
+        single { AccountGate(get<ProfileSource>()) { client.httpClient.clearAuthTokens() } }
         single { TimeProvider { 0L } }
         single { LocalTimeZone { 0L } }
         single { TaxonCachePolicy() }
         single { scope }
         single<DataStore<Preferences>> { preferences }
         single<GuestChoiceStore> { DataStoreGuestChoiceStore(get()) }
-        single { SessionRepository(SignedOutAuthenticator, get(), get(), scope) }
+        single<AccountDeletionStore> { DataStoreAccountDeletionStore(get()) }
+        single<ImageCache> { ImageCache { } }
+        // The production wipe over the real database and the real preferences file, so that a
+        // scenario can check what an account deletion leaves on the device.
+        single<DeviceWipe> { DefaultDeviceWipe({ session.tokens = null }, get(), get(), get()) }
+        single { SessionRepository(session, get(), get(), get(), get(), scope) }
     }
     private val application = koinApplication {
         modules(
@@ -115,6 +117,23 @@ internal class TestApp(
     val koin get() = application.koin
 
     inline fun <reified T : Any> get(): T = koin.get()
+
+    /** The profile that the screens read. */
+    val profile: ProfileSource get() = get<SessionRepository>()
+
+    /**
+     * Signs in through the production session, as the login page would, and returns once the
+     * session is open. The access token of the account never expires.
+     */
+    fun signIn(subject: String, username: String = subject, email: String? = null, emailVerified: Boolean? = null) = runBlocking {
+        val repository = get<SessionRepository>()
+        // The session restores the stored tokens when it is created. A sign-in that ends
+        // before that would be overwritten by the restored state.
+        repository.state.first { it !is SessionState.Loading }
+        session.signsInAs = session.account(subject, username, email, emailVerified)
+        repository.login().getOrThrow()
+        session.signsInAs = null
+    }
 
     @Composable
     fun Content(content: @Composable () -> Unit) = KoinIsolatedContext(application, content)

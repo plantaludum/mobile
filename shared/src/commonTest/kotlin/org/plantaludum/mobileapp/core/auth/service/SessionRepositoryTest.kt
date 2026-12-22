@@ -1,11 +1,16 @@
 package org.plantaludum.mobileapp.core.auth.service
 
+import io.ktor.client.engine.mock.MockEngine
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import org.plantaludum.mobileapp.core.auth.model.AccountAction
+import org.plantaludum.mobileapp.core.auth.model.AccountActionOutcome
+import org.plantaludum.mobileapp.core.auth.model.AccountActionResult
+import org.plantaludum.mobileapp.core.auth.model.AccountActionStatus
 import org.plantaludum.mobileapp.core.auth.model.AuthException
 import org.plantaludum.mobileapp.core.auth.model.SessionState
 import org.plantaludum.mobileapp.core.auth.model.TokenSet
@@ -51,8 +56,10 @@ class SessionRepositoryTest {
         auth: TestAuthenticator,
         dao: CacheMaintenanceDao = FakeCacheMaintenanceDao(),
         choice: GuestChoiceStore = FakeGuestChoiceStore(),
+        deletion: AccountDeletionStore = FakeAccountDeletionStore(),
+        wipe: DeviceWipe = FakeDeviceWipe(),
     ) =
-        SessionRepository(auth, dao, choice, backgroundScope, clock).also { repo ->
+        SessionRepository(auth, dao, choice, deletion, wipe, backgroundScope, clock).also { repo ->
             repo.state.first { it !is SessionState.Loading }
             advanceUntilIdle()
         }
@@ -258,5 +265,271 @@ class SessionRepositoryTest {
         assertTrue(repo.login().isSuccess)
 
         assertIs<SessionState.Authenticated>(repo.state.value)
+    }
+
+    private fun signedIn(engine: MockEngine = tokenEndpoint(HttpStatusCode.OK)) =
+        TestAuthenticator(engine = engine).apply { stored = tokens(5.minutes) }
+
+    private fun returned(
+        status: AccountActionStatus,
+        subject: String = "user-123",
+        username: String = "jane",
+    ) = AccountActionResult(
+        tokens = TokenSet("action-access", "action-refresh", testIdToken(subject, username), clock.now + 5.minutes),
+        status = status,
+    )
+
+    /** The fake wipe erases the tokens, as the real one does. */
+    private fun wipeOf(auth: TestAuthenticator) = FakeDeviceWipe(onWipe = { auth.stored = null })
+
+    @Test
+    fun aRenameReplacesTheTokensAndPublishesTheNewUsername() = runTest {
+        val auth = signedIn().apply { accountAction = { returned(AccountActionStatus.Success, username = "flora") } }
+        val repo = session(auth)
+        assertEquals("jane", repo.profile.first { it != null }?.preferredUsername)
+
+        assertEquals(AccountActionOutcome.SignedIn, repo.accountAction(AccountAction.UpdateProfile))
+
+        assertEquals(listOf(AccountAction.UpdateProfile), auth.accountActions)
+        assertEquals("action-access", auth.stored?.accessToken)
+        assertEquals("flora", repo.profile.first { it?.preferredUsername == "flora" }?.preferredUsername)
+        assertEquals("action-access", repo.validAccessToken())
+    }
+
+    @Test
+    fun anActionCancelledOnThePageKeepsTheUserSignedInWithTheTokensOfTheCode() = runTest {
+        val auth = signedIn().apply { accountAction = { returned(AccountActionStatus.Cancelled) } }
+        val repo = session(auth)
+
+        assertEquals(AccountActionOutcome.SignedIn, repo.accountAction(AccountAction.UpdatePassword))
+
+        val state = assertIs<SessionState.Authenticated>(repo.state.value)
+        assertEquals("action-access", state.tokens.accessToken)
+        assertEquals("jane", UserProfile.fromIdToken(state.tokens.idToken)?.preferredUsername)
+        assertEquals(0, auth.refreshCalls)
+    }
+
+    @Test
+    fun aClosedBrowserOrAFailureChangesNothingForAProfileOrPasswordAction() = runTest {
+        listOf(AuthException.Cancelled(), AuthException.Failed("no network")).forEach { failure ->
+            val auth = signedIn().apply { accountAction = { throw failure } }
+            val wipe = wipeOf(auth)
+            val repo = session(auth, wipe = wipe)
+            val before = repo.state.value
+
+            assertEquals(AccountActionOutcome.SignedIn, repo.accountAction(AccountAction.UpdateProfile))
+
+            assertEquals(before, repo.state.value)
+            assertEquals(0, auth.refreshCalls)
+            assertEquals(0, wipe.wipes)
+        }
+    }
+
+    @Test
+    fun theSessionOfAnotherAccountIsDroppedAndTheCurrentOneStays() = runTest {
+        val auth = signedIn().apply { accountAction = { returned(AccountActionStatus.Success, subject = "user-B", username = "bob") } }
+        val repo = session(auth)
+
+        assertEquals(AccountActionOutcome.SignedIn, repo.accountAction(AccountAction.UpdateProfile))
+
+        assertEquals("old-access", auth.stored?.accessToken)
+        assertEquals("old-access", repo.validAccessToken())
+        assertEquals("user-123", repo.profile.first { it != null }?.subject)
+    }
+
+    @Test
+    fun aConfirmedDeletionErasesTheDeviceAndEndsTheSessionWithoutServerLogout() = runTest {
+        val auth = signedIn(tokenEndpoint(HttpStatusCode.BadRequest)).apply { accountAction = { throw AuthException.Cancelled() } }
+        val deletion = FakeAccountDeletionStore()
+        val wipe = wipeOf(auth)
+        val dao = FakeCacheMaintenanceDao()
+        var flagWhenTheBrowserOpened: Boolean? = null
+        val browser = auth.accountAction
+        auth.accountAction = { flagWhenTheBrowserOpened = deletion.started; browser(it) }
+        val repo = session(auth, dao, deletion = deletion, wipe = wipe)
+
+        assertEquals(AccountActionOutcome.AccountDeleted, repo.accountAction(AccountAction.DeleteAccount))
+
+        assertEquals(true, flagWhenTheBrowserOpened)
+        // The access token was still fresh: the refresh was forced.
+        assertEquals(1, auth.refreshCalls)
+        assertEquals(1, wipe.wipes)
+        assertEquals(0, auth.logoutCalls)
+        assertEquals(SessionState.Unauthenticated, repo.state.value)
+        assertNull(repo.validAccessToken())
+    }
+
+    @Test
+    fun aDeletionRefusedWith401IsADeletionToo() = runTest {
+        val auth = signedIn(tokenEndpoint(HttpStatusCode.Unauthorized)).apply { accountAction = { throw AuthException.Cancelled() } }
+        val wipe = wipeOf(auth)
+        val repo = session(auth, wipe = wipe)
+
+        assertEquals(AccountActionOutcome.AccountDeleted, repo.accountAction(AccountAction.DeleteAccount))
+        assertEquals(1, wipe.wipes)
+    }
+
+    @Test
+    fun aDeletionAbandonedByClosingTheBrowserKeepsEverythingAndClearsTheFlag() = runTest {
+        val auth = signedIn().apply { accountAction = { throw AuthException.Cancelled() } }
+        val deletion = FakeAccountDeletionStore()
+        val wipe = wipeOf(auth)
+        val repo = session(auth, deletion = deletion, wipe = wipe)
+
+        assertEquals(AccountActionOutcome.SignedIn, repo.accountAction(AccountAction.DeleteAccount))
+
+        assertEquals(1, auth.refreshCalls)
+        assertEquals(false, deletion.started)
+        assertEquals(0, wipe.wipes)
+        val state = assertIs<SessionState.Authenticated>(repo.state.value)
+        assertEquals("new-access", state.tokens.accessToken)
+    }
+
+    @Test
+    fun aDeletionCancelledOnThePageKeepsEverythingAndClearsTheFlag() = runTest {
+        val auth = signedIn().apply { accountAction = { returned(AccountActionStatus.Cancelled) } }
+        val deletion = FakeAccountDeletionStore()
+        val wipe = wipeOf(auth)
+        val repo = session(auth, deletion = deletion, wipe = wipe)
+
+        assertEquals(AccountActionOutcome.SignedIn, repo.accountAction(AccountAction.DeleteAccount))
+
+        assertEquals(false, deletion.started)
+        assertEquals(0, auth.refreshCalls)
+        assertEquals(0, wipe.wipes)
+        assertIs<SessionState.Authenticated>(repo.state.value)
+    }
+
+    @Test
+    fun aDeletionThatTheServerCannotRunIsReportedAndKeepsTheSession() = runTest {
+        val auth = signedIn().apply { accountAction = { returned(AccountActionStatus.Error) } }
+        val deletion = FakeAccountDeletionStore()
+        val wipe = wipeOf(auth)
+        val repo = session(auth, deletion = deletion, wipe = wipe)
+
+        assertEquals(AccountActionOutcome.DeletionUnavailable, repo.accountAction(AccountAction.DeleteAccount))
+
+        assertEquals(false, deletion.started)
+        assertEquals(0, wipe.wipes)
+        assertIs<SessionState.Authenticated>(repo.state.value)
+    }
+
+    @Test
+    fun aDeletionWithTheServerUnreachableKeepsTheSessionThenErasesTheDeviceOnALaterRefusal() = runTest {
+        val auth = signedIn(tokenEndpoint(HttpStatusCode.OK, offline = true)).apply { accountAction = { throw AuthException.Cancelled() } }
+        val deletion = FakeAccountDeletionStore()
+        val wipe = wipeOf(auth)
+        val dao = FakeCacheMaintenanceDao()
+        val repo = session(auth, dao, deletion = deletion, wipe = wipe)
+
+        assertEquals(AccountActionOutcome.SignedIn, repo.accountAction(AccountAction.DeleteAccount))
+        assertIs<SessionState.Authenticated>(repo.state.value)
+        assertEquals(true, deletion.started)
+        assertEquals(0, wipe.wipes)
+
+        // Back online after the access token expired: the ordinary refresh is refused.
+        auth.engine = tokenEndpoint(HttpStatusCode.BadRequest)
+        clock.advance(10.minutes)
+
+        assertNull(repo.validAccessToken())
+        assertEquals(1, wipe.wipes)
+        assertEquals(0, auth.logoutCalls)
+        assertEquals(SessionState.Unauthenticated, repo.state.value)
+    }
+
+    @Test
+    fun aDeletionStartedBeforeTheProcessWasKilledErasesTheDeviceAtTheNextLaunch() = runTest {
+        val auth = TestAuthenticator(engine = tokenEndpoint(HttpStatusCode.BadRequest)).apply { stored = tokens((-1).minutes) }
+        val wipe = wipeOf(auth)
+
+        val relaunched = session(auth, deletion = FakeAccountDeletionStore(started = true), wipe = wipe)
+
+        assertEquals(SessionState.Unauthenticated, relaunched.state.value)
+        assertEquals(1, wipe.wipes)
+        assertEquals(0, auth.logoutCalls)
+    }
+
+    @Test
+    fun aDeletionAbandonedOfflineThenRenewedLeavesALaterRefusalAnOrdinaryOne() = runTest {
+        val auth = signedIn(tokenEndpoint(HttpStatusCode.OK, offline = true)).apply { accountAction = { throw AuthException.Cancelled() } }
+        val deletion = FakeAccountDeletionStore()
+        val wipe = wipeOf(auth)
+        val dao = FakeCacheMaintenanceDao()
+        val repo = session(auth, dao, deletion = deletion, wipe = wipe)
+        repo.accountAction(AccountAction.DeleteAccount)
+        assertEquals(true, deletion.started)
+
+        auth.engine = tokenEndpoint(HttpStatusCode.OK)
+        clock.advance(10.minutes)
+        assertEquals("new-access", repo.validAccessToken())
+        assertEquals(false, deletion.started)
+
+        // Weeks later the session is revoked: the cache stays, as for any refused session.
+        auth.engine = tokenEndpoint(HttpStatusCode.BadRequest)
+        clock.advance(10.minutes)
+        assertNull(repo.validAccessToken())
+
+        assertEquals(0, wipe.wipes)
+        assertEquals(0, dao.clears)
+        assertEquals(1, auth.logoutCalls)
+        assertEquals(SessionState.Unauthenticated, repo.state.value)
+    }
+
+    @Test
+    fun aPlainRefusedSessionKeepsTheCacheAndErasesNothing() = runTest {
+        val auth = TestAuthenticator(engine = tokenEndpoint(HttpStatusCode.BadRequest)).apply { stored = tokens((-1).minutes) }
+        val wipe = wipeOf(auth)
+        val dao = FakeCacheMaintenanceDao()
+
+        val repo = session(auth, dao, wipe = wipe)
+
+        assertEquals(SessionState.Unauthenticated, repo.state.value)
+        assertEquals(0, wipe.wipes)
+        assertEquals(0, dao.clears)
+        assertEquals(1, auth.logoutCalls)
+    }
+
+    @Test
+    fun aDeletionStillErasesTheDeviceWhenTheFlagCannotBeWritten() = runTest {
+        val auth = signedIn(tokenEndpoint(HttpStatusCode.BadRequest)).apply { accountAction = { throw AuthException.Cancelled() } }
+        val wipe = wipeOf(auth)
+        val repo = session(auth, deletion = FakeAccountDeletionStore().apply { failing = true }, wipe = wipe)
+
+        assertEquals(AccountActionOutcome.AccountDeleted, repo.accountAction(AccountAction.DeleteAccount))
+        assertEquals(1, wipe.wipes)
+    }
+
+    @Test
+    fun aSignOutAndASignInClearADeletionThatWasNeverChecked() = runTest {
+        val auth = signedIn().apply { login = { tokens(5.minutes) } }
+        val deletion = FakeAccountDeletionStore(started = true)
+        val repo = session(auth, deletion = deletion)
+
+        repo.logout()
+        assertEquals(false, deletion.started)
+
+        deletion.started = true
+        repo.login()
+        assertEquals(false, deletion.started)
+    }
+
+    @Test
+    fun anOrdinaryRefreshDoesNotWriteTheFlag() = runTest {
+        val auth = TestAuthenticator(engine = tokenEndpoint(HttpStatusCode.OK)).apply { stored = tokens((-1).minutes) }
+        val deletion = FakeAccountDeletionStore()
+
+        session(auth, deletion = deletion)
+
+        assertEquals(1, auth.refreshCalls)
+        assertEquals(0, deletion.writes)
+    }
+
+    @Test
+    fun anAccountActionWithoutSessionOpensNothing() = runTest {
+        val auth = signedOut()
+        val repo = session(auth)
+
+        assertEquals(AccountActionOutcome.SignedIn, repo.accountAction(AccountAction.DeleteAccount))
+        assertEquals(emptyList(), auth.accountActions)
     }
 }

@@ -35,7 +35,7 @@ actual class BrowserAuthenticator(
 ) {
     private var currentSession: OIDExternalUserAgentSessionProtocol? = null
 
-    actual suspend fun authenticate(request: AuthRequest): TokenSet =
+    actual suspend fun authenticate(request: AuthRequest): AuthResult =
         suspendCancellableCoroutine { cont ->
             cont.invokeOnCancellation { currentSession?.cancel() }
 
@@ -51,7 +51,12 @@ actual class BrowserAuthenticator(
                 val tokenResponse = authState?.lastTokenResponse
                 when {
                     tokenResponse != null ->
-                        runCatching { tokenResponse.toTokenSet() }
+                        runCatching {
+                            AuthResult(
+                                tokens = tokenResponse.toTokenSet(),
+                                responseParameters = authState.lastAuthorizationResponse.additionalParameters.toStringMap(),
+                            )
+                        }
                             .onSuccess(cont::resume)
                             .onFailure(cont::resumeWithException)
 
@@ -71,10 +76,13 @@ actual class BrowserAuthenticator(
             scopes = scopes,
             redirectURL = NSURL(string = redirectUri),
             responseType = OIDResponseTypeCode ?: "code",
-            additionalParameters = null,
+            additionalParameters = additionalParameters.ifEmpty { null }?.toMap<Any?, Any?>(),
         )
     }
 }
+
+private fun Map<Any?, *>?.toStringMap(): Map<String, String> =
+    orEmpty().mapNotNull { (key, value) -> (key as? String)?.let { name -> (value as? String)?.let { name to it } } }.toMap()
 
 private fun NSError?.toAuthException(): AuthException =
     // AppAuth domain code -3 == OIDErrorCodeUserCanceledAuthorizationFlow.

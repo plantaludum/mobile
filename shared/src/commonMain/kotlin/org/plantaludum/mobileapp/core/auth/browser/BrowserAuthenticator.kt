@@ -10,8 +10,17 @@ import org.plantaludum.mobileapp.core.auth.model.TokenSet
  * exchange, returning the resulting [TokenSet].
  */
 expect class BrowserAuthenticator {
-    suspend fun authenticate(request: AuthRequest): TokenSet
+    suspend fun authenticate(request: AuthRequest): AuthResult
 }
+
+/**
+ * What the browser flow brought back. [responseParameters] holds the parameters of the
+ * authorization response that OAuth does not define, such as `kc_action_status`.
+ */
+data class AuthResult(
+    val tokens: TokenSet,
+    val responseParameters: Map<String, String> = emptyMap(),
+)
 
 data class AuthRequest(
     val authEndpoint: String,
@@ -19,4 +28,6 @@ data class AuthRequest(
     val clientId: String,
     val redirectUri: String,
     val scopes: List<String>,
+    /** Parameters added to the authorization request, such as `kc_action`. */
+    val additionalParameters: Map<String, String> = emptyMap(),
 )

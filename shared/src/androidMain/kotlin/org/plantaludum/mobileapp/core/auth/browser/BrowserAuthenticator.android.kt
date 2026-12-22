@@ -33,7 +33,7 @@ import kotlin.time.Instant
 actual class BrowserAuthenticator(
     private val activityProvider: CurrentActivityProvider,
 ) {
-    actual suspend fun authenticate(request: AuthRequest): TokenSet {
+    actual suspend fun authenticate(request: AuthRequest): AuthResult {
         val activity = activityProvider.current
         // DEV: allow the token exchange to reach a local Keycloak over plain HTTP.
         val appAuthConfig = AppAuthConfiguration.Builder()
@@ -43,7 +43,7 @@ actual class BrowserAuthenticator(
         try {
             val authResponse = performAuthorization(activity, service, request.toAuthorizationRequest())
             val tokenResponse = performTokenRequest(service, authResponse.createTokenExchangeRequest())
-            return tokenResponse.toTokenSet()
+            return AuthResult(tokenResponse.toTokenSet(), authResponse.additionalParameters)
         } finally {
             service.dispose()
         }
@@ -59,7 +59,7 @@ actual class BrowserAuthenticator(
             clientId,
             ResponseTypeValues.CODE,
             Uri.parse(redirectUri),
-        ).setScopes(scopes).build()
+        ).setScopes(scopes).setAdditionalParameters(additionalParameters).build()
     }
 
     private suspend fun performAuthorization(

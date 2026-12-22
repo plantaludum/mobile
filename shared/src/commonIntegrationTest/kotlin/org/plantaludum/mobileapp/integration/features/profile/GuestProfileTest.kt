@@ -47,7 +47,7 @@ class GuestProfileTest {
         // The 8 questions of the game ask 4 plants.
         awaitFigure(PROFILE_SPECIES_TAG, "4")
 
-        app.profile.signIn("user-a", username = "alex")
+        app.signIn("user-a", username = "alex")
 
         awaitText("alex")
         onNodeWithTag(PROFILE_SIGN_OUT_TAG).assertIsDisplayed()

@@ -1,5 +1,7 @@
 package org.plantaludum.mobileapp.core.auth.service
 
+import org.plantaludum.mobileapp.core.auth.model.AccountAction
+import org.plantaludum.mobileapp.core.auth.model.AccountActionResult
 import org.plantaludum.mobileapp.core.auth.model.TokenSet
 
 /**
@@ -12,6 +14,16 @@ interface SessionAuthenticator {
     suspend fun register(): TokenSet
     suspend fun currentTokens(): TokenSet?
     suspend fun logout()
+
+    /**
+     * Opens the page of [action] in the browser and returns the tokens the server issued when it
+     * came back, without storing them: the caller first checks whose tokens they are. Throws as
+     * [login] does when the browser is closed or the server sends no code.
+     */
+    suspend fun accountAction(action: AccountAction): AccountActionResult
+
+    /** Replaces the stored tokens. */
+    suspend fun store(tokens: TokenSet)
 
     /**
      * Exchanges [refreshToken] for a new persisted [TokenSet]. Throws

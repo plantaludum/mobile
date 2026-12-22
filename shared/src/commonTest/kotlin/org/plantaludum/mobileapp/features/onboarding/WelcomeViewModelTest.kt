@@ -15,6 +15,7 @@ import org.plantaludum.mobileapp.core.auth.model.TokenSet
 import org.plantaludum.mobileapp.core.auth.service.FakeGuestChoiceStore
 import org.plantaludum.mobileapp.core.auth.service.NoCacheMaintenance
 import org.plantaludum.mobileapp.core.auth.service.SessionRepository
+import org.plantaludum.mobileapp.core.auth.service.testSessionRepository
 import org.plantaludum.mobileapp.core.auth.service.TestAuthenticator
 import org.plantaludum.mobileapp.core.domain.DataError
 import org.plantaludum.mobileapp.core.domain.Result
@@ -53,7 +54,7 @@ class WelcomeViewModelTest {
     private fun TestScope.viewModel(
         answer: Result<List<WelcomePhoto>, DataError.Remote> = Result.Success(emptyList()),
     ): WelcomeViewModel {
-        val session = SessionRepository(auth, NoCacheMaintenance, choice, backgroundScope)
+        val session = testSessionRepository(auth, backgroundScope, choice = choice)
         val viewModel = WelcomeViewModel(FixedWelcomePhotoRepository(answer), session)
         backgroundScope.launch { viewModel.state.collect {} }
         advanceUntilIdle()
