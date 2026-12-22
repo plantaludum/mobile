@@ -1,9 +1,10 @@
 package org.plantaludum.mobileapp.features.onboarding.presentation.welcome
 
-import org.plantaludum.mobileapp.features.onboarding.domain.Plant
+import org.plantaludum.mobileapp.features.onboarding.domain.WelcomePhoto
 
 data class WelcomeState(
-    val backgroundPlants: List<Plant> = emptyList(),
+    /** Empty while loading and when no photo could be loaded: the grid stays empty, nothing else changes. */
+    val backgroundPhotos: List<WelcomePhoto> = emptyList(),
     val isAuthenticating: Boolean = false,
     val isLoggedIn: Boolean = false,
     val errorMessage: String? = null,

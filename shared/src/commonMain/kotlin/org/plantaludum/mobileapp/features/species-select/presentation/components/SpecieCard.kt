@@ -40,7 +40,7 @@ import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import org.jetbrains.compose.resources.stringResource
 import org.plantaludum.mobileapp.features.explore.domain.displayImageUrl
-import org.plantaludum.mobileapp.features.explore.presentation.feed.components.attributionLabel
+import org.plantaludum.mobileapp.core.ui.components.attributionLabel
 import org.plantaludum.mobileapp.features.`species-select`.domain.MediaUi
 import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesCandidate
 import plantaludum.shared.generated.resources.Res

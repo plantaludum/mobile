@@ -1,9 +1,10 @@
-package org.plantaludum.mobileapp.features.explore.presentation.feed.components
+package org.plantaludum.mobileapp.core.ui.components
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import org.jetbrains.compose.resources.stringResource
@@ -43,13 +44,14 @@ fun ImageAttribution(
     attributionText: String?,
     licenseType: String?,
     modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     val attribution = attributionLabel(attributionText, licenseType) ?: return
 
     Text(
         text = stringResource(Res.string.feed_image_attribution, attribution),
         style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = color,
         modifier = modifier.padding(horizontal = 16.dp),
     )
 }

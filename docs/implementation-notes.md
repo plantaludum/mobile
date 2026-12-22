@@ -60,6 +60,8 @@ a note when the code it describes changes.
 ## media-licensing
 
 - The app matches licence codes longest first because CC_BY_NC_SA contains CC_BY_NC, which contains CC_BY; a new API licence code needs a label in ImageAttribution.kt, otherwise only its underscores are replaced.
+- The welcome photos come from `GET /api/v1/observations/random-images`, no longer from GBIF. The last draw is kept for 24 hours as JSON in the preferences DataStore (`DataStoreWelcomePhotoCache`), not in Room. An expired draw is still shown when the call fails. A draw dated in the future, after the clock was set back, counts as expired. DataStore accepts one active instance per file, so the preferences file has a single Koin `single<DataStore<Preferences>>`, shared by `DataStoreUserPreferences` and the cache. Never create a second instance on the same file.
+- `ImageAttribution` and `attributionLabel` live in `core/ui/components`, shared by explore, quiz-play and onboarding.
 
 ## user-session
 

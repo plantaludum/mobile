@@ -1,7 +1,7 @@
-package org.plantaludum.mobileapp.features.explore.presentation.feed
+package org.plantaludum.mobileapp.core.ui
 
-import org.plantaludum.mobileapp.features.explore.presentation.feed.components.attributionLabel
-import org.plantaludum.mobileapp.features.explore.presentation.feed.components.humanizeLicence
+import org.plantaludum.mobileapp.core.ui.components.attributionLabel
+import org.plantaludum.mobileapp.core.ui.components.humanizeLicence
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

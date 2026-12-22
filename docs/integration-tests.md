@@ -96,13 +96,17 @@ Write an integration scenario for a user action that crosses layers.
 - **Texts**: read a translated label with `label(Res.string.x)` or `awaitText(Res.string.x)`,
   after `setScreen`. Labels follow the locale of the device. Data from a fixture is matched
   literally. The API language is fixed to `TestApp.API_LANGUAGE`.
-- **State**: every scenario starts anonymous, without token, at time 0, with fresh preferences
-  and an empty database. Seed through the real DAO (`app.get<FavoriteDao>()`) before
+- **State**: every scenario starts anonymous, without token, at time 0, with fresh preferences,
+  an empty preferences file (`DataStore<Preferences>`, deleted on close) and an empty database.
+  The `SessionRepository` of the welcome screen settles on signed out; its sign-in buttons are
+  out of reach. Seed through the real DAO (`app.get<FavoriteDao>()`) before
   `setScreen`. Sign in with `app.profile.signIn("subject")`.
 - **Images**: every URL loads a blank image without network. Pass
   `integrationTest(failingImages = setOf(url))` for a download failure.
-- **Koin**: never call `startKoin`. `TestApp` already loads the explore, search, favorites,
-  quiz-detail, quiz-play, quiz-create and species-select modules. Scenarios run one after the
+- **Koin**: never call `startKoin`. `TestApp` already loads the onboarding, explore, search,
+  favorites, quiz-detail, quiz-play, quiz-create and species-select modules. To show a screen
+  again with a new ViewModel, as after a relaunch, pass `koinViewModel(key = ...)` with a new
+  key, as `WelcomePhotosTest` does. Scenarios run one after the
   other; do not run two `TestApp` at once.
 
 ## Extend the harness

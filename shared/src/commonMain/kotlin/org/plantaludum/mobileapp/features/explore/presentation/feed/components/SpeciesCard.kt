@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
+import org.plantaludum.mobileapp.core.ui.components.ImageAttribution
 import coil3.compose.rememberAsyncImagePainter
 import org.jetbrains.compose.resources.stringResource
 import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies

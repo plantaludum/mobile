@@ -16,17 +16,18 @@ import org.plantaludum.mobileapp.core.auth.service.SessionRepository
 import org.plantaludum.mobileapp.core.auth.model.SessionState
 import org.plantaludum.mobileapp.core.domain.onError
 import org.plantaludum.mobileapp.core.domain.onSuccess
-import org.plantaludum.mobileapp.features.onboarding.domain.PlantRepository
+import org.plantaludum.mobileapp.features.onboarding.domain.WELCOME_PHOTO_COUNT
+import org.plantaludum.mobileapp.features.onboarding.domain.WelcomePhotoRepository
 
 class WelcomeViewModel(
-    private val plantRepository: PlantRepository,
+    private val welcomePhotoRepository: WelcomePhotoRepository,
     private val sessionRepository: SessionRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(WelcomeState())
     val state = _state
         .onStart {
-            loadBackgroundPlants()
+            loadBackgroundPhotos()
             observeSession()
         }
         .stateIn(
@@ -78,19 +79,15 @@ class WelcomeViewModel(
             .launchIn(viewModelScope)
     }
 
-    private fun loadBackgroundPlants() = viewModelScope.launch {
-        plantRepository
-            .getRandomPlants(20)
-            .onSuccess { plants ->
-                Logger.i { plants.toString() }
-                _state.update {
-                    it.copy(
-                        backgroundPlants = plants
-                    )
-                }
+    // The photos are decorative: a failure leaves the grid empty and shows no message.
+    private fun loadBackgroundPhotos() = viewModelScope.launch {
+        welcomePhotoRepository
+            .getPhotos()
+            .onSuccess { photos ->
+                _state.update { it.copy(backgroundPhotos = photos.take(WELCOME_PHOTO_COUNT)) }
             }
-            .onError {
-                Logger.e { it.toString() }
+            .onError { error ->
+                Logger.w { "Welcome photos not loaded: $error" }
             }
     }
 

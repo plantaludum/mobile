@@ -31,7 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import org.plantaludum.mobileapp.features.onboarding.presentation.welcome.components.PlantGrid
+import org.plantaludum.mobileapp.features.onboarding.domain.WelcomePhoto
+import org.plantaludum.mobileapp.features.onboarding.presentation.welcome.components.WelcomePhotoGrid
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.*
 
@@ -67,8 +68,8 @@ fun WelcomeScreen(
             .navigationBarsPadding()
     ) {
         // Background
-        PlantGrid(
-            plants = state.backgroundPlants,
+        WelcomePhotoGrid(
+            photos = state.backgroundPhotos,
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -168,6 +169,23 @@ fun WelcomeScreen(
 @Preview
 @Composable
 fun WelcomeScreenPreview() {
+    WelcomeScreen(
+        state = WelcomeState(
+            backgroundPhotos = List(8) { index ->
+                WelcomePhoto(
+                    url = "https://example.org/$index.jpg",
+                    attributionText = "Jane Doe — CC_BY_NC",
+                    licenseType = "CC_BY_NC",
+                )
+            },
+        ),
+        onAction = {}
+    )
+}
+
+@Preview
+@Composable
+fun WelcomeScreenWithoutPhotosPreview() {
     WelcomeScreen(
         state = WelcomeState(),
         onAction = {}

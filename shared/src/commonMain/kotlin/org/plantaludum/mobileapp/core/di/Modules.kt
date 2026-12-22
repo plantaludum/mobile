@@ -1,10 +1,11 @@
 package org.plantaludum.mobileapp.core.di
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import io.ktor.client.plugins.auth.Auth
 import io.ktor.client.plugins.auth.providers.BearerTokens
 import io.ktor.client.plugins.auth.providers.bearer
 import org.koin.core.module.Module
-import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.qualifier.named
 import io.ktor.http.Url
 import org.koin.dsl.module
@@ -24,7 +25,6 @@ import org.plantaludum.mobileapp.core.preferences.UserPreferences
 import org.plantaludum.mobileapp.core.preferences.createPreferencesDataStore
 import org.plantaludum.mobileapp.core.preferences.dataStorePath
 import org.plantaludum.mobileapp.features.explore.domain.TaxonCachePolicy
-import org.plantaludum.mobileapp.features.onboarding.presentation.welcome.WelcomeViewModel
 
 expect val platformModule: Module;
 
@@ -54,11 +54,13 @@ val sharedModule = module {
         )
     }
 
-    viewModelOf(::WelcomeViewModel)
 
     // Cache policy: 30-day taxon TTL, LRU bounded to 1000 entries.
     single { TaxonCachePolicy() }
     single<TimeProvider> { SystemTimeProvider }
     single { DeviceLanguage(::getSystemLanguageTag) }
-    single<UserPreferences> { DataStoreUserPreferences(createPreferencesDataStore(dataStorePath())) }
+    // DataStore allows one active instance per file, so every reader of the preferences file
+    // shares this one.
+    single<DataStore<Preferences>> { createPreferencesDataStore(dataStorePath()) }
+    single<UserPreferences> { DataStoreUserPreferences(get()) }
 }

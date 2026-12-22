@@ -52,7 +52,7 @@ import org.plantaludum.mobileapp.features.`quiz-detail`.domain.SpeciesObservatio
 import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.InfoRow
 import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.observationRows
 import org.plantaludum.mobileapp.features.explore.domain.displayImageUrl
-import org.plantaludum.mobileapp.features.explore.presentation.feed.components.ImageAttribution
+import org.plantaludum.mobileapp.core.ui.components.ImageAttribution
 import org.plantaludum.mobileapp.features.explore.presentation.feed.components.vernacularLineText
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.detail_images_loading

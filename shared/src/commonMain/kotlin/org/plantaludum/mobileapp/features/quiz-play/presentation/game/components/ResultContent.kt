@@ -79,7 +79,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.plantaludum.mobileapp.core.ui.components.SectionTitle
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
 import org.plantaludum.mobileapp.features.explore.domain.displayImageUrl
-import org.plantaludum.mobileapp.features.explore.presentation.feed.components.attributionLabel
+import org.plantaludum.mobileapp.core.ui.components.attributionLabel
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameLevel
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameResult
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameSettings

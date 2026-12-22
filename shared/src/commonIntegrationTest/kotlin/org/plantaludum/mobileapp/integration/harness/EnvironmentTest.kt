@@ -1,6 +1,12 @@
 package org.plantaludum.mobileapp.integration.harness
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.first
+import okio.FileSystem
+import okio.SYSTEM
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.job
 import org.plantaludum.mobileapp.core.data.ApiClient
@@ -29,6 +35,19 @@ class EnvironmentTest {
         }
         TestApp().use { app ->
             assertTrue(app.get<FavoriteDao>().observeFavoriteIds().first().isEmpty())
+        }
+    }
+
+    @Test
+    fun preferencesBelongToOneEnvironment() = runTest {
+        val key = stringPreferencesKey("welcome_photos")
+        val first = TestApp()
+        first.use { app ->
+            app.get<DataStore<Preferences>>().edit { it[key] = "[]" }
+        }
+        assertFalse(FileSystem.SYSTEM.exists(first.preferencesPath))
+        TestApp().use { app ->
+            assertNull(app.get<DataStore<Preferences>>().data.first()[key])
         }
     }
 
