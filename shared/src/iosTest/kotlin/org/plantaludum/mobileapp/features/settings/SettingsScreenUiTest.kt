@@ -1,0 +1,264 @@
+package org.plantaludum.mobileapp.features.settings
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.runComposeUiTest
+import org.jetbrains.compose.resources.stringResource
+import org.plantaludum.mobileapp.core.ui.components.SIGN_OUT_CANCEL_TAG
+import org.plantaludum.mobileapp.core.ui.components.SIGN_OUT_CONFIRM_TAG
+import org.plantaludum.mobileapp.core.ui.components.SignOutDialog
+import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
+import org.plantaludum.mobileapp.features.settings.presentation.settings.GuestChoiceContent
+import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_ABOUT_TAG
+import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_ACCOUNT_CARD_TAG
+import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_CREATE_ACCOUNT_TAG
+import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_CREDITS_TAG
+import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_LOG_IN_TAG
+import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_PRIVACY_TAG
+import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_SIGN_OUT_TAG
+import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_SUPPORT_TAG
+import org.plantaludum.mobileapp.features.settings.presentation.settings.SettingsAccount
+import org.plantaludum.mobileapp.features.settings.presentation.settings.SettingsAction
+import org.plantaludum.mobileapp.features.settings.presentation.settings.SettingsScreen
+import org.plantaludum.mobileapp.features.settings.presentation.settings.SettingsState
+import plantaludum.shared.generated.resources.Res
+import plantaludum.shared.generated.resources.settings_about
+import plantaludum.shared.generated.resources.settings_about_title
+import plantaludum.shared.generated.resources.settings_account_line
+import plantaludum.shared.generated.resources.settings_cd_close
+import plantaludum.shared.generated.resources.settings_create_account
+import plantaludum.shared.generated.resources.settings_credits
+import plantaludum.shared.generated.resources.settings_credits_line
+import plantaludum.shared.generated.resources.settings_guest_line
+import plantaludum.shared.generated.resources.settings_guest_name
+import plantaludum.shared.generated.resources.settings_log_in
+import plantaludum.shared.generated.resources.settings_privacy
+import plantaludum.shared.generated.resources.settings_privacy_line
+import plantaludum.shared.generated.resources.settings_support
+import plantaludum.shared.generated.resources.settings_support_line
+import plantaludum.shared.generated.resources.settings_title
+import plantaludum.shared.generated.resources.settings_version
+import plantaludum.shared.generated.resources.sign_out
+import plantaludum.shared.generated.resources.sign_out_dialog_cancel
+import plantaludum.shared.generated.resources.sign_out_dialog_text
+import plantaludum.shared.generated.resources.sign_out_dialog_title
+import plantaludum.shared.generated.resources.sign_out_line
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** The texts of the screen in the language of the simulator, read in the composition under test. */
+private class SettingsTexts {
+    var title = ""
+    var close = ""
+    var accountLine = ""
+    var guest = ""
+    var guestLine = ""
+    var createAccount = ""
+    var logIn = ""
+    var aboutTitle = ""
+    var credits = ""
+    var creditsLine = ""
+    var privacy = ""
+    var privacyLine = ""
+    var support = ""
+    var supportLine = ""
+    var about = ""
+    var version = ""
+    var signOut = ""
+    var signOutLine = ""
+    var dialogTitle = ""
+    var dialogText = ""
+    var cancel = ""
+
+    @Composable
+    fun Read() {
+        title = stringResource(Res.string.settings_title)
+        close = stringResource(Res.string.settings_cd_close)
+        accountLine = stringResource(Res.string.settings_account_line)
+        guest = stringResource(Res.string.settings_guest_name)
+        guestLine = stringResource(Res.string.settings_guest_line)
+        createAccount = stringResource(Res.string.settings_create_account)
+        logIn = stringResource(Res.string.settings_log_in)
+        aboutTitle = stringResource(Res.string.settings_about_title)
+        credits = stringResource(Res.string.settings_credits)
+        creditsLine = stringResource(Res.string.settings_credits_line)
+        privacy = stringResource(Res.string.settings_privacy)
+        privacyLine = stringResource(Res.string.settings_privacy_line)
+        support = stringResource(Res.string.settings_support)
+        supportLine = stringResource(Res.string.settings_support_line)
+        about = stringResource(Res.string.settings_about)
+        version = stringResource(Res.string.settings_version, "1.2.0")
+        signOut = stringResource(Res.string.sign_out)
+        signOutLine = stringResource(Res.string.sign_out_line)
+        dialogTitle = stringResource(Res.string.sign_out_dialog_title)
+        dialogText = stringResource(Res.string.sign_out_dialog_text)
+        cancel = stringResource(Res.string.sign_out_dialog_cancel)
+    }
+}
+
+@OptIn(ExperimentalTestApi::class)
+class SettingsScreenUiTest {
+
+    private val guest = SettingsState(version = "1.2.0")
+    private val account = SettingsState(account = SettingsAccount("instelce", "IN"), version = "1.2.0")
+
+    private fun settingsTest(
+        state: SettingsState,
+        content: @Composable (onAction: (SettingsAction) -> Unit) -> Unit = { SettingsScreen(state, onAction = it) },
+        check: ComposeUiTest.(texts: SettingsTexts, actions: List<SettingsAction>) -> Unit,
+    ) = runComposeUiTest {
+        val texts = SettingsTexts()
+        val actions = mutableListOf<SettingsAction>()
+        setContent {
+            texts.Read()
+            PlantaludumTheme { content { actions += it } }
+        }
+        check(texts, actions)
+    }
+
+    private fun SemanticsNodeInteraction.spoken(): List<String> = fetchSemanticsNode().config.let { config ->
+        config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+    }
+
+    private fun SemanticsNodeInteraction.has(key: androidx.compose.ui.semantics.SemanticsPropertyKey<*>) = key in fetchSemanticsNode().config
+
+    @Test
+    fun theScreenIsTitledAndItsCloseControlIsLabelled() = settingsTest(account) { texts, actions ->
+        onNodeWithText(texts.title).assertIsDisplayed()
+
+        onNodeWithContentDescription(texts.close).assertHasClickAction().performClick()
+        assertEquals(listOf<SettingsAction>(SettingsAction.OnCloseClick), actions)
+    }
+
+    @Test
+    fun theCardOfAnAccountReadsTheUsernameAndItsLineAndSkipsTheAvatar() = settingsTest(account) { texts, actions ->
+        val card = onNodeWithTag(SETTINGS_ACCOUNT_CARD_TAG).assertIsEnabled().assertHasClickAction()
+        assertEquals(listOf("instelce", texts.accountLine), card.spoken())
+        // The initials of the avatar are decorative.
+        onNodeWithText("IN").assertDoesNotExist()
+
+        card.performClick()
+        assertEquals(listOf<SettingsAction>(SettingsAction.OnAccountClick), actions)
+    }
+
+    @Test
+    fun theCardOfAGuestReadsGuestAndItsLineAndOpensTheChoice() = settingsTest(guest) { texts, actions ->
+        val card = onNodeWithTag(SETTINGS_ACCOUNT_CARD_TAG).assertHasClickAction()
+        assertEquals(listOf(texts.guest, texts.guestLine), card.spoken())
+
+        card.performClick()
+        assertEquals(listOf<SettingsAction>(SettingsAction.OnGuestCardClick), actions)
+    }
+
+    @Test
+    fun theAboutGroupIsAHeadingFollowedByItsFourEntriesInOrder() = settingsTest(guest) { texts, _ ->
+        // "About" is both the title of the group and its last entry: the tags tell them apart.
+        assertTrue(onNodeWithTag(SETTINGS_ABOUT_TAG).performScrollTo().spoken() == listOf(texts.about, texts.version))
+        val tops = listOf(SETTINGS_CREDITS_TAG, SETTINGS_PRIVACY_TAG, SETTINGS_SUPPORT_TAG, SETTINGS_ABOUT_TAG)
+            .map { onNodeWithTag(it).fetchSemanticsNode().positionInRoot.y }
+        assertEquals(tops.sorted(), tops)
+        assertTrue(texts.aboutTitle.isNotEmpty())
+    }
+
+    @Test
+    fun anEntryThatIsNotAvailableIsReadWithItsLineAnnouncedAsUnavailableAndOpensNothing() = settingsTest(account) { texts, actions ->
+        listOf(
+            SETTINGS_CREDITS_TAG to listOf(texts.credits, texts.creditsLine),
+            SETTINGS_PRIVACY_TAG to listOf(texts.privacy, texts.privacyLine),
+            SETTINGS_SUPPORT_TAG to listOf(texts.support, texts.supportLine),
+        ).forEach { (tag, spoken) ->
+            val entry = onNodeWithTag(tag).performScrollTo().assertIsNotEnabled()
+            assertEquals(spoken, entry.spoken(), tag)
+            assertTrue(entry.has(SemanticsProperties.Disabled), tag)
+            entry.performClick()
+        }
+        assertEquals(emptyList(), actions)
+    }
+
+    @Test
+    fun theAboutEntryShowsTheVersionAndCannotBeTapped() = settingsTest(account) { texts, actions ->
+        val about = onNodeWithTag(SETTINGS_ABOUT_TAG).performScrollTo()
+        assertEquals(listOf(texts.about, texts.version), about.spoken())
+        assertFalse(about.has(SemanticsActions.OnClick))
+        // It is information, not a control that is switched off.
+        assertFalse(about.has(SemanticsProperties.Disabled))
+
+        about.performClick()
+        assertEquals(emptyList(), actions)
+    }
+
+    @Test
+    fun signOutIsShownToAnAccountOnlyWithItsLine() {
+        settingsTest(account) { texts, actions ->
+            val signOut = onNodeWithTag(SETTINGS_SIGN_OUT_TAG).performScrollTo().assertIsEnabled().assertHasClickAction()
+            assertEquals(listOf(texts.signOut, texts.signOutLine), signOut.spoken())
+            assertEquals(Role.Button, signOut.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Role))
+
+            signOut.performClick()
+            assertEquals(listOf<SettingsAction>(SettingsAction.OnSignOutClick), actions)
+        }
+        settingsTest(guest) { texts, _ ->
+            onNodeWithTag(SETTINGS_SIGN_OUT_TAG).assertDoesNotExist()
+            onNodeWithText(texts.signOut).assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun signOutCannotBeTappedAgainWhileItRuns() = settingsTest(account.copy(isSigningOut = true)) { _, _ ->
+        onNodeWithTag(SETTINGS_SIGN_OUT_TAG).performScrollTo().assertIsNotEnabled()
+        onNodeWithTag(SETTINGS_ACCOUNT_CARD_TAG).assertIsNotEnabled()
+    }
+
+    @Test
+    fun theChoiceOfAGuestOffersToCreateAnAccountOrToLogIn() = settingsTest(guest, content = { GuestChoiceContent(onAction = it) }) { texts, actions ->
+        listOf(SETTINGS_CREATE_ACCOUNT_TAG to texts.createAccount, SETTINGS_LOG_IN_TAG to texts.logIn).forEach { (tag, label) ->
+            val choice = onNodeWithTag(tag).assertHasClickAction()
+            assertEquals(listOf(label), choice.spoken())
+            assertEquals(Role.Button, choice.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Role))
+            choice.performClick()
+        }
+        assertEquals(listOf(SettingsAction.OnCreateAccountClick, SettingsAction.OnLogInClick), actions)
+    }
+
+    @Test
+    fun theSignOutDialogSaysWhatIsErasedAndOffersCancelAndSignOut() {
+        var cancelled = 0
+        var confirmed = 0
+        settingsTest(account, content = { SignOutDialog(onCancel = { cancelled++ }, onConfirm = { confirmed++ }) }) { texts, _ ->
+            onNodeWithText(texts.dialogTitle).assertIsDisplayed()
+            onNodeWithText(texts.dialogText).assertIsDisplayed()
+            assertEquals(listOf(texts.cancel), onNodeWithTag(SIGN_OUT_CANCEL_TAG).spoken())
+            assertEquals(listOf(texts.signOut), onNodeWithTag(SIGN_OUT_CONFIRM_TAG).spoken())
+
+            onNodeWithTag(SIGN_OUT_CANCEL_TAG).performClick()
+            onNodeWithTag(SIGN_OUT_CONFIRM_TAG).performClick()
+        }
+        assertEquals(1 to 1, cancelled to confirmed)
+    }
+
+    @Test
+    fun noPreferencesGroupIsShownAndTheOnlyHeadingIsAbout() = settingsTest(account) { texts, _ ->
+        val headings = onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+            .fetchSemanticsNodes()
+            .map { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString { it.text } }
+        // The title of the top bar is a heading of the screen too on some versions of the toolkit.
+        assertEquals(listOf(texts.aboutTitle), headings - texts.title)
+    }
+}

@@ -24,7 +24,10 @@ class TopLevelDestinationTest {
     private val origins = listOf(TopLevelDestination.Explore, TopLevelDestination.Search, TopLevelDestination.Games)
 
     private fun pushedRoutes(origin: TopLevelDestination): List<Any> =
-        listOf(QuizDetailRoute("q1", origin), FavoritesRoute(origin), ProfileRoute(origin), CreateQuizRoute(origin))
+        listOf(
+            QuizDetailRoute("q1", origin), FavoritesRoute(origin), ProfileRoute(origin), CreateQuizRoute(origin),
+            SettingsRoute(origin), AccountRoute(origin),
+        )
 
     @Test
     fun aPushedScreenKeepsTheTabItWasOpenedFrom() {
@@ -37,8 +40,19 @@ class TopLevelDestinationTest {
 
     @Test
     fun aPushedRouteWithoutAnOriginBelongsToExplore() {
-        listOf(QuizDetailRoute("q1"), FavoritesRoute(), ProfileRoute(), CreateQuizRoute()).forEach { route ->
+        listOf(QuizDetailRoute("q1"), FavoritesRoute(), ProfileRoute(), CreateQuizRoute(), SettingsRoute(), AccountRoute()).forEach { route ->
             assertEquals(TopLevelDestination.Explore, selectedTab(originOf(route)) { it == route::class }, "$route")
+        }
+    }
+
+    @Test
+    fun theProfileShownAgainAfterTheSettingsOrTheAccountSelectsTheTabItWasOpenedFrom() {
+        origins.forEach { origin ->
+            // The settings and the account carry the origin of the profile, so each screen pushed
+            // from them, and the profile under them, names the same tab.
+            val chain = listOf(ProfileRoute(origin), SettingsRoute(originOf(ProfileRoute(origin))!!), AccountRoute(originOf(SettingsRoute(origin))!!))
+            chain.forEach { route -> assertEquals(origin, originOf(route), "$route") }
+            assertEquals(origin, selectedTab(originOf(chain.first())) { it == ProfileRoute::class })
         }
     }
 

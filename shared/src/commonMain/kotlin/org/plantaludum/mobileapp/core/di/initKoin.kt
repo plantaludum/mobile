@@ -12,11 +12,12 @@ import org.plantaludum.mobileapp.features.`quiz-play`.di.quizPlayModule
 import org.plantaludum.mobileapp.features.onboarding.di.onboardingModule
 import org.plantaludum.mobileapp.features.profile.di.profileModule
 import org.plantaludum.mobileapp.features.search.di.searchModule
+import org.plantaludum.mobileapp.features.settings.di.settingsModule
 import org.plantaludum.mobileapp.features.`species-select`.di.speciesSelectModule
 
 fun initKoin(config: KoinAppDeclaration? = null) {
     startKoin {
         config?.invoke(this)
-        modules(sharedModule, platformModule, databaseModule, authModule, onboardingModule, exploreModule, searchModule, favoritesModule, quizDetailModule, quizPlayModule, quizCreateModule, speciesSelectModule, profileModule)
+        modules(sharedModule, platformModule, databaseModule, authModule, onboardingModule, exploreModule, searchModule, favoritesModule, quizDetailModule, quizPlayModule, quizCreateModule, speciesSelectModule, profileModule, settingsModule)
     }
 }

@@ -37,6 +37,15 @@ import plantaludum.shared.generated.resources.feed_tab_search
  */
 @Serializable data class ProfileRoute(val origin: TopLevelDestination = TopLevelDestination.Explore)
 
+/**
+ * Settings, pushed from the profile without the bottom bar. [origin] is the one of the profile,
+ * which the bar shows again once the settings are closed.
+ */
+@Serializable data class SettingsRoute(val origin: TopLevelDestination = TopLevelDestination.Explore)
+
+/** Account of the signed-in user, pushed without the bottom bar from the settings or from the profile, whose [origin] it takes. */
+@Serializable data class AccountRoute(val origin: TopLevelDestination = TopLevelDestination.Explore)
+
 /** Favorite quizzes, pushed from Explore or Games. It passes its [origin] on to the detail and the profile it opens. */
 @Serializable data class FavoritesRoute(val origin: TopLevelDestination = TopLevelDestination.Explore)
 
@@ -58,6 +67,8 @@ internal fun originOf(route: Any?): TopLevelDestination? = when (route) {
     is QuizDetailRoute -> route.origin
     is FavoritesRoute -> route.origin
     is ProfileRoute -> route.origin
+    is SettingsRoute -> route.origin
+    is AccountRoute -> route.origin
     is CreateQuizRoute -> route.origin
     else -> null
 }

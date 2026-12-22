@@ -9,6 +9,8 @@ import org.koin.dsl.module
 import org.plantaludum.mobileapp.core.auth.browser.BrowserAuthenticator
 import org.plantaludum.mobileapp.core.auth.browser.CurrentActivityProvider
 import org.plantaludum.mobileapp.core.database.getDatabaseBuilder
+import org.plantaludum.mobileapp.core.domain.AppVersion
+import org.plantaludum.mobileapp.core.domain.installedAppVersion
 import org.plantaludum.mobileapp.core.network.AndroidConnectivityObserver
 import org.plantaludum.mobileapp.core.network.ConnectivityObserver
 import org.plantaludum.mobileapp.core.security.SecureStorage
@@ -28,4 +30,6 @@ actual val platformModule: Module
         single { getDatabaseBuilder(androidContext()) }
 
         single<ConnectivityObserver> { AndroidConnectivityObserver(androidContext()) }
+
+        single<AppVersion> { installedAppVersion(androidContext()) }
     }

@@ -16,7 +16,6 @@ sealed interface ProfileState {
         val username: String,
         /** Fallback of the avatar, as on the avatar button. */
         val initials: String,
-        val isSigningOut: Boolean = false,
     ) : ProfileState
 }
 
@@ -24,7 +23,10 @@ sealed interface ProfileAction {
     data object OnBackClick : ProfileAction
     data object OnCreateAccountClick : ProfileAction
     data object OnLogInClick : ProfileAction
-    data object OnSignOutClick : ProfileAction
+    data object OnSettingsClick : ProfileAction
+
+    /** "Edit my profile" of a signed-in user: opens the Account screen. */
+    data object OnEditProfileClick : ProfileAction
 
     /** The screen is shown again, so the current week may have changed. */
     data object OnResume : ProfileAction

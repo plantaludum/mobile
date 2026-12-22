@@ -18,11 +18,11 @@ import org.jetbrains.compose.resources.stringResource
 import org.plantaludum.mobileapp.features.profile.presentation.ProfileAction
 import org.plantaludum.mobileapp.features.profile.presentation.ProfileState
 import plantaludum.shared.generated.resources.Res
-import plantaludum.shared.generated.resources.profile_sign_out
+import plantaludum.shared.generated.resources.profile_edit
 
-internal const val PROFILE_SIGN_OUT_TAG = "profile-sign-out"
+internal const val PROFILE_EDIT_TAG = "profile-edit"
 
-/** Profile of the signed-in user: who is signed in, and the sign-out action. */
+/** Profile of the signed-in user: who is signed in, and the way to the Account screen. */
 @Composable
 internal fun AccountProfileContent(
     state: ProfileState.Account,
@@ -42,11 +42,10 @@ internal fun AccountProfileContent(
             )
         }
         OutlinedButton(
-            onClick = { onAction(ProfileAction.OnSignOutClick) },
-            enabled = !state.isSigningOut,
-            modifier = Modifier.testTag(PROFILE_SIGN_OUT_TAG),
+            onClick = { onAction(ProfileAction.OnEditProfileClick) },
+            modifier = Modifier.testTag(PROFILE_EDIT_TAG),
         ) {
-            Text(stringResource(Res.string.profile_sign_out))
+            Text(stringResource(Res.string.profile_edit))
         }
     }
 }

@@ -18,6 +18,12 @@ class NavigationBarVisibilityTest {
     }
 
     @Test
+    fun theSettingsAndTheAccountHideTheBar() {
+        assertFalse(showsNavigationBar { it == SettingsRoute::class })
+        assertFalse(showsNavigationBar { it == AccountRoute::class })
+    }
+
+    @Test
     fun otherScreensShowTheBar() {
         assertTrue(showsNavigationBar { it == ExploreRoute::class })
         assertTrue(showsNavigationBar { it == GamesRoute::class })

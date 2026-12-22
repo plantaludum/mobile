@@ -98,13 +98,20 @@ Write an integration scenario for a user action that crosses layers.
   literally. The API language is fixed to `TestApp.API_LANGUAGE`.
 - **State**: every scenario starts anonymous, without token, at time 0, with fresh preferences,
   an empty preferences file (`DataStore<Preferences>`, deleted on close) and an empty database.
-  The `SessionRepository` of the welcome screen settles on signed out; its sign-in buttons are
-  out of reach. Seed through the real DAO (`app.get<FavoriteDao>()`) before
-  `setScreen`. Sign in with `app.profile.signIn("subject")`.
+  Seed through the real DAO (`app.get<FavoriteDao>()`) before `setScreen`.
+- **Session**: the production `SessionRepository` runs over `TestSession` (`app.session`), which
+  stands for the authentication server and the browser and starts signed out. Sign in with
+  `app.signIn("subject", username = ...)`, before or after `setScreen`. The browser is out of
+  reach, so say what it brings back: `app.session.signsInAs` for the login page (null closes it
+  without signing in), `app.session.accountAction` for an account page (by default the browser is
+  closed without an answer), `app.session.refusesRenewal` for a session that the server refuses,
+  as after an account deletion. A sign-out and a device wipe are the production ones, over the
+  database and the preferences file of the scenario: check their effect with `tablesWithRows()`
+  after `fillEveryTable()` (`core/database/DatabaseTables.kt` of `commonTest`).
 - **Images**: every URL loads a blank image without network. Pass
   `integrationTest(failingImages = setOf(url))` for a download failure.
 - **Koin**: never call `startKoin`. `TestApp` already loads the onboarding, explore, search,
-  favorites, quiz-detail, quiz-play, quiz-create, species-select and profile modules. To show a screen
+  favorites, quiz-detail, quiz-play, quiz-create, species-select, profile and settings modules. To show a screen
   again with a new ViewModel, as after a relaunch, pass `koinViewModel(key = ...)` with a new
   key, as `WelcomePhotosTest` does. Scenarios run one after the
   other; do not run two `TestApp` at once.

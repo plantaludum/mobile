@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Settings
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
@@ -30,9 +31,11 @@ import org.plantaludum.mobileapp.features.profile.presentation.components.Accoun
 import org.plantaludum.mobileapp.features.profile.presentation.components.GuestProfileContent
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.profile_cd_back
+import plantaludum.shared.generated.resources.profile_cd_settings
 
 /**
- * Profile of the guest or of the signed-in user. [onSignedIn] is called once a sign-in or a
+ * Profile of the guest or of the signed-in user. [onOpenSettings] is the gear icon, and
+ * [onOpenAccount] the "Edit my profile" button of a signed-in user. [onSignedIn] is called once a sign-in or a
  * sign-up started from the guest profile opened a session: the caller then rebuilds the main area.
  */
 @Composable
@@ -40,6 +43,8 @@ fun ProfileScreenRoot(
     contentPadding: PaddingValues = PaddingValues(),
     onBack: () -> Unit = {},
     onSignedIn: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onOpenAccount: () -> Unit = {},
     viewModel: ProfileViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -61,6 +66,8 @@ fun ProfileScreenRoot(
         onAction = { action ->
             when (action) {
                 ProfileAction.OnBackClick -> onBack()
+                ProfileAction.OnSettingsClick -> onOpenSettings()
+                ProfileAction.OnEditProfileClick -> onOpenAccount()
                 else -> viewModel.onAction(action)
             }
         },
@@ -69,8 +76,8 @@ fun ProfileScreenRoot(
 }
 
 /**
- * Profile screen (Figma `1219:7040` for a guest). The gear icon and the game history of the
- * mockup are not drawn: the settings and the history have no screen yet.
+ * Profile screen (Figma `1219:7040` for a guest). The game history of the mockup is not drawn:
+ * it has no screen yet.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,6 +97,11 @@ fun ProfileScreen(
                 navigationIcon = {
                     IconButton(onClick = { onAction(ProfileAction.OnBackClick) }) {
                         Icon(Lucide.ChevronLeft, contentDescription = stringResource(Res.string.profile_cd_back))
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { onAction(ProfileAction.OnSettingsClick) }) {
+                        Icon(Lucide.Settings, contentDescription = stringResource(Res.string.profile_cd_settings))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),

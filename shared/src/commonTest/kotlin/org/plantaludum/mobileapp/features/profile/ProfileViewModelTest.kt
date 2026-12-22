@@ -188,19 +188,4 @@ class ProfileViewModelTest {
         assertEquals(2, auth.loginCalls)
         assertEquals(emptyList(), events)
     }
-
-    @Test
-    fun signingOutEndsTheSessionOnceAndKeepsTheAccountOnScreen() = runTest(dispatcher) {
-        profile.current.value = alex
-        val viewModel = viewModel()
-
-        viewModel.onAction(ProfileAction.OnSignOutClick)
-        viewModel.onAction(ProfileAction.OnSignOutClick)
-        settle()
-        profile.current.value = null
-        settle()
-
-        assertEquals(1, auth.logoutCalls)
-        assertEquals(ProfileState.Account(username = "alex", initials = "AM", isSigningOut = true), viewModel.state.value)
-    }
 }

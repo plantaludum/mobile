@@ -13,7 +13,7 @@ import org.plantaludum.mobileapp.core.domain.Result
 import org.plantaludum.mobileapp.features.profile.presentation.ProfileScreenRoot
 import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_CREATE_ACCOUNT_TAG
 import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_FINISHED_GAMES_TAG
-import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_SIGN_OUT_TAG
+import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_EDIT_TAG
 import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_SPECIES_TAG
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.QuizGameRepository
 import org.plantaludum.mobileapp.features.`quiz-play`.finishedGame
@@ -50,7 +50,7 @@ class GuestProfileTest {
         app.signIn("user-a", username = "alex")
 
         awaitText("alex")
-        onNodeWithTag(PROFILE_SIGN_OUT_TAG).assertIsDisplayed()
+        onNodeWithTag(PROFILE_EDIT_TAG).assertIsDisplayed()
         waitUntil { onAllNodesWithTag(PROFILE_FINISHED_GAMES_TAG).fetchSemanticsNodes().isEmpty() }
         waitUntil { onAllNodesWithTag(PROFILE_CREATE_ACCOUNT_TAG).fetchSemanticsNodes().isEmpty() }
         awaitCalls(0)

@@ -33,6 +33,7 @@ import org.plantaludum.mobileapp.core.data.ApiClient
 import org.plantaludum.mobileapp.core.database.PlantaludumDatabase
 import org.plantaludum.mobileapp.core.database.di.databaseModule
 import org.plantaludum.mobileapp.core.domain.LocalTimeZone
+import org.plantaludum.mobileapp.core.domain.AppVersion
 import org.plantaludum.mobileapp.core.domain.TimeProvider
 import org.plantaludum.mobileapp.core.i18n.DeviceLanguage
 import org.plantaludum.mobileapp.core.preferences.UserPreferences
@@ -47,6 +48,7 @@ import org.plantaludum.mobileapp.features.`quiz-play`.FakeUserPreferences
 import org.plantaludum.mobileapp.features.`quiz-play`.di.quizPlayModule
 import org.plantaludum.mobileapp.features.onboarding.di.onboardingModule
 import org.plantaludum.mobileapp.features.profile.di.profileModule
+import org.plantaludum.mobileapp.features.settings.di.settingsModule
 import org.plantaludum.mobileapp.features.search.di.searchModule
 import org.plantaludum.mobileapp.features.`species-select`.di.speciesSelectModule
 
@@ -87,6 +89,7 @@ internal class TestApp(
         single { client }
         single { AccountGate(get<ProfileSource>()) { client.httpClient.clearAuthTokens() } }
         single { TimeProvider { 0L } }
+        single { AppVersion { VERSION } }
         single { LocalTimeZone { 0L } }
         single { TaxonCachePolicy() }
         single { scope }
@@ -111,6 +114,7 @@ internal class TestApp(
             speciesSelectModule,
             onboardingModule,
             profileModule,
+            settingsModule,
             boundaries,
         )
     }
@@ -155,5 +159,8 @@ internal class TestApp(
     companion object {
         /** Language sent to the API. The labels on screen follow the locale of the device. */
         const val API_LANGUAGE = "fr"
+
+        /** The version name that the Settings screen shows. */
+        const val VERSION = "9.8.7"
     }
 }

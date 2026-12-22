@@ -30,17 +30,19 @@ import org.plantaludum.mobileapp.features.profile.presentation.ProfileState
 import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_CREATE_ACCOUNT_TAG
 import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_FINISHED_GAMES_TAG
 import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_LOG_IN_TAG
-import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_SIGN_OUT_TAG
+import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_EDIT_TAG
 import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_SPECIES_TAG
 import org.plantaludum.mobileapp.features.profile.presentation.components.profileDayTag
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.profile_cd_back
+import plantaludum.shared.generated.resources.profile_cd_settings
 import plantaludum.shared.generated.resources.profile_day_activity_light
 import plantaludum.shared.generated.resources.profile_day_activity_none
 import plantaludum.shared.generated.resources.profile_day_activity_strong
 import plantaludum.shared.generated.resources.profile_day_friday
 import plantaludum.shared.generated.resources.profile_day_monday
 import plantaludum.shared.generated.resources.profile_day_tuesday
+import plantaludum.shared.generated.resources.profile_edit
 import plantaludum.shared.generated.resources.profile_finished_games
 import plantaludum.shared.generated.resources.profile_guest_device
 import plantaludum.shared.generated.resources.profile_guest_name
@@ -50,6 +52,7 @@ import plantaludum.shared.generated.resources.profile_quizzes_reserved_title
 import plantaludum.shared.generated.resources.profile_species_encountered
 import plantaludum.shared.generated.resources.profile_week_active_days
 import plantaludum.shared.generated.resources.profile_week_title
+import plantaludum.shared.generated.resources.sign_out
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -57,6 +60,9 @@ import kotlin.test.assertTrue
 /** The texts of the screen in the language of the simulator, read in the composition under test. */
 private class ProfileTexts {
     var back = ""
+    var settings = ""
+    var edit = ""
+    var signOut = ""
     var guest = ""
     var device = ""
     var invitation = ""
@@ -73,6 +79,9 @@ private class ProfileTexts {
     @Composable
     fun Read() {
         back = stringResource(Res.string.profile_cd_back)
+        settings = stringResource(Res.string.profile_cd_settings)
+        edit = stringResource(Res.string.profile_edit)
+        signOut = stringResource(Res.string.sign_out)
         guest = stringResource(Res.string.profile_guest_name)
         device = stringResource(Res.string.profile_guest_device)
         invitation = stringResource(Res.string.profile_invitation_title)
@@ -167,21 +176,30 @@ class ProfileScreenUiTest {
     }
 
     @Test
-    fun anAccountShowsItsUsernameAndTheSignOutButtonWithoutTheGuestContent() =
+    fun anAccountShowsItsUsernameAndEditMyProfileWithoutSignOutOrGuestContent() =
         profileTest(ProfileState.Account(username = "alex", initials = "AM")) { texts, actions ->
             onNodeWithText("alex").assertIsDisplayed()
             // The initials of the avatar are decorative.
             onNodeWithText("AM").assertDoesNotExist()
             onNodeWithText(texts.invitation).assertDoesNotExist()
             onNodeWithTag(PROFILE_FINISHED_GAMES_TAG).assertDoesNotExist()
+            onNodeWithText(texts.signOut).assertDoesNotExist()
 
-            onNodeWithTag(PROFILE_SIGN_OUT_TAG).assertIsEnabled().performClick()
-            assertEquals(listOf<ProfileAction>(ProfileAction.OnSignOutClick), actions)
+            val edit = onNodeWithTag(PROFILE_EDIT_TAG).assertIsEnabled().assertHasClickAction()
+            assertEquals(listOf(texts.edit), edit.spoken())
+            edit.performClick()
+            assertEquals(listOf<ProfileAction>(ProfileAction.OnEditProfileClick), actions)
         }
 
     @Test
-    fun theSignOutButtonCannotBeTappedTwice() =
-        profileTest(ProfileState.Account(username = "alex", initials = "AM", isSigningOut = true)) { _, _ ->
-            onNodeWithTag(PROFILE_SIGN_OUT_TAG).assertIsNotEnabled()
+    fun theGearIconOpensTheSettingsForAGuestAndForAnAccount() {
+        listOf(guest, ProfileState.Account(username = "alex", initials = "AM")).forEach { state ->
+            profileTest(state) { texts, actions ->
+                val gear = onNodeWithContentDescription(texts.settings).assertHasClickAction()
+                assertEquals(Role.Button, gear.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Role))
+                gear.performClick()
+                assertEquals(listOf<ProfileAction>(ProfileAction.OnSettingsClick), actions)
+            }
         }
+    }
 }

@@ -1,0 +1,98 @@
+package org.plantaludum.mobileapp.features.settings.presentation.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import org.plantaludum.mobileapp.core.auth.model.UserProfile
+import org.plantaludum.mobileapp.core.auth.service.AuthenticationAttempt
+import org.plantaludum.mobileapp.core.auth.service.ProfileSource
+import org.plantaludum.mobileapp.core.auth.service.SessionRepository
+import org.plantaludum.mobileapp.core.auth.service.SignOutConfirmation
+import org.plantaludum.mobileapp.core.domain.AppVersion
+
+class SettingsViewModel(
+    private val profileSource: ProfileSource,
+    private val session: SessionRepository,
+    appVersion: AppVersion,
+) : ViewModel() {
+
+    private val version = appVersion.name()
+    private val authentication = AuthenticationAttempt()
+    private val signOut = SignOutConfirmation(session)
+    private val guestChoiceOpen = MutableStateFlow(false)
+
+    /**
+     * The account that is signing out. It stays on screen until the app leaves the main area,
+     * otherwise the settings of a guest would show for an instant once the session is closed.
+     */
+    private val leaving = MutableStateFlow<SettingsAccount?>(null)
+
+    private val _events = Channel<SettingsEvent>(Channel.BUFFERED)
+    val events = _events.receiveAsFlow()
+
+    val state: StateFlow<SettingsState> = combine(
+        profileSource.profile,
+        leaving,
+        guestChoiceOpen,
+        authentication.inProgress,
+        signOut.state,
+    ) { profile, leaving, guestChoiceOpen, authenticating, signOut ->
+        SettingsState(
+            account = leaving ?: profile?.toAccount(),
+            version = version,
+            // Never over the browser of an attempt, whatever the order of the taps.
+            isGuestChoiceOpen = guestChoiceOpen && !authenticating,
+            isAuthenticating = authenticating,
+            isSignOutDialogOpen = signOut.isDialogOpen,
+            isSigningOut = signOut.isSigningOut,
+        )
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000L),
+        SettingsState(account = profileSource.profile.value?.toAccount(), version = version),
+    )
+
+    fun onAction(action: SettingsAction) {
+        when (action) {
+            SettingsAction.OnGuestCardClick -> guestChoiceOpen.value = true
+            SettingsAction.OnGuestChoiceDismiss -> guestChoiceOpen.value = false
+            SettingsAction.OnCreateAccountClick -> authenticate { session.register() }
+            SettingsAction.OnLogInClick -> authenticate { session.login() }
+            SettingsAction.OnSignOutClick -> if (profileSource.profile.value != null) signOut.ask()
+            SettingsAction.OnSignOutDismiss -> signOut.dismiss()
+            SettingsAction.OnSignOutConfirm -> confirmSignOut()
+            // Navigation, handled by the screen root.
+            SettingsAction.OnCloseClick, SettingsAction.OnAccountClick -> Unit
+        }
+    }
+
+    private fun authenticate(attempt: suspend () -> Result<Unit>) {
+        guestChoiceOpen.value = false
+        viewModelScope.launch {
+            val signedIn = authentication.run(attempt)
+            // A card tapped while the page was opening must not show the choice once it closes.
+            guestChoiceOpen.value = false
+            if (signedIn) _events.send(SettingsEvent.SignedIn)
+        }
+    }
+
+    private fun confirmSignOut() {
+        if (!signOut.confirm()) return
+        leaving.value = profileSource.profile.value?.toAccount()
+        viewModelScope.launch {
+            if (!signOut.signOut()) leaving.value = null
+        }
+    }
+
+    private fun UserProfile.toAccount() = SettingsAccount(
+        username = preferredUsername ?: name.orEmpty(),
+        initials = initials(),
+    )
+}

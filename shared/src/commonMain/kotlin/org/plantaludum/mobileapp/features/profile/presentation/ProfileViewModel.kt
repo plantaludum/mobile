@@ -2,8 +2,6 @@ package org.plantaludum.mobileapp.features.profile.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import co.touchlab.kermit.Logger
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -39,23 +37,13 @@ class ProfileViewModel(
     private val authentication = AuthenticationAttempt()
     private val now = MutableStateFlow(timeProvider.nowMillis())
 
-    /**
-     * The account that is signing out. It stays on screen until the app leaves the main area,
-     * otherwise the guest profile would show for an instant once the session is closed.
-     */
-    private val leaving = MutableStateFlow<ProfileState.Account?>(null)
-
     private val _events = Channel<ProfileEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
-    val state: StateFlow<ProfileState> = combine(profileSource.profile, leaving) { profile, leaving -> leaving ?: profile }
-        .flatMapLatest { shown ->
-            when (shown) {
-                is ProfileState.Account -> flowOf(shown)
-                is UserProfile -> flowOf(shown.toAccount())
-                // The games are read for a guest only: the device holds part of the games of an account.
-                else -> guestState()
-            }
+    val state: StateFlow<ProfileState> = profileSource.profile
+        .flatMapLatest { profile ->
+            // The games are read for a guest only: the device holds part of the games of an account.
+            if (profile != null) flowOf(profile.toAccount()) else guestState()
         }
         .stateIn(
             viewModelScope,
@@ -67,34 +55,15 @@ class ProfileViewModel(
         when (action) {
             ProfileAction.OnCreateAccountClick -> authenticate { session.register() }
             ProfileAction.OnLogInClick -> authenticate { session.login() }
-            ProfileAction.OnSignOutClick -> signOut()
             ProfileAction.OnResume -> now.value = timeProvider.nowMillis()
             // Navigation, handled by the screen root.
-            ProfileAction.OnBackClick -> Unit
+            ProfileAction.OnBackClick, ProfileAction.OnSettingsClick, ProfileAction.OnEditProfileClick -> Unit
         }
     }
 
     private fun authenticate(attempt: suspend () -> Result<Unit>) {
         viewModelScope.launch {
             if (authentication.run(attempt)) _events.send(ProfileEvent.SignedIn)
-        }
-    }
-
-    private fun signOut() {
-        // Read from the source and not from the state, which is updated after this call returns:
-        // a second tap must already be ignored.
-        if (leaving.value != null) return
-        val account = state.value as? ProfileState.Account ?: return
-        leaving.value = account.copy(isSigningOut = true)
-        viewModelScope.launch {
-            try {
-                session.logout()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Logger.e(e) { "Sign-out failed" }
-                leaving.value = null
-            }
         }
     }
 

@@ -31,6 +31,8 @@ import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesCandida
 import org.plantaludum.mobileapp.features.`species-select`.presentation.SpeciesSelectScreenRoot
 import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.QuizDetailScreenRoot
 import org.plantaludum.mobileapp.features.profile.presentation.ProfileScreenRoot
+import org.plantaludum.mobileapp.features.settings.presentation.account.AccountScreenRoot
+import org.plantaludum.mobileapp.features.settings.presentation.settings.SettingsScreenRoot
 import org.plantaludum.mobileapp.features.explore.presentation.feed.FeedScreenRoot
 import org.plantaludum.mobileapp.features.favorites.data.FavoriteSessionSync
 import org.plantaludum.mobileapp.features.favorites.domain.FavoriteRepository
@@ -57,7 +59,8 @@ import plantaludum.shared.generated.resources.feed_tab_biodex
 import plantaludum.shared.generated.resources.feed_tab_ranking
 
 /** Screens with their own action bar, where the navigation bar would take room and invite leaving. */
-private val HIDDEN_NAV_ROUTES = listOf(CreateQuizRoute::class, SpeciesSelectRoute::class, GameRoute::class)
+private val HIDDEN_NAV_ROUTES =
+    listOf(CreateQuizRoute::class, SpeciesSelectRoute::class, GameRoute::class, SettingsRoute::class, AccountRoute::class)
 
 /** [isCurrent] tells whether the screen shown belongs to the given route. */
 internal fun showsNavigationBar(isCurrent: (KClass<*>) -> Boolean): Boolean = HIDDEN_NAV_ROUTES.none(isCurrent)
@@ -68,7 +71,8 @@ internal fun showsNavigationBar(isCurrent: (KClass<*>) -> Boolean): Boolean = HI
  * content; the rest are placeholders until their features land.
  *
  * [profileOrigin] opens the profile over this tab at the start. [onSignedInFromProfile] is
- * called with the tab of the guest profile once a sign-in started from it succeeded.
+ * called with the tab of the guest profile once a sign-in started from it, or from the settings
+ * opened from it, succeeded.
  */
 @Composable
 fun AppShell(
@@ -252,7 +256,22 @@ fun AppShell(
                     contentPadding = innerPadding,
                     onBack = { nestedNav.popBackStack() },
                     onSignedIn = { onSignedInFromProfile(origin) },
+                    onOpenSettings = { nestedNav.navigate(SettingsRoute(origin)) { launchSingleTop = true } },
+                    onOpenAccount = { nestedNav.navigate(AccountRoute(origin)) { launchSingleTop = true } },
                 )
+            }
+            composable<SettingsRoute> { entry ->
+                val origin = entry.toRoute<SettingsRoute>().origin
+                SettingsScreenRoot(
+                    contentPadding = innerPadding,
+                    onClose = { nestedNav.popBackStack() },
+                    onOpenAccount = { nestedNav.navigate(AccountRoute(origin)) { launchSingleTop = true } },
+                    // The rebuilt shell shows the profile of the account, as after a sign-in from the guest profile.
+                    onSignedIn = { onSignedInFromProfile(origin) },
+                )
+            }
+            composable<AccountRoute> {
+                AccountScreenRoot(contentPadding = innerPadding, onBack = { nestedNav.popBackStack() })
             }
         }
     }
