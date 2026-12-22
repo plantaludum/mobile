@@ -48,6 +48,17 @@ data class GameInProgress(
     val photo: PlantPhoto?,
 )
 
+/** A finished game, reduced to what the figures of a profile count. */
+data class FinishedGame(
+    /** Epoch milliseconds. */
+    val endedAt: Long,
+    /**
+     * The species asked by the questions that were shown. A question passed without a photo is
+     * left out, and a game whose content cannot be read has none.
+     */
+    val speciesIds: Set<String>,
+)
+
 /** The last finished game of a quiz, as the list of recent quizzes shows it. */
 data class RecentQuiz(
     val gameId: String,

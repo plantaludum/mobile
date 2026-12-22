@@ -1,6 +1,7 @@
 package org.plantaludum.mobileapp.features.`quiz-play`
 
 import org.plantaludum.mobileapp.features.`quiz-play`.data.local.decodePhoto
+import org.plantaludum.mobileapp.features.`quiz-play`.data.local.shownSpeciesIds
 import org.plantaludum.mobileapp.features.`quiz-play`.data.local.toEntity
 import org.plantaludum.mobileapp.features.`quiz-play`.data.local.toGameInProgress
 import org.plantaludum.mobileapp.features.`quiz-play`.data.local.toSavedGameOrNull
@@ -144,5 +145,22 @@ class SavedGameJsonTest {
 
         assertEquals(previous, entity.outcomesJson)
         assertEquals(game, entity.copy(outcomesJson = previous).toSavedGameOrNull())
+    }
+
+    @Test
+    fun theSpeciesOfAGameAreThoseOfTheQuestionsThatWereShown() {
+        val game = savedGame(played = listOf(Played.RIGHT, Played.NOT_SHOWN, Played.WRONG) + List(5) { Played.NOT_SHOWN })
+        val entity = game.toEntity(ownerSubject = null, now = 1_000)
+        val shown = listOf(0, 2).map { game.state.questions[it].plant.taxonId }.toSet()
+
+        assertEquals(shown, shownSpeciesIds(entity.contentJson, entity.outcomesJson))
+    }
+
+    @Test
+    fun aGameThatCannotBeReadHasNoSpecies() {
+        val entity = finishedGame().toEntity(ownerSubject = null, now = 1_000)
+
+        assertEquals(emptySet(), shownSpeciesIds("not json", entity.outcomesJson))
+        assertEquals(emptySet(), shownSpeciesIds(entity.contentJson, "not json"))
     }
 }

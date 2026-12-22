@@ -7,6 +7,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -29,7 +30,7 @@ import org.plantaludum.mobileapp.features.`quiz-create`.presentation.SpeciesSele
 import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesCandidate
 import org.plantaludum.mobileapp.features.`species-select`.presentation.SpeciesSelectScreenRoot
 import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.QuizDetailScreenRoot
-import org.plantaludum.mobileapp.features.`debug-profile`.presentation.DebugProfileScreenRoot
+import org.plantaludum.mobileapp.features.profile.presentation.ProfileScreenRoot
 import org.plantaludum.mobileapp.features.explore.presentation.feed.FeedScreenRoot
 import org.plantaludum.mobileapp.features.favorites.data.FavoriteSessionSync
 import org.plantaludum.mobileapp.features.favorites.domain.FavoriteRepository
@@ -63,13 +64,27 @@ internal fun showsNavigationBar(isCurrent: (KClass<*>) -> Boolean): Boolean = HI
 
 /**
  * App shell: owns the bottom navigation bar and a nested NavHost for the
- * top-level tabs. Reached signed in or anonymously (Welcome "Continue without
- * account"). Explore, Search and Games have real content; the rest are placeholders
- * until their features land.
+ * top-level tabs. Reached signed in or as a guest. Explore, Search and Games have real
+ * content; the rest are placeholders until their features land.
+ *
+ * [profileOrigin] opens the profile over this tab at the start. [onSignedInFromProfile] is
+ * called with the tab of the guest profile once a sign-in started from it succeeded.
  */
 @Composable
-fun AppShell() {
+fun AppShell(
+    profileOrigin: TopLevelDestination? = null,
+    onSignedInFromProfile: (origin: TopLevelDestination) -> Unit = {},
+) {
     val nestedNav = rememberNavController()
+    // A shell rebuilt after a sign-in from the guest profile shows that profile again, over the
+    // tab it was opened from. Saved, so that a rotation does not push it a second time.
+    var profileOpened by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(profileOrigin) {
+        if (profileOrigin == null || profileOpened) return@LaunchedEffect
+        profileOpened = true
+        if (profileOrigin != TopLevelDestination.Explore) nestedNav.navigateToTab(profileOrigin.route)
+        nestedNav.navigate(ProfileRoute(profileOrigin)) { launchSingleTop = true }
+    }
     val favoriteRepository = koinInject<FavoriteRepository>()
     koinInject<FavoriteSessionSync>()
     val gameSync = koinInject<GameSync>()
@@ -231,7 +246,14 @@ fun AppShell() {
                 }
             }
             composable<BiodexRoute> { PlaceholderScreen(Res.string.feed_tab_biodex, innerPadding) }
-            composable<ProfileRoute> { DebugProfileScreenRoot(contentPadding = innerPadding) }
+            composable<ProfileRoute> { entry ->
+                val origin = entry.toRoute<ProfileRoute>().origin
+                ProfileScreenRoot(
+                    contentPadding = innerPadding,
+                    onBack = { nestedNav.popBackStack() },
+                    onSignedIn = { onSignedInFromProfile(origin) },
+                )
+            }
         }
     }
 }

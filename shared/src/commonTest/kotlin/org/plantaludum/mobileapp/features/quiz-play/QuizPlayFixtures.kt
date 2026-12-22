@@ -11,6 +11,7 @@ import org.plantaludum.mobileapp.features.`quiz-detail`.domain.ObservationsAvail
 import org.plantaludum.mobileapp.features.`quiz-detail`.domain.QuizDetail
 import org.plantaludum.mobileapp.features.`quiz-detail`.domain.QuizDetailSpecies
 import org.plantaludum.mobileapp.features.`quiz-detail`.speciesObservation
+import org.plantaludum.mobileapp.features.`quiz-play`.domain.FinishedGame
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameInProgress
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameIntent
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameLevel
@@ -142,6 +143,9 @@ internal class FakeQuizGameRepository(vararg stored: SavedGame) : QuizGameReposi
         }
     }
     override val recentQuizzes: Flow<List<RecentQuiz>> get() = recent
+
+    val finished = MutableStateFlow<List<FinishedGame>>(emptyList())
+    override fun observeFinishedGames(): Flow<List<FinishedGame>> = finished
 
     override suspend fun hasGameInProgress() = inProgress.isNotEmpty()
     override suspend fun load(gameId: String): SavedGame? = stored.value[gameId]

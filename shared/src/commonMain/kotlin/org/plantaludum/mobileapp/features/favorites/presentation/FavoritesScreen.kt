@@ -106,14 +106,11 @@ fun FavoritesScreen(
                     }
                 },
                 actions = {
-                    state.profile?.let { profile ->
-                        AvatarButton(
-                            avatarImageUrl = null,
-                            avatarFallback = profile.initials(),
-                            onClick = { onAction(FavoritesAction.OnProfileClick) },
-                            modifier = Modifier.padding(end = 16.dp),
-                        )
-                    }
+                    AvatarButton(
+                        profile = state.profile,
+                        onClick = { onAction(FavoritesAction.OnProfileClick) },
+                        modifier = Modifier.padding(end = 16.dp),
+                    )
                 },
             )
         },

@@ -28,7 +28,7 @@ import plantaludum.shared.generated.resources.feed_tab_search
 @Serializable data object BiodexRoute
 
 /**
- * Profile of the signed-in user, pushed from an avatar. It is not a tab: [origin] is the tab the
+ * Profile of the guest or of the signed-in user, pushed from an avatar. It is not a tab: [origin] is the tab the
  * user started from, which the bottom bar keeps selected, because the shell has one NavHost for
  * every tab and a pushed route belongs to none of them.
  *

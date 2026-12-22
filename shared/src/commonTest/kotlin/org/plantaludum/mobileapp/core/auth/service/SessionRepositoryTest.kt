@@ -1,23 +1,22 @@
 package org.plantaludum.mobileapp.core.auth.service
 
-import io.ktor.client.engine.mock.MockEngine
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import org.plantaludum.mobileapp.core.auth.model.AuthException
 import org.plantaludum.mobileapp.core.auth.model.SessionState
 import org.plantaludum.mobileapp.core.auth.model.TokenSet
 import org.plantaludum.mobileapp.core.auth.model.UserProfile
 import org.plantaludum.mobileapp.core.database.maintenance.CacheMaintenanceDao
-import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -31,41 +30,10 @@ private class TestClock(var now: Instant = Instant.fromEpochSeconds(1_800_000_00
     fun advance(by: Duration) { now += by }
 }
 
-@OptIn(ExperimentalEncodingApi::class)
-private fun idToken(subject: String): String {
-    val payload = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
-        .encode("""{"sub":"$subject","preferred_username":"jane"}""".encodeToByteArray())
-    return "e30.$payload.signature"
-}
-
 private class FakeCacheMaintenanceDao : CacheMaintenanceDao {
     var clears = 0
     override suspend fun clearQuizzes() { clears++ }
     override suspend fun clearTaxons() = Unit
-}
-
-/**
- * In-memory stand-in for [AuthService]: token storage lives in [stored], and [refresh] runs the
- * real HTTP refresh request against [engine], so that the status classification under test is
- * the production one.
- */
-private class FakeAuthenticator(var engine: MockEngine) : SessionAuthenticator {
-    var stored: TokenSet? = null
-    var refreshCalls = 0
-    var logoutCalls = 0
-    var cancelRefresh = false
-
-    override suspend fun login(): TokenSet = error("unused")
-    override suspend fun register(): TokenSet = error("unused")
-    override suspend fun currentTokens(): TokenSet? = stored
-    override suspend fun logout() { logoutCalls++; stored = null }
-    override suspend fun refresh(refreshToken: String, idToken: String): TokenSet {
-        refreshCalls++
-        if (cancelRefresh) throw CancellationException("cancelled")
-        return testHttpClient(engine)
-            .requestTokenRefresh("http://keycloak.test/token", "client", refreshToken, idToken)
-            .also { stored = it }
-    }
 }
 
 @OptIn(ExperimentalTime::class)
@@ -75,19 +43,23 @@ class SessionRepositoryTest {
 
     private fun tokens(expiresIn: Duration) = TokenSet(
         accessToken = "old-access", refreshToken = "old-refresh",
-        idToken = idToken("user-123"), expiresAt = clock.now + expiresIn,
+        idToken = testIdToken("user-123"), expiresAt = clock.now + expiresIn,
     )
 
     // The mock engine answers on a real dispatcher, so wait for the restored state, not for idleness.
-    private suspend fun TestScope.session(auth: FakeAuthenticator, dao: CacheMaintenanceDao = FakeCacheMaintenanceDao()) =
-        SessionRepository(auth, dao, backgroundScope, clock).also { repo ->
+    private suspend fun TestScope.session(
+        auth: TestAuthenticator,
+        dao: CacheMaintenanceDao = FakeCacheMaintenanceDao(),
+        choice: GuestChoiceStore = FakeGuestChoiceStore(),
+    ) =
+        SessionRepository(auth, dao, choice, backgroundScope, clock).also { repo ->
             repo.state.first { it !is SessionState.Loading }
             advanceUntilIdle()
         }
 
     @Test
     fun aFreshTokenAtStartupNeedsNoNetwork() = runTest {
-        val auth = FakeAuthenticator(tokenEndpoint(HttpStatusCode.OK)).apply { stored = tokens(5.minutes) }
+        val auth = TestAuthenticator(engine = tokenEndpoint(HttpStatusCode.OK)).apply { stored = tokens(5.minutes) }
         val repo = session(auth)
         assertIs<SessionState.Authenticated>(repo.state.value)
         assertEquals("old-access", repo.validAccessToken())
@@ -97,7 +69,7 @@ class SessionRepositoryTest {
     @Test
     fun anOfflineRelaunchWithAnExpiredTokenKeepsTheSession() = runTest {
         val expired = tokens((-10).minutes)
-        val auth = FakeAuthenticator(tokenEndpoint(HttpStatusCode.OK, offline = true)).apply { stored = expired }
+        val auth = TestAuthenticator(engine = tokenEndpoint(HttpStatusCode.OK, offline = true)).apply { stored = expired }
         val repo = session(auth)
 
         val state = assertIs<SessionState.Authenticated>(repo.state.value)
@@ -112,7 +84,7 @@ class SessionRepositoryTest {
     fun serverErrorsAndRateLimitsKeepTheSession() = runTest {
         listOf(HttpStatusCode.ServiceUnavailable, HttpStatusCode.TooManyRequests, HttpStatusCode.InternalServerError)
             .forEach { status ->
-                val auth = FakeAuthenticator(tokenEndpoint(status)).apply { stored = tokens((-1).minutes) }
+                val auth = TestAuthenticator(engine = tokenEndpoint(status)).apply { stored = tokens((-1).minutes) }
                 val repo = session(auth)
                 assertIs<SessionState.Authenticated>(repo.state.value)
                 assertEquals(0, auth.logoutCalls)
@@ -122,7 +94,7 @@ class SessionRepositoryTest {
     @Test
     fun anExplicitRejectionAtStartupSignsOut() = runTest {
         listOf(HttpStatusCode.BadRequest, HttpStatusCode.Unauthorized).forEach { status ->
-            val auth = FakeAuthenticator(tokenEndpoint(status)).apply { stored = tokens((-1).minutes) }
+            val auth = TestAuthenticator(engine = tokenEndpoint(status)).apply { stored = tokens((-1).minutes) }
             val repo = session(auth)
             assertEquals(SessionState.Unauthenticated, repo.state.value)
             assertEquals(1, auth.logoutCalls)
@@ -132,7 +104,7 @@ class SessionRepositoryTest {
 
     @Test
     fun offlineValidAccessTokenReturnsNullWithoutChangingTheState() = runTest {
-        val auth = FakeAuthenticator(tokenEndpoint(HttpStatusCode.OK, offline = true)).apply { stored = tokens((-1).minutes) }
+        val auth = TestAuthenticator(engine = tokenEndpoint(HttpStatusCode.OK, offline = true)).apply { stored = tokens((-1).minutes) }
         val repo = session(auth)
         val before = repo.state.value
 
@@ -142,7 +114,7 @@ class SessionRepositoryTest {
 
     @Test
     fun theBrakeSkipsRefreshesForThirtySecondsAfterAnUnreachableServer() = runTest {
-        val auth = FakeAuthenticator(tokenEndpoint(HttpStatusCode.OK, offline = true)).apply { stored = tokens((-1).minutes) }
+        val auth = TestAuthenticator(engine = tokenEndpoint(HttpStatusCode.OK, offline = true)).apply { stored = tokens((-1).minutes) }
         val repo = session(auth)
         assertEquals(1, auth.refreshCalls)
 
@@ -158,7 +130,7 @@ class SessionRepositoryTest {
 
     @Test
     fun backOnlineTheTokenIsRefreshedWithoutSigningIn() = runTest {
-        val auth = FakeAuthenticator(tokenEndpoint(HttpStatusCode.OK, offline = true)).apply { stored = tokens((-1).minutes) }
+        val auth = TestAuthenticator(engine = tokenEndpoint(HttpStatusCode.OK, offline = true)).apply { stored = tokens((-1).minutes) }
         val repo = session(auth)
 
         auth.engine = tokenEndpoint(HttpStatusCode.OK)
@@ -172,7 +144,7 @@ class SessionRepositoryTest {
 
     @Test
     fun aRejectionWhenBackOnlineSignsOut() = runTest {
-        val auth = FakeAuthenticator(tokenEndpoint(HttpStatusCode.OK, offline = true)).apply { stored = tokens((-1).minutes) }
+        val auth = TestAuthenticator(engine = tokenEndpoint(HttpStatusCode.OK, offline = true)).apply { stored = tokens((-1).minutes) }
         val repo = session(auth)
 
         auth.engine = tokenEndpoint(HttpStatusCode.BadRequest)
@@ -185,7 +157,7 @@ class SessionRepositoryTest {
 
     @Test
     fun cancellationIsPropagated() = runTest {
-        val auth = FakeAuthenticator(tokenEndpoint(HttpStatusCode.OK)).apply { stored = tokens(5.minutes) }
+        val auth = TestAuthenticator(engine = tokenEndpoint(HttpStatusCode.OK)).apply { stored = tokens(5.minutes) }
         val repo = session(auth)
         auth.stored = tokens((-1).minutes)
         auth.cancelRefresh = true
@@ -196,7 +168,7 @@ class SessionRepositoryTest {
     @Test
     fun voluntaryLogoutStillPurgesTheCache() = runTest {
         val dao = FakeCacheMaintenanceDao()
-        val auth = FakeAuthenticator(tokenEndpoint(HttpStatusCode.OK)).apply { stored = tokens(5.minutes) }
+        val auth = TestAuthenticator(engine = tokenEndpoint(HttpStatusCode.OK)).apply { stored = tokens(5.minutes) }
         val repo = session(auth, dao)
 
         repo.logout()
@@ -204,5 +176,87 @@ class SessionRepositoryTest {
         assertEquals(SessionState.Unauthenticated, repo.state.value)
         assertEquals(1, dao.clears)
         assertEquals(1, auth.logoutCalls)
+    }
+
+    private fun signedOut() = TestAuthenticator(engine = tokenEndpoint(HttpStatusCode.OK))
+
+    @Test
+    fun aSignInAndASignUpForgetTheGuestChoiceBeforeTheSessionOpens() = runTest {
+        listOf<suspend (SessionRepository) -> Result<Unit>>({ it.login() }, { it.register() }).forEach { signIn ->
+            val choice = FakeGuestChoiceStore(initial = true)
+            val auth = signedOut().apply {
+                login = { tokens(5.minutes) }
+                register = { tokens(5.minutes) }
+            }
+            val repo = session(auth, choice = choice)
+            var stateWhenForgotten: SessionState? = null
+            choice.onForget = { stateWhenForgotten = repo.state.value }
+
+            assertTrue(signIn(repo).isSuccess)
+
+            assertEquals(SessionState.Unauthenticated, stateWhenForgotten)
+            assertEquals(false, choice.remembered.value)
+            assertIs<SessionState.Authenticated>(repo.state.value)
+        }
+    }
+
+    @Test
+    fun aCancelledOrFailedAttemptKeepsTheGuestChoice() = runTest {
+        listOf(AuthException.Cancelled(), AuthException.Failed("server error")).forEach { failure ->
+            val choice = FakeGuestChoiceStore(initial = true)
+            val repo = session(signedOut().apply { login = { throw failure } }, choice = choice)
+
+            assertEquals(failure, repo.login().exceptionOrNull())
+
+            assertEquals(true, choice.remembered.value)
+            assertEquals(SessionState.Unauthenticated, repo.state.value)
+        }
+    }
+
+    @Test
+    fun noGuestChoiceIsLeftAfterASignOutThatFollowsASignIn() = runTest {
+        val choice = FakeGuestChoiceStore(initial = true)
+        val repo = session(signedOut().apply { login = { tokens(5.minutes) } }, choice = choice)
+
+        repo.login()
+        repo.logout()
+
+        assertEquals(SessionState.Unauthenticated, repo.state.value)
+        assertEquals(false, choice.remembered.value)
+    }
+
+    @Test
+    fun noGuestChoiceIsLeftAfterARenewalRefusedAtLaunchThatFollowsASignIn() = runTest {
+        val choice = FakeGuestChoiceStore(initial = true)
+        val auth = signedOut().apply { login = { tokens((-1).minutes) } }
+        session(auth, choice = choice).login()
+
+        auth.engine = tokenEndpoint(HttpStatusCode.BadRequest)
+        val relaunched = session(auth, choice = choice)
+
+        assertEquals(SessionState.Unauthenticated, relaunched.state.value)
+        assertEquals(false, choice.remembered.value)
+    }
+
+    @Test
+    fun continuingAsGuestRemembersTheChoice() = runTest {
+        val choice = FakeGuestChoiceStore()
+        val repo = session(signedOut(), choice = choice)
+
+        repo.continueAsGuest()
+
+        assertEquals(true, choice.remembered.value)
+        assertEquals(SessionState.Unauthenticated, repo.state.value)
+    }
+
+    @Test
+    fun aStorageFailureBlocksNeitherTheSignInNorTheGuestEntry() = runTest {
+        val choice = FakeGuestChoiceStore(initial = true).apply { failing = true }
+        val repo = session(signedOut().apply { login = { tokens(5.minutes) } }, choice = choice)
+
+        repo.continueAsGuest()
+        assertTrue(repo.login().isSuccess)
+
+        assertIs<SessionState.Authenticated>(repo.state.value)
     }
 }

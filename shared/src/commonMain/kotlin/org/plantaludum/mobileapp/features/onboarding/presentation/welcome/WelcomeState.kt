@@ -7,5 +7,6 @@ data class WelcomeState(
     val backgroundPhotos: List<WelcomePhoto> = emptyList(),
     val isAuthenticating: Boolean = false,
     val isLoggedIn: Boolean = false,
-    val errorMessage: String? = null,
+    /** Set once the guest choice is stored: the screen then opens the main area. */
+    val enterAsGuest: Boolean = false,
 )

@@ -104,7 +104,7 @@ Write an integration scenario for a user action that crosses layers.
 - **Images**: every URL loads a blank image without network. Pass
   `integrationTest(failingImages = setOf(url))` for a download failure.
 - **Koin**: never call `startKoin`. `TestApp` already loads the onboarding, explore, search,
-  favorites, quiz-detail, quiz-play, quiz-create and species-select modules. To show a screen
+  favorites, quiz-detail, quiz-play, quiz-create, species-select and profile modules. To show a screen
   again with a new ViewModel, as after a relaunch, pass `koinViewModel(key = ...)` with a new
   key, as `WelcomePhotosTest` does. Scenarios run one after the
   other; do not run two `TestApp` at once.

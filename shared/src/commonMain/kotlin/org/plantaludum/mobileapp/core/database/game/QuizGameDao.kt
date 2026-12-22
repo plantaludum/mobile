@@ -44,6 +44,13 @@ interface QuizGameDao {
     )
     fun observeLastCompletedPerQuiz(subject: String?, limit: Int): Flow<List<QuizGameSummary>>
 
+    /** Every completed game, oldest first, with the content that the figures of a profile are counted from. */
+    @Query(
+        "SELECT endedAt, contentJson, outcomesJson FROM quiz_game " +
+            "WHERE status = 'COMPLETED' AND (ownerSubject IS NULL OR ownerSubject = :subject) ORDER BY endedAt, id",
+    )
+    fun observeCompleted(subject: String?): Flow<List<CompletedQuizGame>>
+
     @Query(
         "UPDATE quiz_game SET status = 'ABANDONED', endedAt = :now, updatedAt = :now " +
             "WHERE status = 'IN_PROGRESS' AND (ownerSubject IS NULL OR ownerSubject = :subject)",

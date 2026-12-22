@@ -64,6 +64,7 @@ import plantaludum.shared.generated.resources.play_level_discovery
 import plantaludum.shared.generated.resources.play_level_intermediate
 import plantaludum.shared.generated.resources.play_result_credits
 import plantaludum.shared.generated.resources.play_summary_plants
+import plantaludum.shared.generated.resources.profile_cd_open
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -86,6 +87,7 @@ private class GamesTexts {
     var eightPlants = ""
     var tryAgain = ""
     var needsConnection = ""
+    var openProfile = ""
 
     @Composable
     fun Read() {
@@ -104,6 +106,7 @@ private class GamesTexts {
         eightPlants = pluralStringResource(Res.plurals.play_summary_plants, 8, 8)
         tryAgain = stringResource(Res.string.games_message_retry)
         needsConnection = stringResource(Res.string.detail_play_needs_connection)
+        openProfile = stringResource(Res.string.profile_cd_open)
     }
 }
 
@@ -248,7 +251,9 @@ class GamesScreenUiTest {
     }
 
     @Test
-    fun aSignedInUserHasAnAvatarAndACreationButton() = gamesTest(full) { _, actions ->
+    fun aSignedInUserHasAnAvatarAndACreationButton() = gamesTest(full) { texts, actions ->
+        // The initials are not read: the avatar is announced by what it does.
+        assertEquals(listOf(texts.openProfile), onNodeWithTag(GAMES_AVATAR_TAG).spoken())
         onNodeWithTag(GAMES_AVATAR_TAG).assertIsDisplayed().performClick()
         onNodeWithTag(GAMES_CREATE_TAG).assertIsDisplayed().performClick()
 
@@ -256,8 +261,12 @@ class GamesScreenUiTest {
     }
 
     @Test
-    fun aGuestHasNeitherAvatarNorCreationButtonAndTheSameContent() = gamesTest(full.copy(profile = null)) { texts, _ ->
-        onNodeWithTag(GAMES_AVATAR_TAG).assertDoesNotExist()
+    fun aGuestHasAnAvatarThatOpensTheProfileNoCreationButtonAndTheSameContent() = gamesTest(full.copy(profile = null)) { texts, actions ->
+        val avatar = onNodeWithTag(GAMES_AVATAR_TAG).assertIsDisplayed().assertHasClickAction()
+        assertTrue(avatar.isButton())
+        assertEquals(listOf(texts.openProfile), avatar.spoken())
+        avatar.performClick()
+        assertEquals(listOf<GamesAction>(GamesAction.OnProfileClick), actions)
         onNodeWithTag(GAMES_CREATE_TAG).assertDoesNotExist()
 
         onNodeWithTag(GAMES_RESUME_TAG).assertIsDisplayed()

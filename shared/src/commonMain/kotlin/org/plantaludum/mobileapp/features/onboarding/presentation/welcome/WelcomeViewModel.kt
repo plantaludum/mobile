@@ -11,9 +11,9 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.plantaludum.mobileapp.core.auth.model.AuthException
-import org.plantaludum.mobileapp.core.auth.service.SessionRepository
 import org.plantaludum.mobileapp.core.auth.model.SessionState
+import org.plantaludum.mobileapp.core.auth.service.AuthenticationAttempt
+import org.plantaludum.mobileapp.core.auth.service.SessionRepository
 import org.plantaludum.mobileapp.core.domain.onError
 import org.plantaludum.mobileapp.core.domain.onSuccess
 import org.plantaludum.mobileapp.features.onboarding.domain.WELCOME_PHOTO_COUNT
@@ -24,11 +24,15 @@ class WelcomeViewModel(
     private val sessionRepository: SessionRepository,
 ) : ViewModel() {
 
+    private val authentication = AuthenticationAttempt()
+    private var guestEntryStarted = false
+
     private val _state = MutableStateFlow(WelcomeState())
     val state = _state
         .onStart {
             loadBackgroundPhotos()
             observeSession()
+            observeAuthentication()
         }
         .stateIn(
             viewModelScope,
@@ -38,37 +42,27 @@ class WelcomeViewModel(
 
     fun onAction(action: WelcomeAction) {
         when (action) {
-            WelcomeAction.OnLoginClick -> authenticate { sessionRepository.login() }
-            WelcomeAction.OnSignUpClick -> authenticate { sessionRepository.register() }
-            // Guest entry is pure navigation, owned by WelcomeScreenRoot: no token, no
-            // session change (the API's public endpoints accept anonymous callers).
-            WelcomeAction.OnContinueWithoutAccountClick -> Unit
+            // The session state opens the main area after a success, in observeSession().
+            WelcomeAction.OnLoginClick -> viewModelScope.launch { authentication.run { sessionRepository.login() } }
+            WelcomeAction.OnSignUpClick -> viewModelScope.launch { authentication.run { sessionRepository.register() } }
+            WelcomeAction.OnContinueWithoutAccountClick -> continueAsGuest()
         }
     }
 
-    private fun authenticate(flow: suspend () -> Result<Unit>) {
-        if (_state.value.isAuthenticating) return
+    private fun continueAsGuest() {
+        if (guestEntryStarted) return
+        guestEntryStarted = true
         viewModelScope.launch {
-            _state.update { it.copy(isAuthenticating = true, errorMessage = null) }
-            flow()
-                .onSuccess {
-                    // isLoggedIn is driven by the session state in observeSession().
-                    _state.update { it.copy(isAuthenticating = false) }
-                }
-                .onFailure { error ->
-                    when (error) {
-                        is AuthException.Cancelled -> {
-                            Logger.i { "Authentication cancelled by user" }
-                            _state.update { it.copy(isAuthenticating = false) }
-                        }
-
-                        else -> {
-                            Logger.e(error) { "Authentication failed" }
-                            _state.update { it.copy(isAuthenticating = false, errorMessage = error.message) }
-                        }
-                    }
-                }
+            // The choice is stored before the navigation, which removes this screen and its scope.
+            sessionRepository.continueAsGuest()
+            _state.update { it.copy(enterAsGuest = true) }
         }
+    }
+
+    private fun observeAuthentication() {
+        authentication.inProgress
+            .onEach { inProgress -> _state.update { it.copy(isAuthenticating = inProgress) } }
+            .launchIn(viewModelScope)
     }
 
     private fun observeSession() {

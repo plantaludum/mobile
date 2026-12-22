@@ -92,8 +92,8 @@ internal class FakeFavoriteRemote : FavoriteRemoteDataSource {
 internal class FakeProfileSource(subject: String? = null) : ProfileSource {
     private val state = MutableStateFlow(subject?.let(::profile))
     override val profile: StateFlow<UserProfile?> = state
-    fun signIn(subject: String?) { state.value = subject?.let(::profile) }
-    private fun profile(subject: String) = UserProfile(subject, null, null, null, null, null, null)
+    fun signIn(subject: String?, username: String? = null) { state.value = subject?.let { profile(it, username) } }
+    private fun profile(subject: String, username: String? = null) = UserProfile(subject, null, username, null, null, null, null)
 }
 
 internal class EmptyQuizLocalDataSource : QuizLocalDataSource {

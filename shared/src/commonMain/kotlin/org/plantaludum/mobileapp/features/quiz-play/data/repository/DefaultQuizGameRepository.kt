@@ -2,10 +2,12 @@ package org.plantaludum.mobileapp.features.`quiz-play`.data.repository
 
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import org.plantaludum.mobileapp.core.auth.service.ProfileSource
 import org.plantaludum.mobileapp.core.database.game.QuizGameDao
@@ -20,9 +22,11 @@ import org.plantaludum.mobileapp.features.`quiz-play`.data.local.listPhoto
 import org.plantaludum.mobileapp.features.`quiz-play`.data.local.rightCount
 import org.plantaludum.mobileapp.features.`quiz-play`.data.local.toColumn
 import org.plantaludum.mobileapp.features.`quiz-play`.data.local.toEntity
+import org.plantaludum.mobileapp.features.`quiz-play`.data.local.toFinishedGameOrNull
 import org.plantaludum.mobileapp.features.`quiz-play`.data.local.toGameInProgress
 import org.plantaludum.mobileapp.features.`quiz-play`.data.local.toRecentQuizOrNull
 import org.plantaludum.mobileapp.features.`quiz-play`.data.local.toSavedGameOrNull
+import org.plantaludum.mobileapp.features.`quiz-play`.domain.FinishedGame
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameInProgress
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameStatus
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.QuizGameRepository
@@ -53,6 +57,10 @@ class DefaultQuizGameRepository(
     override val recentQuizzes: Flow<List<RecentQuiz>> = subjects.flatMapLatest { subject ->
         dao.observeLastCompletedPerQuiz(subject, RECENT_QUIZ_LIMIT).map { rows -> rows.mapNotNull { it.toRecentQuizOrNull() } }
     }
+
+    override fun observeFinishedGames(): Flow<List<FinishedGame>> = subjects.flatMapLatest { subject ->
+        dao.observeCompleted(subject).map { rows -> rows.mapNotNull { it.toFinishedGameOrNull() } }
+    }.flowOn(Dispatchers.Default)
 
     override suspend fun hasGameInProgress(): Boolean = dao.getInProgress(subject).firstReadable() != null
 

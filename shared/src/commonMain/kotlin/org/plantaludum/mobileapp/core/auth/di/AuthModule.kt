@@ -3,6 +3,9 @@ package org.plantaludum.mobileapp.core.auth.di
 import io.ktor.client.plugins.auth.clearAuthTokens
 import org.plantaludum.mobileapp.core.auth.config.AuthConfig
 import org.plantaludum.mobileapp.core.auth.service.AccountGate
+import org.plantaludum.mobileapp.core.auth.service.AppEntry
+import org.plantaludum.mobileapp.core.auth.service.DataStoreGuestChoiceStore
+import org.plantaludum.mobileapp.core.auth.service.GuestChoiceStore
 import org.plantaludum.mobileapp.core.auth.service.AuthService
 import org.plantaludum.mobileapp.core.auth.service.ProfileSource
 import org.plantaludum.mobileapp.core.auth.service.AccessTokenSource
@@ -40,7 +43,11 @@ val authModule = module {
 
     // Application-lifetime scope for the session source of truth.
     single<CoroutineScope> { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
-    single { SessionRepository(authService = get<AuthService>(), cacheMaintenanceDao = get(), scope = get()) }
+    single<GuestChoiceStore> { DataStoreGuestChoiceStore(dataStore = get()) }
+    single {
+        SessionRepository(authService = get<AuthService>(), cacheMaintenanceDao = get(), guestChoice = get(), scope = get())
+    }
+    single { AppEntry(session = get(), guestChoice = get()) }
     single<ProfileSource> { get<SessionRepository>() }
     single<AccessTokenSource> { get<SessionRepository>() }
     single {

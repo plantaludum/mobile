@@ -288,4 +288,40 @@
         <item quantity="one">%1$s has no photo available.</item>
         <item quantity="other">%1$s have no photo available.</item>
     </plurals>
+    <string name="profile_cd_open">Open profile</string>
+    <string name="profile_cd_back">Back</string>
+    <string name="profile_guest_name">Guest</string>
+    <string name="profile_guest_device">Progress saved on this device</string>
+    <string name="profile_invitation_title">Keep your progress</string>
+    <string name="profile_invitation_text">Create an account to find your games and quizzes on all your devices, and to publish your own quizzes.</string>
+    <string name="profile_create_account">Create an account</string>
+    <string name="profile_log_in">Log in</string>
+    <string name="profile_week_title">This week</string>
+    <string name="profile_finished_games">Finished games</string>
+    <string name="profile_species_encountered">Species encountered</string>
+    <string name="profile_my_quizzes">My quizzes</string>
+    <string name="profile_quizzes_reserved_title">Reserved to accounts</string>
+    <string name="profile_quizzes_reserved_text">Create an account to compose and publish your quizzes.</string>
+    <string name="profile_sign_out">Sign out</string>
+    <string name="profile_day_monday">Monday</string>
+    <string name="profile_day_tuesday">Tuesday</string>
+    <string name="profile_day_wednesday">Wednesday</string>
+    <string name="profile_day_thursday">Thursday</string>
+    <string name="profile_day_friday">Friday</string>
+    <string name="profile_day_saturday">Saturday</string>
+    <string name="profile_day_sunday">Sunday</string>
+    <string name="profile_day_monday_short">M</string>
+    <string name="profile_day_tuesday_short">T</string>
+    <string name="profile_day_wednesday_short">W</string>
+    <string name="profile_day_thursday_short">T</string>
+    <string name="profile_day_friday_short">F</string>
+    <string name="profile_day_saturday_short">S</string>
+    <string name="profile_day_sunday_short">S</string>
+    <string name="profile_day_activity_none">%1$s, no activity</string>
+    <string name="profile_day_activity_light">%1$s, light activity</string>
+    <string name="profile_day_activity_strong">%1$s, strong activity</string>
+    <plurals name="profile_week_active_days">
+        <item quantity="one">%1$d active day</item>
+        <item quantity="other">%1$d active days</item>
+    </plurals>
 </resources>

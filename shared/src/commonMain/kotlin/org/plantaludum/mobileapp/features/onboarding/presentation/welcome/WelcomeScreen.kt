@@ -14,6 +14,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,17 +44,11 @@ fun WelcomeScreenRoot(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    WelcomeScreen(
-        state = state,
-        onAction = { action ->
-            // Anonymous browsing: nothing to persist and no token to fetch —
-            // the caller owns the navigation into the app shell.
-            if (action == WelcomeAction.OnContinueWithoutAccountClick) {
-                onContinueWithoutAccount()
-            }
-            viewModel.onAction(action)
-        }
-    )
+    LaunchedEffect(state.enterAsGuest) {
+        if (state.enterAsGuest) onContinueWithoutAccount()
+    }
+
+    WelcomeScreen(state = state, onAction = viewModel::onAction)
 }
 
 @Composable

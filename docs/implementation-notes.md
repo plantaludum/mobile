@@ -67,15 +67,31 @@ a note when the code it describes changes.
 
 - The bearer token cached by the API client is cleared only by `AccountGate` (`core/auth`), when a caller asks `currentSubject()` and the profile subject is not the one of the previous call. The favorites sync and the games sync are its callers, and they share one instance. Any other request sent just after an account switch can still carry the old token: a new feature that writes account data must ask the same gate before it sends, never detect the change itself.
 - Only AuthException.Rejected (400 or 401 from the token endpoint) may end a session; any new failure type of the refresh must stay out of it, otherwise an offline relaunch signs the user out.
+- The guest choice is one boolean of the preferences DataStore, behind `GuestChoiceStore` (`core/auth`), and only `SessionRepository` writes it. It is not in the secure storage: it is not a secret, and the iOS Keychain survives a reinstall, after which the Welcome screen must come back. Clearing the app data removes it with the file.
+- The choice is cleared in `SessionRepository.authenticate`, awaited before the state becomes `Authenticated`, and never at sign-out. A session that ends later, by a sign-out or a rejected refresh, at launch or not, therefore finds no choice and leads to the Welcome screen without a rule of its own. Do not clear it from a collector of the state: the process could be killed between the sign-in and the write.
+- A failed write of the choice is logged in `SessionRepository` and never blocks the guest or the sign-in.
+- `AppEntry` (`core/auth`) decides where the app opens from the session state and the choice: `Loading` until both are known, `Main` for a session or a remembered guest, `Welcome` otherwise. `App.kt` keeps the first decided value only and shows an empty themed surface before it, so neither the Welcome screen nor the main area flashes.
+- `AuthenticationAttempt` is the shared wrapper of a sign-in or sign-up started from a screen (Welcome, profile): one attempt at a time, nothing shown on a cancellation or a failure. Use one instance per view model.
 
 ## app-navigation
 
 - Switch to a top-level tab only with navigateToTab; a plain navigate stacks a copy of the tab and loses its saved state.
 - All tabs share one flat nested NavHost, so a pushed screen belongs to no tab. `QuizDetailRoute`, `FavoritesRoute`, `ProfileRoute` and `CreateQuizRoute` carry an `origin`, the tab the user started from, and a screen passes its own origin to the screens it opens. Give an origin to a new pushed route and add it to `originOf`, otherwise no tab is selected. An origin has a default value, so that a route saved by an earlier version can still be read.
 - The profile is a pushed screen, not a tab: open it with a plain navigate and launchSingleTop. navigateToTab would pop the screen under it, so going back would not return there.
+- The root `NavHost` is composed once, with the start destination decided by `AppEntry`. After that the root navigation reacts to events only: a sign-in on the Welcome screen opens `Route.Main`, a session that ends after being authenticated opens the Welcome screen. A guest choice stored on the Welcome screen moves nothing by itself.
+- A sign-in from the guest profile does not navigate inside the shell: `App.kt` replaces `Route.Main` by a new one that carries `profileOrigin`, so that no tab keeps content loaded without a token. The new `AppShell` selects that tab and pushes the profile once (`rememberSaveable`, so a rotation does not push it again). `profileOrigin` is the name of the tab as a string, because the navigation library cannot read an enum argument outside Android.
 - AppShell shares the view model of the Games screen, as it does for the detail, to place the settings sheet over it. Games opens the favorites, the profile, the creation form and a detail with the origin `Games`.
 - A full-screen flow without the bottom bar must be added to HIDDEN_NAV_ROUTES in AppShell; contentPadding then carries only the system bottom inset, and the screen handles the top inset and the keyboard itself.
 - A pushed screen returns its result through the savedStateHandle of the previous back stack entry, and AppShell maps the types between the two features so that neither depends on the other.
+
+## user-profiles
+
+- `features/profile` is one screen on one route, `ProfileRoute`, with two contents chosen by `ProfileSource.profile`: the guest content when it is null, the account content otherwise. The avatar is always drawn and opens it for both; `AvatarButton` takes the profile, null for a guest, and is announced "open profile" in both cases.
+- The figures of a guest are derived from `quiz_game`, through `QuizGameRepository.observeFinishedGames()`: the completed games visible to a guest, with the species of the questions that were shown. They do not come from `seen_photo`, which has no owner and also counts abandoned games. The content of every game is decoded at each emission, off the main thread, so collect it only while the profile is shown; a game that cannot be read counts as a game without species.
+- The games are read for a guest only: the device holds a part of the games of an account, so the account content shows no figure until the server computes them (batch 3). Batch 3 also replaces the account content, today the username and the sign-out button.
+- `guestFigures` (`features/profile/domain`) is pure: it takes the instant and a `LocalTimeZone`. The project has no date-time library, so `LocalTimeZone` (`core/domain`) reduces the zone of the device to its offset at an instant, and a day is counted with that offset. The week runs from Monday to Sunday whatever the locale. The view model reads the instant again each time the screen is resumed.
+- At sign-out the view model keeps the account content until the app leaves the main area; otherwise the guest content would show for an instant.
+- A sign-in from the profile sends `ProfileEvent.SignedIn`, and the shell asks `App.kt` to rebuild the main area (see app-navigation). The gear icon and the game history of the mockup are not drawn: neither has a screen yet.
 
 ## quiz-play
 

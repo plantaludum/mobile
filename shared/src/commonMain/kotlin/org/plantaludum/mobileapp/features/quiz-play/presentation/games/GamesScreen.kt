@@ -168,20 +168,17 @@ fun GamesScreen(
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(Res.string.games_title)) },
                 actions = {
-                    state.profile?.let { profile ->
-                        AvatarButton(
-                            avatarImageUrl = null,
-                            avatarFallback = profile.initials(),
-                            onClick = { onAction(GamesAction.OnProfileClick) },
-                            modifier = Modifier.padding(end = 16.dp).testTag(GAMES_AVATAR_TAG),
-                        )
-                    }
+                    AvatarButton(
+                        profile = state.profile,
+                        onClick = { onAction(GamesAction.OnProfileClick) },
+                        modifier = Modifier.padding(end = 16.dp).testTag(GAMES_AVATAR_TAG),
+                    )
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
             )
         },
         floatingActionButton = {
-            // Same rule as the avatar: a guest has no creation entry and no invitation to sign in.
+            // Creating a quiz needs an account, and this screen never invites a guest to sign in.
             if (canCreate) {
                 ExtendedFloatingActionButton(
                     onClick = { onAction(GamesAction.OnCreateQuizClick) },

@@ -39,6 +39,7 @@ import kotlin.time.Instant
 class SessionRepository(
     private val authService: SessionAuthenticator,
     private val cacheMaintenanceDao: CacheMaintenanceDao,
+    private val guestChoice: GuestChoiceStore,
     scope: CoroutineScope,
     private val clock: Clock = Clock.System,
 ) : ProfileSource, AccessTokenSource {
@@ -68,6 +69,20 @@ class SessionRepository(
     suspend fun login(): Result<Unit> = authenticate { authService.login() }
     suspend fun register(): Result<Unit> = authenticate { authService.register() }
 
+    /**
+     * Remembers that the user uses the app without an account. A storage failure does not keep
+     * the guest out: the Welcome screen only comes back at the next launch.
+     */
+    suspend fun continueAsGuest() {
+        try {
+            guestChoice.remember()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Logger.w(e) { "The guest choice was not saved" }
+        }
+    }
+
     suspend fun logout() {
         authService.logout()
         cacheMaintenanceDao.clearCache()
@@ -95,13 +110,28 @@ class SessionRepository(
 
     private suspend fun authenticate(block: suspend () -> TokenSet): Result<Unit> =
         try {
-            _state.value = SessionState.Authenticated(block())
+            val tokens = block()
+            // Awaited before the state changes: a collector of the state could be killed between
+            // the sign-in and its write, and the choice would then let a later sign-out or
+            // refused session enter as a guest instead of showing the Welcome screen.
+            forgetGuestChoice()
+            _state.value = SessionState.Authenticated(tokens)
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
             Result.failure(e)
         }
+
+    private suspend fun forgetGuestChoice() {
+        try {
+            guestChoice.forget()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Logger.w(e) { "The guest choice was not cleared at sign-in" }
+        }
+    }
 
     /**
      * Maps persisted tokens to a session state, refreshing if already expired. An unreachable

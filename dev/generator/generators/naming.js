@@ -22,7 +22,7 @@ function camel(s) {
 }
 
 // Kotlin package segments must be valid identifiers; kebab-case ones get backticked
-// (matches the existing `debug-profile` feature).
+// (matches the existing `quiz-play` feature).
 function pkgSeg(name) {
   return /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name) ? name : '`' + name + '`';
 }

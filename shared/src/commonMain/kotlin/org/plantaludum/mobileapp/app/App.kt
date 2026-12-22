@@ -1,16 +1,24 @@
 package org.plantaludum.mobileapp.app
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import co.touchlab.kermit.Logger
 import coil3.compose.setSingletonImageLoaderFactory
+import kotlinx.coroutines.flow.first
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import org.plantaludum.mobileapp.core.auth.service.AppEntry
+import org.plantaludum.mobileapp.core.auth.service.AppEntryPoint
 import org.plantaludum.mobileapp.core.auth.service.SessionRepository
 import org.plantaludum.mobileapp.core.auth.model.SessionState
 import org.plantaludum.mobileapp.core.ui.createImageLoader
@@ -27,62 +35,90 @@ fun App() {
     setSingletonImageLoaderFactory { context -> createImageLoader(context) }
 
     PlantaludumTheme {
-        val navController = rememberNavController()
+        val appEntry = koinInject<AppEntry>()
+        // Only the first decision chooses the start destination. After it, the navigation reacts
+        // to events, so that a guest choice stored on the Welcome screen does not move anything.
+        val start by produceState<AppEntryPoint?>(initialValue = null, appEntry) {
+            value = appEntry.entryPoint.first { it != AppEntryPoint.Loading }
+        }
+        when (start) {
+            // Neither the Welcome screen nor the main area may be shown before the decision.
+            null -> Surface(modifier = Modifier.fillMaxSize()) {}
+            AppEntryPoint.Welcome -> AppNavHost(startDestination = Route.OnboardingGraph)
+            else -> AppNavHost(startDestination = Route.Main())
+        }
+    }
+}
 
-        val sessionRepository = koinInject<SessionRepository>()
-        val sessionState by sessionRepository.state.collectAsStateWithLifecycle()
+@Composable
+private fun AppNavHost(startDestination: Route) {
+    val navController = rememberNavController()
 
-        // Drive navigation from the session
-        var previousState by remember { mutableStateOf<SessionState?>(null) }
-        LaunchedEffect(sessionState) {
-            val current = sessionState
-            when (current) {
-                is SessionState.Authenticated ->
-                    navController.navigate(Route.Main) {
+    val sessionRepository = koinInject<SessionRepository>()
+    val sessionState by sessionRepository.state.collectAsStateWithLifecycle()
+
+    var previousState by remember { mutableStateOf<SessionState?>(null) }
+    LaunchedEffect(sessionState) {
+        val current = sessionState
+        when (current) {
+            is SessionState.Authenticated ->
+                // A sign-in from the guest profile happens inside the main area, which the
+                // profile rebuilds itself: only a sign-in from the Welcome screen moves here.
+                if (navController.currentDestination?.hasRoute<Route.Welcome>() == true) {
+                    navController.navigate(Route.Main()) {
                         popUpTo<Route.OnboardingGraph> { inclusive = true }
                         launchSingleTop = true
                     }
+                }
 
-                SessionState.Unauthenticated ->
-                    // Only redirect on an actual logout (was authenticated before).
-                    if (previousState is SessionState.Authenticated) {
-                        navController.navigate(Route.OnboardingGraph) {
-                            popUpTo<Route.Main> { inclusive = true }
+            SessionState.Unauthenticated ->
+                // Only redirect on an actual logout (was authenticated before).
+                if (previousState is SessionState.Authenticated) {
+                    navController.navigate(Route.OnboardingGraph) {
+                        popUpTo<Route.Main> { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+
+            SessionState.Loading -> Unit
+        }
+        previousState = current
+    }
+
+    NavHost(
+        navController = navController,
+        startDestination = startDestination,
+    ) {
+        navigation<Route.OnboardingGraph>(
+            startDestination = Route.Welcome
+        ) {
+            composable<Route.Welcome> {
+                WelcomeScreenRoot(
+                    viewModel = koinViewModel<WelcomeViewModel>(),
+                    onContinueWithoutAccount = {
+                        // Guest entry: open the shell without a token.
+                        // The API's search/feed endpoints are permitAll and scope the
+                        // result to GLOBAL quizzes for anonymous callers.
+                        navController.navigate(Route.Main()) {
+                            popUpTo<Route.OnboardingGraph> { inclusive = true }
                             launchSingleTop = true
                         }
-                    }
-
-                SessionState.Loading -> Unit
+                    },
+                )
             }
-            previousState = current
         }
 
-        NavHost(
-            navController = navController,
-            startDestination = Route.OnboardingGraph
-        ) {
-            navigation<Route.OnboardingGraph>(
-                startDestination = Route.Welcome
-            ) {
-                composable<Route.Welcome> {
-                    WelcomeScreenRoot(
-                        viewModel = koinViewModel<WelcomeViewModel>(),
-                        onContinueWithoutAccount = {
-                            // Guest entry: open the shell without a token.
-                            // The API's search/feed endpoints are permitAll and scope the
-                            // result to GLOBAL quizzes for anonymous callers.
-                            navController.navigate(Route.Main) {
-                                popUpTo<Route.OnboardingGraph> { inclusive = true }
-                                launchSingleTop = true
-                            }
-                        },
-                    )
-                }
-            }
-
-            composable<Route.Main> {
-                AppShell()
-            }
+        composable<Route.Main> { entry ->
+            AppShell(
+                profileOrigin = entry.toRoute<Route.Main>().profileOriginTab(),
+                // A new shell replaces the one of the guest visit, so that no tab keeps content
+                // loaded without a token.
+                onSignedInFromProfile = { origin ->
+                    navController.navigate(Route.Main(profileOrigin = origin.name)) {
+                        popUpTo<Route.Main> { inclusive = true }
+                    }
+                },
+            )
         }
     }
 }

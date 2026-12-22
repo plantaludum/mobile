@@ -147,14 +147,11 @@ fun FeedScreen(
                     }
                 },
                 actions = {
-                    if (state.profile != null) {
-                        AvatarButton(
-                            avatarImageUrl = null,
-                            avatarFallback = state.profile.initials(),
-                            onClick = { onAction(FeedAction.OnProfileClick) },
-                            modifier = Modifier.padding(end = 16.dp),
-                        )
-                    }
+                    AvatarButton(
+                        profile = state.profile,
+                        onClick = { onAction(FeedAction.OnProfileClick) },
+                        modifier = Modifier.padding(end = 16.dp),
+                    )
                 },
                 scrollBehavior = scrollBehavior
             )

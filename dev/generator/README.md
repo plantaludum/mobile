@@ -24,7 +24,7 @@ yo plantaludum:screen onboarding welcome
 ```
 
 Args are optional — omit them to be prompted. kebab-case names are kept as the
-folder name and backtick-escaped in the Kotlin package (like `debug-profile`).
+folder name and backtick-escaped in the Kotlin package (like `quiz-play`).
 
 After generating, wire up the Koin registrations the CLI reminds you about
 (`<name>Module` in `core/di/Modules.kt`, `viewModelOf(::<Name>ViewModel)`).

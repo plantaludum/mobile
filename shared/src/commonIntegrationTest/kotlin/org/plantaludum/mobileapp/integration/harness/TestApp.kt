@@ -18,6 +18,8 @@ import org.koin.compose.KoinIsolatedContext
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.plantaludum.mobileapp.core.auth.service.AccountGate
+import org.plantaludum.mobileapp.core.auth.service.DataStoreGuestChoiceStore
+import org.plantaludum.mobileapp.core.auth.service.GuestChoiceStore
 import org.plantaludum.mobileapp.core.auth.service.ProfileSource
 import org.plantaludum.mobileapp.core.auth.service.SessionAuthenticator
 import org.plantaludum.mobileapp.core.auth.service.SessionRepository
@@ -25,6 +27,7 @@ import org.plantaludum.mobileapp.core.auth.model.TokenSet
 import org.plantaludum.mobileapp.core.data.ApiClient
 import org.plantaludum.mobileapp.core.database.PlantaludumDatabase
 import org.plantaludum.mobileapp.core.database.di.databaseModule
+import org.plantaludum.mobileapp.core.domain.LocalTimeZone
 import org.plantaludum.mobileapp.core.domain.TimeProvider
 import org.plantaludum.mobileapp.core.i18n.DeviceLanguage
 import org.plantaludum.mobileapp.core.preferences.UserPreferences
@@ -38,6 +41,7 @@ import org.plantaludum.mobileapp.features.`quiz-detail`.di.quizDetailModule
 import org.plantaludum.mobileapp.features.`quiz-play`.FakeUserPreferences
 import org.plantaludum.mobileapp.features.`quiz-play`.di.quizPlayModule
 import org.plantaludum.mobileapp.features.onboarding.di.onboardingModule
+import org.plantaludum.mobileapp.features.profile.di.profileModule
 import org.plantaludum.mobileapp.features.search.di.searchModule
 import org.plantaludum.mobileapp.features.`species-select`.di.speciesSelectModule
 
@@ -86,10 +90,12 @@ internal class TestApp(
         single { client }
         single { AccountGate(profile) { client.httpClient.clearAuthTokens() } }
         single { TimeProvider { 0L } }
+        single { LocalTimeZone { 0L } }
         single { TaxonCachePolicy() }
         single { scope }
         single<DataStore<Preferences>> { preferences }
-        single { SessionRepository(SignedOutAuthenticator, get(), scope) }
+        single<GuestChoiceStore> { DataStoreGuestChoiceStore(get()) }
+        single { SessionRepository(SignedOutAuthenticator, get(), get(), scope) }
     }
     private val application = koinApplication {
         modules(
@@ -102,6 +108,7 @@ internal class TestApp(
             quizCreateModule,
             speciesSelectModule,
             onboardingModule,
+            profileModule,
             boundaries,
         )
     }

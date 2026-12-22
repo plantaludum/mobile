@@ -75,3 +75,10 @@ data class QuizGameSummary(
     val endedAt: Long?,
     val photoJson: String?,
 )
+
+/** What is counted from a completed game: when it ended and what it asked. */
+data class CompletedQuizGame(
+    val endedAt: Long?,
+    val contentJson: String,
+    val outcomesJson: String,
+)
