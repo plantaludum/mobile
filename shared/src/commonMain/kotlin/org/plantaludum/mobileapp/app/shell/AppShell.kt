@@ -117,7 +117,7 @@ fun AppShell(
             navController = nestedNav,
             startDestination = ExploreRoute,
         ) {
-            composable<ExploreRoute> {
+            composable<ExploreRoute>(typeMap = RouteArgumentTypes) {
                 FeedScreenRoot(
                     contentPadding = innerPadding,
                     onProfileClick = { nestedNav.navigate(ProfileRoute(TopLevelDestination.Explore)) { launchSingleTop = true } },
@@ -126,7 +126,7 @@ fun AppShell(
                     onCreateQuizClick = { nestedNav.navigate(CreateQuizRoute(TopLevelDestination.Explore)) },
                 )
             }
-            composable<CreateQuizRoute> { entry ->
+            composable<CreateQuizRoute>(typeMap = RouteArgumentTypes) { entry ->
                 val origin = entry.toRoute<CreateQuizRoute>().origin
                 CreateQuizScreenRoot(
                     contentPadding = innerPadding,
@@ -141,7 +141,7 @@ fun AppShell(
                     },
                 )
             }
-            composable<SpeciesSelectRoute> { entry ->
+            composable<SpeciesSelectRoute>(typeMap = RouteArgumentTypes) { entry ->
                 val route = entry.toRoute<SpeciesSelectRoute>()
                 SpeciesSelectScreenRoot(
                     excludedTaxonIds = route.excludedTaxonIds,
@@ -158,7 +158,7 @@ fun AppShell(
                     onCancel = { nestedNav.popBackStack() },
                 )
             }
-            composable<FavoritesRoute> { entry ->
+            composable<FavoritesRoute>(typeMap = RouteArgumentTypes) { entry ->
                 val origin = entry.toRoute<FavoritesRoute>().origin
                 FavoritesScreenRoot(
                     contentPadding = innerPadding,
@@ -167,7 +167,7 @@ fun AppShell(
                     onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, origin)) },
                 )
             }
-            composable<QuizDetailRoute> { entry ->
+            composable<QuizDetailRoute>(typeMap = RouteArgumentTypes) { entry ->
                 val route = entry.toRoute<QuizDetailRoute>()
                 // The shell shares the view model of the detail, so that the settings sheet follows
                 // the photos that arrive while it is open.
@@ -196,7 +196,7 @@ fun AppShell(
                     )
                 }
             }
-            composable<GameRoute> { entry ->
+            composable<GameRoute>(typeMap = RouteArgumentTypes) { entry ->
                 val route = entry.toRoute<GameRoute>()
                 GameScreenRoot(
                     quizId = route.quizId,
@@ -208,8 +208,8 @@ fun AppShell(
                     onLeave = { nestedNav.popBackStack<GameRoute>(inclusive = true) },
                 )
             }
-            composable<RankingRoute> { PlaceholderScreen(Res.string.feed_tab_ranking, innerPadding) }
-            composable<SearchRoute> {
+            composable<RankingRoute>(typeMap = RouteArgumentTypes) { PlaceholderScreen(Res.string.feed_tab_ranking, innerPadding) }
+            composable<SearchRoute>(typeMap = RouteArgumentTypes) {
                 SearchScreenRoot(
                     contentPadding = innerPadding,
                     // "See all quizzes" from an offline filtered search opens the
@@ -218,7 +218,7 @@ fun AppShell(
                     onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, TopLevelDestination.Search)) },
                 )
             }
-            composable<GamesRoute> {
+            composable<GamesRoute>(typeMap = RouteArgumentTypes) {
                 val gamesViewModel = koinViewModel<GamesViewModel>()
                 val gamesState by gamesViewModel.state.collectAsStateWithLifecycle()
                 val origin = TopLevelDestination.Games
@@ -249,8 +249,8 @@ fun AppShell(
                     )
                 }
             }
-            composable<BiodexRoute> { PlaceholderScreen(Res.string.feed_tab_biodex, innerPadding) }
-            composable<ProfileRoute> { entry ->
+            composable<BiodexRoute>(typeMap = RouteArgumentTypes) { PlaceholderScreen(Res.string.feed_tab_biodex, innerPadding) }
+            composable<ProfileRoute>(typeMap = RouteArgumentTypes) { entry ->
                 val origin = entry.toRoute<ProfileRoute>().origin
                 ProfileScreenRoot(
                     contentPadding = innerPadding,
@@ -260,7 +260,7 @@ fun AppShell(
                     onOpenAccount = { nestedNav.navigate(AccountRoute(origin)) { launchSingleTop = true } },
                 )
             }
-            composable<SettingsRoute> { entry ->
+            composable<SettingsRoute>(typeMap = RouteArgumentTypes) { entry ->
                 val origin = entry.toRoute<SettingsRoute>().origin
                 SettingsScreenRoot(
                     contentPadding = innerPadding,
@@ -270,7 +270,7 @@ fun AppShell(
                     onSignedIn = { onSignedInFromProfile(origin) },
                 )
             }
-            composable<AccountRoute> {
+            composable<AccountRoute>(typeMap = RouteArgumentTypes) {
                 AccountScreenRoot(contentPadding = innerPadding, onBack = { nestedNav.popBackStack() })
             }
         }

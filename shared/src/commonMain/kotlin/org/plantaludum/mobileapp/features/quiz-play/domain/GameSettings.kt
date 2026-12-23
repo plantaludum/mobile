@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.features.`quiz-play`.domain
 
+import kotlinx.serialization.Serializable
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -15,6 +16,8 @@ val QUESTION_TIME_LIMIT: Duration = 20.seconds
 /** [GameRules.plantCount] of a game that plays every playable plant of the quiz. */
 const val ALL_PLANTS = Int.MAX_VALUE
 
+/** Serializable, because the route of a game carries it, by its name. */
+@Serializable
 enum class NameDisplay { BOTH, COMMON, SCIENTIFIC }
 
 /** The four values that shape a game. */

@@ -109,7 +109,11 @@ fun GameRoute.settings(): GameSettings =
     GameLevel.entries.firstOrNull { it.name == level }?.let { GameSettings.Level(it) }
         ?: GameSettings.Custom(GameRules(plantCount, photosPerQuestion, names, timeLimited))
 
-/** The top-level destinations reachable from the bottom navigation bar. */
+/**
+ * The top-level destinations reachable from the bottom navigation bar. Serializable, because the
+ * routes carry one as their origin, by its name.
+ */
+@Serializable
 enum class TopLevelDestination(
     val route: Any,
     val icon: ImageVector,
