@@ -3,6 +3,9 @@ package org.plantaludum.mobileapp.features.`quiz-play`.data
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -38,6 +41,10 @@ class DefaultGameSync(
     private val mutex = Mutex()
     private var restoredSubject: String? = null
 
+    // One slot kept for a collector that is busy: two passes close together need one refresh.
+    private val _gamesSent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    override val gamesSent: SharedFlow<Unit> = _gamesSent.asSharedFlow()
+
     override fun requestSync() {
         appScope.launch { sync() }
     }
@@ -60,26 +67,35 @@ class DefaultGameSync(
 
     /** Sends the games of [subject], the oldest first; false when the queue stopped before its end. */
     private suspend fun sendPending(subject: String): Boolean {
-        for (game in dao.getPending(subject)) {
-            if (accountGate.currentSubject() != subject) return false
-            val body = game.toRecordDtoOrNull()
-            if (body == null) {
-                // A row that cannot be read today will not be readable later either.
-                Logger.w { "The game ${game.id} cannot be read; it is never sent" }
-                dao.setSyncStatus(game.id, QuizGameSyncStatus.REFUSED)
-                continue
-            }
-            when (remote.record(body)) {
-                RecordOutcome.RECORDED -> dao.setSyncStatus(game.id, QuizGameSyncStatus.SENT)
-                RecordOutcome.REFUSED -> {
-                    Logger.w { "Server refused the game ${game.id}; it stays on the device" }
+        var sent = false
+        try {
+            for (game in dao.getPending(subject)) {
+                if (accountGate.currentSubject() != subject) return false
+                val body = game.toRecordDtoOrNull()
+                if (body == null) {
+                    // A row that cannot be read today will not be readable later either.
+                    Logger.w { "The game ${game.id} cannot be read; it is never sent" }
                     dao.setSyncStatus(game.id, QuizGameSyncStatus.REFUSED)
+                    continue
                 }
-                RecordOutcome.UNREACHABLE -> return false
-                RecordOutcome.FAILED -> Unit
+                when (remote.record(body)) {
+                    RecordOutcome.RECORDED -> {
+                        sent = true
+                        dao.setSyncStatus(game.id, QuizGameSyncStatus.SENT)
+                    }
+                    RecordOutcome.REFUSED -> {
+                        Logger.w { "Server refused the game ${game.id}; it stays on the device" }
+                        dao.setSyncStatus(game.id, QuizGameSyncStatus.REFUSED)
+                    }
+                    RecordOutcome.UNREACHABLE -> return false
+                    RecordOutcome.FAILED -> Unit
+                }
             }
+            return true
+        } finally {
+            // Also when the queue stops or fails after a game was recorded: the account has changed.
+            if (sent) _gamesSent.tryEmit(Unit)
         }
-        return true
     }
 
     /**

@@ -6,6 +6,8 @@ data class AccountState(
     val email: String? = null,
     /** Null when the session does not say whether the address is verified. */
     val isEmailVerified: Boolean? = null,
+    /** Epoch milliseconds. Null while no member-since date is known: the entry is then not shown. */
+    val memberSince: Long? = null,
     /** A page of the authentication server is open for an account action. */
     val isActionInProgress: Boolean = false,
     /** The server refused the deletion: the screen says so once. */

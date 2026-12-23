@@ -5,6 +5,7 @@ import platform.Foundation.NSLocale
 import platform.Foundation.NSTimeZone
 import platform.Foundation.timeIntervalSince1970
 import platform.Foundation.timeZoneWithName
+import kotlinx.datetime.TimeZoneContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -53,7 +54,16 @@ class LocaleFormatterIosTest {
     }
 
     private fun day(event: String, now: String, locale: NSLocale = french) =
-        PlatformLocaleFormatter.relativeDay(at(event), at(now), locale, paris)
+        PlatformLocaleFormatter.relativeDay(at(event), at(now), locale, TimeZoneContext.System.get("Europe/Paris"))
+
+    @Test
+    fun theMonthAndTheYearAreWrittenInTheLanguageAndTheZone() {
+        val zone = TimeZoneContext.System.get("Europe/Paris")
+        assertEquals("mars 2026", PlatformLocaleFormatter.monthYear(at("2026-03-14 10:30"), french, zone))
+        assertEquals("March 2026", PlatformLocaleFormatter.monthYear(at("2026-03-14 10:30"), english, zone))
+        // Still March in UTC: only the zone given counts.
+        assertEquals("avril 2026", PlatformLocaleFormatter.monthYear(at("2026-04-01 00:30"), french, zone))
+    }
 
     @Test
     fun aGameOfTheSameDayIsToday() {

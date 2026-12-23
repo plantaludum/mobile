@@ -3,6 +3,7 @@ package org.plantaludum.mobileapp.core.i18n
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -44,7 +45,7 @@ class LocaleFormatterAndroidTest {
         SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).apply { timeZone = paris }.parse(local)!!.time
 
     private fun day(event: String, now: String, locale: Locale = Locale.FRENCH) =
-        PlatformLocaleFormatter.relativeDay(at(event), at(now), locale, paris)
+        PlatformLocaleFormatter.relativeDay(at(event), at(now), locale, TimeZoneContext.System.get(paris.id))
 
     @Test
     fun aGameOfTheSameDayIsToday() {
@@ -85,6 +86,15 @@ class LocaleFormatterAndroidTest {
     @Test
     fun aGameAfterNowIsToday() {
         assertEquals(RelativeDay.Today, day("2026-03-19 10:00", now = "2026-03-18 10:00"))
+    }
+
+    @Test
+    fun theMonthAndTheYearAreWrittenInTheLanguageAndTheZone() {
+        val zone = TimeZoneContext.System.get(paris.id)
+        assertEquals("mars 2026", PlatformLocaleFormatter.monthYear(at("2026-03-14 10:30"), Locale.FRENCH, zone))
+        assertEquals("March 2026", PlatformLocaleFormatter.monthYear(at("2026-03-14 10:30"), Locale.ENGLISH, zone))
+        // Still March in UTC: only the zone given counts.
+        assertEquals("avril 2026", PlatformLocaleFormatter.monthYear(at("2026-04-01 00:30"), Locale.FRENCH, zone))
     }
 
     @Test

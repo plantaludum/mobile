@@ -21,10 +21,14 @@ interface CacheMaintenanceDao {
     @Query("DELETE FROM taxon")
     suspend fun clearTaxons()
 
+    @Query("DELETE FROM account_profile")
+    suspend fun clearAccountProfiles()
+
     // Deleting quiz + taxon cascades quiz_taxon_cross_ref away.
     @Transaction
     suspend fun clearCache() {
         clearQuizzes()
         clearTaxons()
+        clearAccountProfiles()
     }
 }

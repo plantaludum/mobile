@@ -4,7 +4,11 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.flow.first
 import org.plantaludum.gbif.sdk.GbifClient
+import org.plantaludum.mobileapp.core.domain.DataError
+import org.plantaludum.mobileapp.core.domain.Result
+import org.plantaludum.mobileapp.features.profile.domain.AccountProfileRepository
 import org.plantaludum.mobileapp.features.`quiz-detail`.domain.QuizDetailRepository
 import org.plantaludum.mobileapp.features.`quiz-detail`.domain.QuizDetailResult
 import kotlin.test.Test
@@ -60,6 +64,20 @@ class ScriptedApiTest {
             }
         }
         assertTrue(failure.message.orEmpty().contains("Unexpected"))
+    }
+
+    @Test
+    fun anOfflineReplyIsAMissingConnectionForTheDataLayer() = runTest {
+        TestApp(accountProfileReplies("user-a", completedGameCount = 4) + accountProfileOffline()).use { app ->
+            app.signIn("user-a")
+            val profiles = app.get<AccountProfileRepository>()
+
+            assertIs<Result.Success<Unit>>(profiles.refresh())
+            assertEquals(Result.Error(DataError.Remote.NO_INTERNET), profiles.refresh())
+
+            assertEquals(4, profiles.observe().first()?.completedGameCount)
+            assertEquals(4, app.api.calls.size)
+        }
     }
 
     @Test

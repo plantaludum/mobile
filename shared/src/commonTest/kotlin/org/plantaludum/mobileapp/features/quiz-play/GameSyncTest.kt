@@ -2,7 +2,9 @@ package org.plantaludum.mobileapp.features.`quiz-play`
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
@@ -384,5 +386,71 @@ class GameSyncTest {
 
         assertEquals(listOf("g1", "g2"), remote.recordedIds)
         assertEquals(USER, dao.rows.getValue("g2").ownerSubject)
+    }
+
+    private fun TestScope.signals(sync: DefaultGameSync): List<Unit> {
+        val signals = mutableListOf<Unit>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { sync.gamesSent.collect { signals += it } }
+        return signals
+    }
+
+    @Test
+    fun aPassThatSentAGameSignalsItOnce() = runTest {
+        profile.signIn(USER)
+        dao.add(completedRow("g1", owner = USER), completedRow("g2", owner = USER, endedAt = 3_000))
+        val sync = gameSync()
+        val signals = signals(sync)
+
+        sync.sync()
+
+        assertEquals(listOf("g1", "g2"), remote.recordedIds)
+        assertEquals(1, signals.size)
+    }
+
+    @Test
+    fun aPassThatSentNothingSignalsNothing() = runTest {
+        dao.add(completedRow("guest"))
+        val sync = gameSync()
+        val signals = signals(sync)
+
+        // A guest, then an account without any game that waits.
+        sync.sync()
+        profile.signIn(USER)
+        dao.rows.clear()
+        sync.sync()
+        // A refused game and a server that cannot be reached send nothing either.
+        dao.add(completedRow("refused", owner = USER), completedRow("unreachable", owner = USER, endedAt = 3_000))
+        remote.outcomes += mapOf("refused" to RecordOutcome.REFUSED, "unreachable" to RecordOutcome.UNREACHABLE)
+        sync.sync()
+
+        assertEquals(emptyList(), signals)
+    }
+
+    @Test
+    fun eachPassThatSentAGameSignalsIt() = runTest {
+        profile.signIn(USER)
+        dao.add(completedRow("g1", owner = USER))
+        val sync = gameSync()
+        val signals = signals(sync)
+
+        sync.sync()
+        sync.sync()
+        dao.add(completedRow("g2", owner = USER, endedAt = 3_000))
+        sync.sync()
+
+        assertEquals(2, signals.size)
+    }
+
+    @Test
+    fun aGameSentBeforeTheServerBecameUnreachableIsSignalled() = runTest {
+        profile.signIn(USER)
+        dao.add(completedRow("g1", owner = USER), completedRow("g2", owner = USER, endedAt = 3_000))
+        remote.outcomes += mapOf("g2" to RecordOutcome.UNREACHABLE)
+        val sync = gameSync()
+        val signals = signals(sync)
+
+        sync.sync()
+
+        assertEquals(1, signals.size)
     }
 }

@@ -1,6 +1,7 @@
 package org.plantaludum.mobileapp.features.`quiz-play`
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -13,6 +14,7 @@ import kotlin.test.assertEquals
 
 private class CountingGameSync : GameSync {
     var requests = 0
+    override val gamesSent = emptyFlow<Unit>()
     override suspend fun sync() = error("a trigger must not wait for the sync")
     override fun requestSync() {
         requests++

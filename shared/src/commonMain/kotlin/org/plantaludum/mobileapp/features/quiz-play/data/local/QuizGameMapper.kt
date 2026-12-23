@@ -1,10 +1,8 @@
 package org.plantaludum.mobileapp.features.`quiz-play`.data.local
 
-import org.plantaludum.mobileapp.core.database.game.CompletedQuizGame
 import org.plantaludum.mobileapp.core.database.game.QuizGameEntity
 import org.plantaludum.mobileapp.core.database.game.QuizGameStatus
 import org.plantaludum.mobileapp.core.database.game.QuizGameSummary
-import org.plantaludum.mobileapp.features.`quiz-play`.domain.FinishedGame
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameInProgress
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameState
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameStatus
@@ -98,7 +96,3 @@ internal fun QuizGameSummary.toRecentQuizOrNull(): RecentQuiz? {
         photo = decodePhoto(photoJson),
     )
 }
-
-/** Null for a row without an end time, which a completed game always has. */
-internal fun CompletedQuizGame.toFinishedGameOrNull(): FinishedGame? =
-    FinishedGame(endedAt = endedAt ?: return null, speciesIds = shownSpeciesIds(contentJson, outcomesJson))

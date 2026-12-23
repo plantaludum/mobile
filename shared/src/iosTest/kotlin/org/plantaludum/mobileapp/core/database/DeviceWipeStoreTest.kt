@@ -4,10 +4,13 @@ import androidx.room.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.plantaludum.mobileapp.core.database.profile.AccountProfileEntity
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -41,5 +44,16 @@ class DeviceWipeStoreTest {
         database.cacheMaintenanceDao().clearCache()
 
         assertEquals(setOf("favorite_quiz", "favorite_pending_op", "quiz_game", "seen_photo"), database.tablesWithRows())
+    }
+
+    @Test
+    fun theSignOutPurgeErasesTheAccountProfileKept() = runBlocking {
+        val dao = database.accountProfileDao()
+        dao.upsert(AccountProfileEntity("user-a", memberSince = 1, completedGameCount = 12, weekJson = "[]", fetchedAt = 2))
+        assertEquals(12, dao.observe("user-a").first()?.completedGameCount)
+
+        database.cacheMaintenanceDao().clearCache()
+
+        assertNull(dao.observe("user-a").first())
     }
 }

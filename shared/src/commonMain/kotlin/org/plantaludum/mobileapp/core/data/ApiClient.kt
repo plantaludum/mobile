@@ -4,6 +4,8 @@ import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logging
 import org.plantaludum.api.sdk.PlantaludumClient
+import org.plantaludum.api.sdk.api.QuizStatisticsApi
+import org.plantaludum.api.sdk.api.UserProfilesApi
 import org.plantaludum.mobileapp.config.BuildKonfig
 import org.plantaludum.mobileapp.core.i18n.getSystemLanguageTag
 
@@ -32,4 +34,8 @@ class ApiClient(
         install(acceptLanguagePlugin(languageTag))
     }
 ) {
+    // The SDK facade does not expose these two APIs yet, so they are built over its HTTP client,
+    // which carries the bearer token.
+    val userProfiles: UserProfilesApi by lazy { UserProfilesApi(BuildKonfig.API_BASE_URL.trimEnd('/'), httpClient) }
+    val quizStatistics: QuizStatisticsApi by lazy { QuizStatisticsApi(BuildKonfig.API_BASE_URL.trimEnd('/'), httpClient) }
 }

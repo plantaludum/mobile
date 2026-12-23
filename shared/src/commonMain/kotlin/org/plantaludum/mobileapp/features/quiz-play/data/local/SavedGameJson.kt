@@ -135,17 +135,3 @@ internal fun decodeOutcomes(json: String, questions: List<Question>): List<Outco
         }
     }
 }.getOrNull()
-
-/**
- * The plants asked by the questions that have an outcome other than [OutcomeJson.NOT_SHOWN].
- * Empty when the content or the outcomes cannot be read. The photos and the answers are not
- * checked, unlike [decodeContent]: a count of species needs none of them.
- */
-internal fun shownSpeciesIds(contentJson: String, outcomesJson: String): Set<String> = runCatching {
-    val questions = gameJson.decodeFromString(ContentJson.serializer(), contentJson).questions
-    val outcomes = gameJson.decodeFromString(outcomesSerializer, outcomesJson)
-    questions.zip(outcomes)
-        .filter { (_, outcome) -> outcome.type != OutcomeJson.NOT_SHOWN }
-        .map { (question, _) -> question.plant }
-        .toSet()
-}.getOrDefault(emptySet())

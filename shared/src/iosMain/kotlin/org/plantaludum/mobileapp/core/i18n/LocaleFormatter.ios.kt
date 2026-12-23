@@ -1,8 +1,7 @@
 package org.plantaludum.mobileapp.core.i18n
 
-import platform.Foundation.NSCalendar
-import platform.Foundation.NSCalendarIdentifierGregorian
-import platform.Foundation.NSCalendarUnitDay
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSDateFormatterMediumStyle
@@ -24,26 +23,18 @@ actual object PlatformLocaleFormatter : LocaleFormatter {
     actual override fun formatTime(isoTime: String): String? = hourMinute(isoTime)
 
     actual override fun relativeDay(epochMillis: Long, nowEpochMillis: Long): RelativeDay =
-        relativeDay(epochMillis, nowEpochMillis, NSLocale.currentLocale, NSTimeZone.localTimeZone)
+        relativeDay(epochMillis, nowEpochMillis, NSLocale.currentLocale, TimeZoneContext.System.currentTimeZone())
 
-    internal fun relativeDay(epochMillis: Long, nowEpochMillis: Long, locale: NSLocale, zone: NSTimeZone): RelativeDay {
-        val calendar = NSCalendar(calendarIdentifier = NSCalendarIdentifierGregorian).apply { timeZone = zone }
+    internal fun relativeDay(epochMillis: Long, nowEpochMillis: Long, locale: NSLocale, zone: TimeZone): RelativeDay {
         val date = NSDate.dateWithTimeIntervalSince1970(epochMillis / 1000.0)
-        val now = NSDate.dateWithTimeIntervalSince1970(nowEpochMillis / 1000.0)
-        // Between the starts of the two days, so that the hour of each instant does not count.
-        val days = calendar.components(
-            unitFlags = NSCalendarUnitDay,
-            fromDate = calendar.startOfDayForDate(date),
-            toDate = calendar.startOfDayForDate(now),
-            options = 0u,
-        ).day
+        val formatZone = NSTimeZone.timeZoneWithName(zone.id) ?: NSTimeZone.localTimeZone
         return relativeDay(
-            daysAgo = days,
+            daysAgo = calendarDaysAgo(epochMillis, nowEpochMillis, zone),
             weekday = {
                 NSDateFormatter().apply {
                     dateFormat = "EEEE"
                     this.locale = locale
-                    timeZone = zone
+                    timeZone = formatZone
                 }.stringFromDate(date)
             },
             date = {
@@ -51,11 +42,21 @@ actual object PlatformLocaleFormatter : LocaleFormatter {
                     dateStyle = NSDateFormatterMediumStyle
                     timeStyle = NSDateFormatterNoStyle
                     this.locale = locale
-                    timeZone = zone
+                    timeZone = formatZone
                 }.stringFromDate(date)
             },
         )
     }
+
+    actual override fun monthYear(epochMillis: Long): String =
+        monthYear(epochMillis, NSLocale.currentLocale, TimeZoneContext.System.currentTimeZone())
+
+    internal fun monthYear(epochMillis: Long, locale: NSLocale, zone: TimeZone): String =
+        NSDateFormatter().apply {
+            this.locale = locale
+            timeZone = NSTimeZone.timeZoneWithName(zone.id) ?: NSTimeZone.localTimeZone
+            setLocalizedDateFormatFromTemplate("MMMMy")
+        }.stringFromDate(NSDate.dateWithTimeIntervalSince1970(epochMillis / 1000.0))
 
     internal fun countryName(isoCode: String, locale: NSLocale): String? {
         val code = normalizedCountryCode(isoCode) ?: return null

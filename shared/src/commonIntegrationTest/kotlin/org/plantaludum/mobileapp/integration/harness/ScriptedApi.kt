@@ -8,6 +8,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
 import io.ktor.http.headersOf
+import io.ktor.util.network.UnresolvedAddressException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -16,7 +17,8 @@ import org.plantaludum.mobileapp.config.BuildKonfig
 
 /**
  * One scripted answer of the Plantaludum API. [path] is the encoded path and query, as the SDK
- * sends them. A [gate] holds the answer until the test completes it.
+ * sends them. A [gate] holds the answer until the test completes it. With [offline] the request
+ * gets no answer at all, as without network.
  */
 internal data class Reply(
     val path: String,
@@ -24,6 +26,7 @@ internal data class Reply(
     val status: HttpStatusCode = HttpStatusCode.OK,
     val method: HttpMethod = HttpMethod.Get,
     val gate: Deferred<Unit>? = null,
+    val offline: Boolean = false,
 ) {
     val route = "${method.value} ${Url(BuildKonfig.API_BASE_URL.trimEnd('/') + path)}"
 }
@@ -57,6 +60,7 @@ internal class ScriptedApi(replies: List<Reply>) : AutoCloseable {
         }
         val reply = checkNotNull(before.unused.firstOrNull { it.route == route }) { "Unexpected request: $route" }
         reply.gate?.await()
+        if (reply.offline) throw UnresolvedAddressException()
         respond(reply.json, reply.status, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
     }
 

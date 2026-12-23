@@ -99,6 +99,7 @@ kotlin {
             implementation(libs.lucide.compose)
 
             implementation(libs.kotlinx.serialization.json)
+            implementation(libs.kotlinx.datetime)
 
             implementation(libs.plantaludum.gbif.sdk)
             implementation(libs.plantaludum.api.sdk)

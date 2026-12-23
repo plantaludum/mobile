@@ -2,6 +2,7 @@ package org.plantaludum.mobileapp.features.`quiz-play`
 
 import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.TestScope
 import org.plantaludum.mobileapp.core.domain.DataError
 import org.plantaludum.mobileapp.core.domain.EmptyResult
@@ -101,6 +102,8 @@ internal class FakePhotoLoader(var failing: Set<Long> = emptySet(), var isHeld: 
 /** Records each request to send the games, with the writes of [games] done before it. */
 internal class RecordingGameSync(private val games: FakeQuizGameRepository? = null) : GameSync {
     val writesBeforeEachRequest = mutableListOf<List<String>>()
+
+    override val gamesSent = MutableSharedFlow<Unit>()
 
     override suspend fun sync() = Unit
 

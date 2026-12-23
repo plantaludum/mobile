@@ -16,8 +16,8 @@ import org.plantaludum.mobileapp.core.auth.service.SessionRepository
 import org.plantaludum.mobileapp.core.data.AUTHENTICATED_CLIENT
 import org.plantaludum.mobileapp.core.data.ApiClient
 import org.plantaludum.mobileapp.core.data.HttpClientFactory
-import org.plantaludum.mobileapp.core.domain.DeviceTimeZone
-import org.plantaludum.mobileapp.core.domain.LocalTimeZone
+import org.plantaludum.mobileapp.core.domain.Calendar
+import org.plantaludum.mobileapp.core.domain.SystemCalendar
 import org.plantaludum.mobileapp.core.domain.SystemTimeProvider
 import org.plantaludum.mobileapp.core.domain.TimeProvider
 import org.plantaludum.mobileapp.core.i18n.DeviceLanguage
@@ -60,7 +60,7 @@ val sharedModule = module {
     // Cache policy: 30-day taxon TTL, LRU bounded to 1000 entries.
     single { TaxonCachePolicy() }
     single<TimeProvider> { SystemTimeProvider }
-    single<LocalTimeZone> { DeviceTimeZone }
+    single<Calendar> { SystemCalendar }
     single { DeviceLanguage(::getSystemLanguageTag) }
     // DataStore allows one active instance per file, so every reader of the preferences file
     // shares this one.

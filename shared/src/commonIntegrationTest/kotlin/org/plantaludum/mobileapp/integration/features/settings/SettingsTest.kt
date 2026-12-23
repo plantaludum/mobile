@@ -27,8 +27,10 @@ import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTING
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SettingsScreenRoot
 import org.plantaludum.mobileapp.integration.harness.IntegrationTestScope
 import org.plantaludum.mobileapp.integration.harness.TestApp
+import org.plantaludum.mobileapp.integration.harness.accountProfileReplies
 import org.plantaludum.mobileapp.integration.harness.integrationTest
 import plantaludum.shared.generated.resources.Res
+import plantaludum.shared.generated.resources.account_member_since
 import plantaludum.shared.generated.resources.settings_about_title
 import plantaludum.shared.generated.resources.settings_account_line
 import plantaludum.shared.generated.resources.settings_guest_line
@@ -66,7 +68,7 @@ class SettingsTest {
         app.signIn("user-a", username = "alex")
         val database = app.get<PlantaludumDatabase>()
         val filled = runBlocking { database.fillEveryTable() }.toSet()
-        assertTrue(filled.containsAll(DURABLE_TABLES + "quiz" + "taxon"), "tables found: $filled")
+        assertTrue(filled.containsAll(DURABLE_TABLES + "quiz" + "taxon" + "account_profile"), "tables found: $filled")
         setScreen { SettingsScreenRoot() }
         awaitText("alex")
         awaitText(Res.string.settings_account_line)
@@ -94,7 +96,7 @@ class SettingsTest {
     }
 
     @Test
-    fun anAccountWhoseDeletionIsConfirmedEndsWithEveryTableAndThePreferencesEmpty() = integrationTest {
+    fun anAccountWhoseDeletionIsConfirmedEndsWithEveryTableAndThePreferencesEmpty() = integrationTest(*accountProfileReplies("user-a", "alex").toTypedArray()) {
         app.signIn("user-a", username = "alex", email = "alex@example.org", emailVerified = true)
         val database = app.get<PlantaludumDatabase>()
         val preferences = app.get<DataStore<Preferences>>()
@@ -104,6 +106,7 @@ class SettingsTest {
         }
         setScreen { AccountScreenRoot() }
         awaitText("alex")
+        awaitText(Res.string.account_member_since)
 
         // The server shows its confirmation page and never returns: the user closes the browser,
         // which is what the harness answers by default, and the session is then refused.
@@ -117,16 +120,18 @@ class SettingsTest {
         assertNull(app.session.tokens)
         assertEquals(emptySet(), runBlocking { database.tablesWithRows() })
         assertTrue(runBlocking { preferences.data.first() }.asMap().isEmpty())
-        awaitCalls(0)
+        // The Account screen asked for the member-since date when it opened, and nothing else.
+        awaitCalls(2)
     }
 
     @Test
-    fun aDeletionAbandonedByClosingTheBrowserKeepsTheSessionAndTheData() = integrationTest {
+    fun aDeletionAbandonedByClosingTheBrowserKeepsTheSessionAndTheData() = integrationTest(*accountProfileReplies("user-a", "alex").toTypedArray()) {
         app.signIn("user-a", username = "alex")
         val database = app.get<PlantaludumDatabase>()
         val filled = runBlocking { database.fillEveryTable() }.toSet()
         setScreen { AccountScreenRoot() }
         awaitText("alex")
+        awaitText(Res.string.account_member_since)
 
         onNodeWithTag(ACCOUNT_DELETE_TAG).performScrollTo().performClick()
 
@@ -135,7 +140,8 @@ class SettingsTest {
         assertNotNull(app.session.tokens)
         assertEquals(filled, runBlocking { database.tablesWithRows() })
         awaitText("alex")
-        awaitCalls(0)
+        // The Account screen asked for the member-since date when it opened, and nothing else.
+        awaitCalls(2)
     }
 }
 

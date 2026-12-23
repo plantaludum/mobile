@@ -36,6 +36,7 @@ internal fun testIdToken(
 internal object NoCacheMaintenance : CacheMaintenanceDao {
     override suspend fun clearQuizzes() = Unit
     override suspend fun clearTaxons() = Unit
+    override suspend fun clearAccountProfiles() = Unit
 }
 
 /** In-memory flag. [failing] makes every write throw, as a full or broken storage does. */

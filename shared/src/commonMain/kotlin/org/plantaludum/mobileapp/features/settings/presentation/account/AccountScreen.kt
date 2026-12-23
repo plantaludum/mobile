@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.ChevronLeft
 import kotlinx.coroutines.launch
 import com.composables.icons.lucide.ExternalLink
@@ -42,6 +43,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.plantaludum.mobileapp.core.ui.components.SignOutDialog
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
+import org.plantaludum.mobileapp.core.i18n.LocaleFormatter
+import org.plantaludum.mobileapp.core.i18n.PlatformLocaleFormatter
 import org.plantaludum.mobileapp.features.settings.presentation.components.SettingsEntry
 import org.plantaludum.mobileapp.features.settings.presentation.components.SettingsGroup
 import org.plantaludum.mobileapp.features.settings.presentation.components.SettingsGroupTitle
@@ -53,6 +56,7 @@ import plantaludum.shared.generated.resources.account_delete_line
 import plantaludum.shared.generated.resources.account_deletion_unavailable
 import plantaludum.shared.generated.resources.account_edit_information
 import plantaludum.shared.generated.resources.account_email
+import plantaludum.shared.generated.resources.account_member_since
 import plantaludum.shared.generated.resources.account_email_not_verified
 import plantaludum.shared.generated.resources.account_email_verified
 import plantaludum.shared.generated.resources.account_information_title
@@ -65,6 +69,7 @@ import plantaludum.shared.generated.resources.sign_out_line
 
 internal const val ACCOUNT_USERNAME_TAG = "account-username"
 internal const val ACCOUNT_EMAIL_TAG = "account-email"
+internal const val ACCOUNT_MEMBER_SINCE_TAG = "account-member-since"
 internal const val ACCOUNT_EDIT_TAG = "account-edit"
 internal const val ACCOUNT_PASSWORD_TAG = "account-password"
 internal const val ACCOUNT_SIGN_OUT_TAG = "account-sign-out"
@@ -96,16 +101,14 @@ fun AccountScreenRoot(
     }
 }
 
-/**
- * Account screen (Figma `1220:7521`). The "Member since" entry of the mockup is not drawn: the
- * session does not hold the registration date.
- */
+/** Account screen (Figma `1220:7521`). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountScreen(
     state: AccountState,
     onAction: (AccountAction) -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
+    formatter: LocaleFormatter = PlatformLocaleFormatter,
 ) {
     val snackbars = remember { SnackbarHostState() }
     val deletionUnavailable = stringResource(Res.string.account_deletion_unavailable)
@@ -167,6 +170,14 @@ fun AccountScreen(
                             modifier = Modifier.testTag(ACCOUNT_EMAIL_TAG),
                         )
                     }
+                    if (state.memberSince != null) {
+                        SettingsEntry(
+                            icon = Lucide.CalendarDays,
+                            title = stringResource(Res.string.account_member_since),
+                            line = formatter.monthYear(state.memberSince),
+                            modifier = Modifier.testTag(ACCOUNT_MEMBER_SINCE_TAG),
+                        )
+                    }
                 }
             }
             Column {
@@ -221,7 +232,12 @@ fun AccountScreen(
 private fun AccountPreview() {
     PlantaludumTheme {
         AccountScreen(
-            state = AccountState(username = "instelce", email = "firstname.lastname@example.org", isEmailVerified = true),
+            state = AccountState(
+                username = "instelce",
+                email = "firstname.lastname@example.org",
+                isEmailVerified = true,
+                memberSince = 1_773_480_600_000,
+            ),
             onAction = {},
         )
     }

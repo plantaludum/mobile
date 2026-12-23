@@ -18,6 +18,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
 import org.jetbrains.compose.resources.stringResource
+import kotlinx.datetime.TimeZoneContext
+import org.plantaludum.mobileapp.core.i18n.LocaleFormatter
+import org.plantaludum.mobileapp.core.i18n.PlatformLocaleFormatter
+import platform.Foundation.NSLocale
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
 import org.plantaludum.mobileapp.features.settings.presentation.account.ACCOUNT_DELETE_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.account.ACCOUNT_EDIT_TAG
@@ -45,6 +49,8 @@ import plantaludum.shared.generated.resources.account_title
 import plantaludum.shared.generated.resources.account_username
 import plantaludum.shared.generated.resources.sign_out
 import plantaludum.shared.generated.resources.sign_out_line
+import org.plantaludum.mobileapp.features.settings.presentation.account.ACCOUNT_MEMBER_SINCE_TAG
+import plantaludum.shared.generated.resources.account_member_since
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -60,6 +66,7 @@ private class AccountTexts {
     var manage = ""
     var username = ""
     var email = ""
+    var memberSince = ""
     var verified = ""
     var notVerified = ""
     var edit = ""
@@ -79,6 +86,7 @@ private class AccountTexts {
         manage = stringResource(Res.string.account_manage_title)
         username = stringResource(Res.string.account_username)
         email = stringResource(Res.string.account_email)
+        memberSince = stringResource(Res.string.account_member_since)
         verified = stringResource(Res.string.account_email_verified, EMAIL)
         notVerified = stringResource(Res.string.account_email_not_verified, EMAIL)
         edit = stringResource(Res.string.account_edit_information)
@@ -92,6 +100,15 @@ private class AccountTexts {
     }
 }
 
+/** 14 March 2026 at 09:30 UTC. */
+private const val MARCH_14_2026 = 1_773_480_600_000
+
+/** The device formatter with a fixed language and zone, so that the entry does not follow the simulator. */
+private object FrenchInParis : LocaleFormatter by PlatformLocaleFormatter {
+    override fun monthYear(epochMillis: Long): String =
+        PlatformLocaleFormatter.monthYear(epochMillis, NSLocale(localeIdentifier = "fr_FR"), TimeZoneContext.System.get("Europe/Paris"))
+}
+
 @OptIn(ExperimentalTestApi::class)
 class AccountScreenUiTest {
 
@@ -102,7 +119,7 @@ class AccountScreenUiTest {
         val actions = mutableListOf<AccountAction>()
         setContent {
             texts.Read()
-            PlantaludumTheme { AccountScreen(state, onAction = { actions += it }) }
+            PlantaludumTheme { AccountScreen(state, onAction = { actions += it }, formatter = FrenchInParis) }
         }
         check(texts, actions)
     }
@@ -126,6 +143,21 @@ class AccountScreenUiTest {
         assertFalse(SemanticsActions.OnClick in username.fetchSemanticsNode().config)
         assertEquals(listOf(texts.email, texts.verified), onNodeWithTag(ACCOUNT_EMAIL_TAG).spoken())
         assertTrue(EMAIL in texts.verified && texts.verified != texts.notVerified)
+    }
+
+    @Test
+    fun memberSinceShowsTheMonthAndTheYearAsAnInformation() = accountTest(account.copy(memberSince = MARCH_14_2026)) { texts, _ ->
+        val entry = onNodeWithTag(ACCOUNT_MEMBER_SINCE_TAG).performScrollTo()
+        assertEquals(listOf(texts.memberSince, "mars 2026"), entry.spoken())
+        assertFalse(SemanticsActions.OnClick in entry.fetchSemanticsNode().config)
+    }
+
+    @Test
+    fun withoutAKnownDateTheEntryIsNotShown() = accountTest(account) { texts, _ ->
+        onNodeWithTag(ACCOUNT_MEMBER_SINCE_TAG).assertDoesNotExist()
+        onNodeWithText(texts.memberSince).assertDoesNotExist()
+        onNodeWithTag(ACCOUNT_USERNAME_TAG).assertIsDisplayed()
+        onNodeWithTag(ACCOUNT_EMAIL_TAG).assertIsDisplayed()
     }
 
     @Test

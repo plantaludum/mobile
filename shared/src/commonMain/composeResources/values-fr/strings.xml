@@ -299,7 +299,6 @@
     <string name="profile_log_in">Se connecter</string>
     <string name="profile_week_title">Cette semaine</string>
     <string name="profile_finished_games">Parties terminées</string>
-    <string name="profile_species_encountered">Espèces rencontrées</string>
     <string name="profile_my_quizzes">Mes quiz</string>
     <string name="profile_quizzes_reserved_title">Réservé aux comptes</string>
     <string name="profile_quizzes_reserved_text">Créez un compte pour composer et publier vos quiz.</string>
@@ -324,6 +323,29 @@
         <item quantity="one">%1$d jour actif</item>
         <item quantity="other">%1$d jours actifs</item>
     </plurals>
+    <string name="profile_week_no_game">Aucune partie</string>
+    <string name="profile_member_since_today">Membre depuis aujourd’hui</string>
+    <plurals name="profile_member_since_days">
+        <item quantity="one">Membre depuis %1$d jour</item>
+        <item quantity="other">Membre depuis %1$d jours</item>
+    </plurals>
+    <plurals name="profile_member_since_weeks">
+        <item quantity="one">Membre depuis %1$d semaine</item>
+        <item quantity="other">Membre depuis %1$d semaines</item>
+    </plurals>
+    <plurals name="profile_member_since_months">
+        <item quantity="one">Membre depuis %1$d mois</item>
+        <item quantity="other">Membre depuis %1$d mois</item>
+    </plurals>
+    <plurals name="profile_member_since_years">
+        <item quantity="one">Membre depuis %1$d an</item>
+        <item quantity="other">Membre depuis %1$d ans</item>
+    </plurals>
+    <string name="profile_loading">Chargement du profil…</string>
+    <string name="profile_stale">Ce contenu n’est peut-être pas à jour.</string>
+    <string name="profile_error_network">Pas de connexion internet. Vérifiez votre connexion, puis réessayez.</string>
+    <string name="profile_error">Le profil n’a pas pu être chargé. Veuillez réessayer.</string>
+    <string name="profile_retry">Réessayer</string>
     <string name="profile_cd_settings">Paramètres</string>
     <string name="profile_edit">Modifier mon profil</string>
     <string name="settings_title">Paramètres</string>
@@ -352,6 +374,7 @@
     <string name="account_information_title">Informations</string>
     <string name="account_username">Pseudo</string>
     <string name="account_email">Adresse e-mail</string>
+    <string name="account_member_since">Membre depuis</string>
     <string name="account_email_verified">%1$s · vérifiée</string>
     <string name="account_email_not_verified">%1$s · non vérifiée</string>
     <string name="account_manage_title">Gérer mon compte</string>

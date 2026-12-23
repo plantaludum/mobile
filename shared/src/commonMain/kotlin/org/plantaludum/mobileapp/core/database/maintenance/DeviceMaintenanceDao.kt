@@ -35,6 +35,9 @@ interface DeviceMaintenanceDao {
     @Query("DELETE FROM seen_photo")
     suspend fun clearSeenPhotos()
 
+    @Query("DELETE FROM account_profile")
+    suspend fun clearAccountProfiles()
+
     @Transaction
     suspend fun clearEverything() {
         clearQuizTaxonCrossRefs()
@@ -44,5 +47,6 @@ interface DeviceMaintenanceDao {
         clearFavoritePendingOps()
         clearGames()
         clearSeenPhotos()
+        clearAccountProfiles()
     }
 }

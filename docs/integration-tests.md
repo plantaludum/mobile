@@ -40,6 +40,7 @@ Under `shared/src/commonIntegrationTest/kotlin/org/plantaludum/mobileapp/integra
 | `harness/TestApp.kt` | The isolated application: Koin modules and the replaced edges. |
 | `harness/ScriptedApi.kt` | `Reply` and the scripted HTTP engine. |
 | `harness/TestImages.kt` | The fake image loader. |
+| `harness/AccountProfileReplies.kt` | The replies of the two endpoints that a screen of a signed-in user asks for. |
 | `harness/*Test.kt` | Tests of the harness itself. |
 
 `androidDeviceTest` and `iosTest` only hold the `actual` Room builders, under the same
@@ -82,7 +83,7 @@ Write an integration scenario for a user action that crosses layers.
   under test.
 - **HTTP**: list every expected answer as a `Reply`. The path is the encoded path and query
   that the SDK sends; the origin comes from BuildKonfig; the method defaults to GET and the
-  status to 200. Answers of one route are served in the order given. Different routes are
+  status to 200. `offline = true` gives no answer at all, as without network. Answers of one route are served in the order given. Different routes are
   independent, so a screen may send them in any order. A request without a reply and a reply
   without a request both fail the scenario at the end, even when the data layer maps the
   exception to a domain error.
@@ -94,14 +95,17 @@ Write an integration scenario for a user action that crosses layers.
   give the reply a `CompletableDeferred<Unit>` gate and complete it afterwards. No sleep, no
   `runTest` around `integrationTest`, no replaced `Dispatchers.Main`.
 - **Texts**: read a translated label with `label(Res.string.x)` or `awaitText(Res.string.x)`,
-  after `setScreen`. Labels follow the locale of the device. Data from a fixture is matched
+  and a plural with `label(Res.plurals.x, quantity)`, after `setScreen`. Labels follow the locale of the device. Data from a fixture is matched
   literally. The API language is fixed to `TestApp.API_LANGUAGE`.
 - **State**: every scenario starts anonymous, without token, at time 0, with fresh preferences,
   an empty preferences file (`DataStore<Preferences>`, deleted on close) and an empty database.
   Seed through the real DAO (`app.get<FavoriteDao>()`) before `setScreen`.
 - **Session**: the production `SessionRepository` runs over `TestSession` (`app.session`), which
   stands for the authentication server and the browser and starts signed out. Sign in with
-  `app.signIn("subject", username = ...)`, before or after `setScreen`. The browser is out of
+  `app.signIn("subject", username = ...)`, before or after `setScreen`. The profile screen and the
+  Account screen of a signed-in user ask for the profile of the account when they open: give them
+  `accountProfileReplies(subject, ...)` or `accountProfileOffline()` (`harness/AccountProfileReplies.kt`),
+  whose week is the one of time 0 in UTC. The browser is out of
   reach, so say what it brings back: `app.session.signsInAs` for the login page (null closes it
   without signing in), `app.session.accountAction` for an account page (by default the browser is
   closed without an answer), `app.session.refusesRenewal` for a session that the server refuses,

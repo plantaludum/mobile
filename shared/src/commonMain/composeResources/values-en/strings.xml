@@ -299,7 +299,6 @@
     <string name="profile_log_in">Log in</string>
     <string name="profile_week_title">This week</string>
     <string name="profile_finished_games">Finished games</string>
-    <string name="profile_species_encountered">Species encountered</string>
     <string name="profile_my_quizzes">My quizzes</string>
     <string name="profile_quizzes_reserved_title">Reserved to accounts</string>
     <string name="profile_quizzes_reserved_text">Create an account to compose and publish your quizzes.</string>
@@ -324,6 +323,29 @@
         <item quantity="one">%1$d active day</item>
         <item quantity="other">%1$d active days</item>
     </plurals>
+    <string name="profile_week_no_game">No game</string>
+    <string name="profile_member_since_today">Member since today</string>
+    <plurals name="profile_member_since_days">
+        <item quantity="one">Member since %1$d day</item>
+        <item quantity="other">Member since %1$d days</item>
+    </plurals>
+    <plurals name="profile_member_since_weeks">
+        <item quantity="one">Member since %1$d week</item>
+        <item quantity="other">Member since %1$d weeks</item>
+    </plurals>
+    <plurals name="profile_member_since_months">
+        <item quantity="one">Member since %1$d month</item>
+        <item quantity="other">Member since %1$d months</item>
+    </plurals>
+    <plurals name="profile_member_since_years">
+        <item quantity="one">Member since %1$d year</item>
+        <item quantity="other">Member since %1$d years</item>
+    </plurals>
+    <string name="profile_loading">Loading the profile…</string>
+    <string name="profile_stale">This content may not be up to date.</string>
+    <string name="profile_error_network">No internet connection. Check your connection, then try again.</string>
+    <string name="profile_error">The profile could not be loaded. Please try again.</string>
+    <string name="profile_retry">Retry</string>
     <string name="profile_cd_settings">Settings</string>
     <string name="profile_edit">Edit my profile</string>
     <string name="settings_title">Settings</string>
@@ -352,6 +374,7 @@
     <string name="account_information_title">Information</string>
     <string name="account_username">Username</string>
     <string name="account_email">Email address</string>
+    <string name="account_member_since">Member since</string>
     <string name="account_email_verified">%1$s · verified</string>
     <string name="account_email_not_verified">%1$s · not verified</string>
     <string name="account_manage_title">Manage my account</string>

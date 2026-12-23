@@ -22,7 +22,6 @@ import org.plantaludum.mobileapp.features.`quiz-play`.data.local.listPhoto
 import org.plantaludum.mobileapp.features.`quiz-play`.data.local.rightCount
 import org.plantaludum.mobileapp.features.`quiz-play`.data.local.toColumn
 import org.plantaludum.mobileapp.features.`quiz-play`.data.local.toEntity
-import org.plantaludum.mobileapp.features.`quiz-play`.data.local.toFinishedGameOrNull
 import org.plantaludum.mobileapp.features.`quiz-play`.data.local.toGameInProgress
 import org.plantaludum.mobileapp.features.`quiz-play`.data.local.toRecentQuizOrNull
 import org.plantaludum.mobileapp.features.`quiz-play`.data.local.toSavedGameOrNull
@@ -59,7 +58,7 @@ class DefaultQuizGameRepository(
     }
 
     override fun observeFinishedGames(): Flow<List<FinishedGame>> = subjects.flatMapLatest { subject ->
-        dao.observeCompleted(subject).map { rows -> rows.mapNotNull { it.toFinishedGameOrNull() } }
+        dao.observeCompleted(subject).map { endTimes -> endTimes.map(::FinishedGame) }
     }.flowOn(Dispatchers.Default)
 
     override suspend fun hasGameInProgress(): Boolean = dao.getInProgress(subject).firstReadable() != null

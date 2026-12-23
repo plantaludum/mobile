@@ -1,7 +1,12 @@
 package org.plantaludum.mobileapp.core.i18n
 
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
+
 /**
- * Formats API values for the device locale, without a date-time library.
+ * Formats API values for the device locale.
  * Every function tolerates a bad input and never throws.
  */
 interface LocaleFormatter {
@@ -19,6 +24,9 @@ interface LocaleFormatter {
      * device. It counts calendar days, not spans of 24 hours: one minute before midnight is yesterday.
      */
     fun relativeDay(epochMillis: Long, nowEpochMillis: Long): RelativeDay
+
+    /** Month in full and year of the instant [epochMillis], in the device language and time zone: "March 2026". */
+    fun monthYear(epochMillis: Long): String
 }
 
 /** The day of a past event, as a list of recent items names it. */
@@ -47,12 +55,19 @@ internal fun relativeDay(daysAgo: Long, weekday: () -> String, date: () -> Strin
     else -> RelativeDay.Date(date())
 }
 
+/** Calendar days from the local date of [epochMillis] to the local date of [nowEpochMillis] in [zone]. */
+internal fun calendarDaysAgo(epochMillis: Long, nowEpochMillis: Long, zone: TimeZone): Long {
+    fun dateOf(millis: Long) = Instant.fromEpochMilliseconds(millis).toLocalDateTime(zone).date
+    return dateOf(epochMillis).daysUntil(dateOf(nowEpochMillis)).toLong()
+}
+
 /** The formatter backed by the platform: `java.util`/`java.text` on Android, Foundation on iOS. */
 expect object PlatformLocaleFormatter : LocaleFormatter {
     override fun countryName(isoCode: String): String?
     override fun formatDate(isoDate: String): String
     override fun formatTime(isoTime: String): String?
     override fun relativeDay(epochMillis: Long, nowEpochMillis: Long): RelativeDay
+    override fun monthYear(epochMillis: Long): String
 }
 
 private val ISO_COUNTRY = Regex("^[A-Z]{2}$")

@@ -24,6 +24,10 @@ import org.plantaludum.mobileapp.core.auth.service.TestAuthenticator
 import org.plantaludum.mobileapp.core.auth.service.testIdToken
 import org.plantaludum.mobileapp.core.auth.service.testSessionRepository
 import org.plantaludum.mobileapp.core.auth.service.tokenEndpoint
+import org.plantaludum.mobileapp.core.domain.DataError
+import org.plantaludum.mobileapp.core.domain.Result
+import org.plantaludum.mobileapp.features.profile.FakeAccountProfileRepository
+import org.plantaludum.mobileapp.features.profile.accountProfile
 import org.plantaludum.mobileapp.features.settings.presentation.account.AccountAction
 import org.plantaludum.mobileapp.features.settings.presentation.account.AccountState
 import org.plantaludum.mobileapp.features.settings.presentation.account.AccountViewModel
@@ -58,6 +62,7 @@ class AccountViewModelTest {
     private val auth = TestAuthenticator(stored = tokens())
     private val wipe = FakeDeviceWipe(onWipe = { auth.stored = null })
     private lateinit var session: SessionRepository
+    private val accountProfiles = FakeAccountProfileRepository()
 
     private val alex = AccountState(username = "alex", email = "alex@example.org", isEmailVerified = true)
 
@@ -69,7 +74,7 @@ class AccountViewModelTest {
     private fun TestScope.viewModel(): AccountViewModel {
         session = testSessionRepository(auth, backgroundScope, wipe = wipe)
         settle()
-        val viewModel = AccountViewModel(session, session)
+        val viewModel = AccountViewModel(session, session, accountProfiles)
         backgroundScope.launch { viewModel.state.collect {} }
         settle()
         return viewModel
@@ -79,6 +84,48 @@ class AccountViewModelTest {
 
     @Test
     fun theScreenShowsTheUsernameAndTheEmailWithItsVerificationState() = runTest(dispatcher) {
+        assertEquals(alex, viewModel().state.value)
+    }
+
+    @Test
+    fun theMemberSinceDateIsTheOneKeptAndTheAccountIsAskedOnceWhenTheScreenOpens() = runTest(dispatcher) {
+        val kept = accountProfile()
+        accountProfiles.kept.value = kept
+
+        val viewModel = viewModel()
+
+        assertEquals(alex.copy(memberSince = kept.memberSince!!.toEpochMilliseconds()), viewModel.state.value)
+        assertEquals(1, accountProfiles.refreshCalls)
+    }
+
+    @Test
+    fun theDateReceivedWhileTheScreenIsShownAppears() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        assertEquals(alex, viewModel.state.value)
+
+        val received = accountProfile()
+        accountProfiles.kept.value = received
+        settle()
+
+        assertEquals(received.memberSince!!.toEpochMilliseconds(), viewModel.state.value.memberSince)
+    }
+
+    @Test
+    fun withoutNetworkTheDateKeptIsShownAndWithoutADateNothingIs() = runTest(dispatcher) {
+        accountProfiles.onRefresh = { Result.Error(DataError.Remote.NO_INTERNET) }
+
+        // No date was ever received: the account is shown as before, with no error.
+        assertEquals(alex, viewModel().state.value)
+
+        val kept = accountProfile()
+        accountProfiles.kept.value = kept
+        assertEquals(alex.copy(memberSince = kept.memberSince!!.toEpochMilliseconds()), viewModel().state.value)
+    }
+
+    @Test
+    fun anAccountWithoutAKnownDateShowsNoEntry() = runTest(dispatcher) {
+        accountProfiles.kept.value = accountProfile(memberSince = null)
+
         assertEquals(alex, viewModel().state.value)
     }
 

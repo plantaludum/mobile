@@ -19,6 +19,9 @@ dependencies {
 
     implementation(libs.androidx.activity.compose)
 
+    // kotlinx-datetime runs on `java.time`, which is missing below API 26.
+    coreLibraryDesugaring(libs.android.desugarJdkLibs)
+
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
 }
@@ -46,6 +49,7 @@ android {
         }
     }
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }

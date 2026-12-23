@@ -25,8 +25,8 @@ import com.composables.icons.lucide.Settings
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
-import org.plantaludum.mobileapp.features.profile.domain.DayActivity
 import org.plantaludum.mobileapp.features.profile.domain.GuestFigures
+import org.plantaludum.mobileapp.features.profile.domain.MemberSince
 import org.plantaludum.mobileapp.features.profile.presentation.components.AccountProfileContent
 import org.plantaludum.mobileapp.features.profile.presentation.components.GuestProfileContent
 import plantaludum.shared.generated.resources.Res
@@ -56,7 +56,8 @@ fun ProfileScreenRoot(
             }
         }
     }
-    // The week is computed again at each return to the screen, so that it does not outlive Sunday in the background.
+    // The week is computed again and the account is asked again at each return to the screen, so that
+    // neither outlives a stay in the background.
     LifecycleResumeEffect(viewModel) {
         viewModel.onAction(ProfileAction.OnResume)
         onPauseOrDispose { }
@@ -123,11 +124,7 @@ private fun GuestProfilePreview() {
             state = ProfileState.Guest(
                 figures = GuestFigures(
                     finishedGames = 5,
-                    speciesEncountered = 17,
-                    week = listOf(
-                        DayActivity.EMPTY, DayActivity.LIGHT, DayActivity.EMPTY, DayActivity.EMPTY,
-                        DayActivity.STRONG, DayActivity.EMPTY, DayActivity.EMPTY,
-                    ),
+                    week = listOf(0, 1, 0, 0, 2, 0, 0),
                 ),
             ),
             onAction = {},
@@ -144,20 +141,47 @@ private fun GuestProfileFrenchPreview() = GuestProfilePreview()
 private fun GuestProfileWithoutGamePreview() {
     PlantaludumTheme {
         ProfileScreen(
-            state = ProfileState.Guest(figures = GuestFigures(0, 0, List(7) { DayActivity.EMPTY })),
+            state = ProfileState.Guest(figures = GuestFigures(finishedGames = 0, week = List(7) { 0 })),
             onAction = {},
         )
     }
 }
 
-@Preview
+private val previewFigures = AccountFigures(memberSince = MemberSince.Weeks(3), finishedGames = 12, week = listOf(1, 0, 0, 2, 0, 0, 0))
+
 @Composable
-private fun AccountProfilePreview() {
+private fun AccountPreview(content: AccountContent) {
     PlantaludumTheme {
-        ProfileScreen(state = ProfileState.Account(username = "alex", initials = "AM"), onAction = {})
+        ProfileScreen(state = ProfileState.Account(username = "alex", initials = "AM", content = content), onAction = {})
     }
 }
+
+@Preview
+@Composable
+private fun AccountProfilePreview() = AccountPreview(AccountContent.Loaded(previewFigures))
 
 @Preview(locale = "fr")
 @Composable
 private fun AccountProfileFrenchPreview() = AccountProfilePreview()
+
+@Preview
+@Composable
+private fun AccountProfileWithoutGamePreview() =
+    AccountPreview(AccountContent.Loaded(AccountFigures(memberSince = MemberSince.Today, finishedGames = 0, week = List(7) { 0 })))
+
+@Preview
+@Composable
+private fun AccountProfileStalePreview() =
+    AccountPreview(AccountContent.Loaded(previewFigures.copy(memberSince = null, week = null), isStale = true))
+
+@Preview
+@Composable
+private fun AccountProfileLoadingPreview() = AccountPreview(AccountContent.Loading)
+
+@Preview
+@Composable
+private fun AccountProfileNoConnectionPreview() = AccountPreview(AccountContent.Error(AccountErrorKind.NO_CONNECTION))
+
+@Preview(locale = "fr")
+@Composable
+private fun AccountProfileErrorPreview() = AccountPreview(AccountContent.Error(AccountErrorKind.OTHER))

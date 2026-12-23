@@ -284,7 +284,6 @@ class QuizGameStoreTest {
         val counted = finished()
 
         assertEquals(2, counted.size)
-        assertEquals(setOf("1", "2", "3", "4"), counted.first().speciesIds)
         assertTrue(counted[0].endedAt < counted[1].endedAt)
     }
 
@@ -299,25 +298,11 @@ class QuizGameStoreTest {
     }
 
     @Test
-    fun aQuestionPassedWithoutItsPhotoBringsNoSpecies() = runBlocking {
-        val played = listOf(Played.RIGHT) + List(7) { Played.NOT_SHOWN }
-        val game = savedGame("g1", played = played, status = GameStatus.COMPLETED)
-        games.start(savedGame("g1"))
-
-        games.complete(game)
-
-        assertEquals(setOf(game.state.questions.first().plant.taxonId), finished().single().speciesIds)
-    }
-
-    @Test
-    fun aFinishedGameWithUnreadableContentCountsWithoutSpecies() = runBlocking {
+    fun aFinishedGameWithUnreadableContentIsStillCounted() = runBlocking {
         val row = finishedGame("g1").toEntity(ownerSubject = null, now = 10).copy(endedAt = 20, contentJson = "not json")
         database.quizGameDao().insert(row)
 
-        val counted = finished().single()
-
-        assertEquals(20, counted.endedAt)
-        assertEquals(emptySet(), counted.speciesIds)
+        assertEquals(20, finished().single().endedAt)
     }
 
     @Test

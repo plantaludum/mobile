@@ -32,7 +32,8 @@ import org.plantaludum.mobileapp.core.auth.service.SessionRepository
 import org.plantaludum.mobileapp.core.data.ApiClient
 import org.plantaludum.mobileapp.core.database.PlantaludumDatabase
 import org.plantaludum.mobileapp.core.database.di.databaseModule
-import org.plantaludum.mobileapp.core.domain.LocalTimeZone
+import org.plantaludum.mobileapp.core.domain.Calendar
+import org.plantaludum.mobileapp.core.domain.FixedCalendar
 import org.plantaludum.mobileapp.core.domain.AppVersion
 import org.plantaludum.mobileapp.core.domain.TimeProvider
 import org.plantaludum.mobileapp.core.i18n.DeviceLanguage
@@ -90,7 +91,7 @@ internal class TestApp(
         single { AccountGate(get<ProfileSource>()) { client.httpClient.clearAuthTokens() } }
         single { TimeProvider { 0L } }
         single { AppVersion { VERSION } }
-        single { LocalTimeZone { 0L } }
+        single<Calendar> { FixedCalendar() }
         single { TaxonCachePolicy() }
         single { scope }
         single<DataStore<Preferences>> { preferences }

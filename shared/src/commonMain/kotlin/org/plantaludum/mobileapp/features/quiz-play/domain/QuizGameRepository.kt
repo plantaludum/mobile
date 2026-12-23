@@ -19,10 +19,7 @@ interface QuizGameRepository {
     /** The [RECENT_QUIZ_LIMIT] quizzes finished most recently, each with its last finished game. */
     val recentQuizzes: Flow<List<RecentQuiz>>
 
-    /**
-     * Every finished game, oldest first. Abandoned games and the game in progress are left out.
-     * Each emission decodes the content of every game, so collect it only while it is shown.
-     */
+    /** Every finished game, oldest first. Abandoned games and the game in progress are left out. */
     fun observeFinishedGames(): Flow<List<FinishedGame>>
 
     suspend fun hasGameInProgress(): Boolean

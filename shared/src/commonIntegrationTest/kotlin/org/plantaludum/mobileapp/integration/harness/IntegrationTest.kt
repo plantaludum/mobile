@@ -11,7 +11,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
+import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 internal const val WAIT_TIMEOUT_MILLIS = 5_000L
@@ -41,6 +43,8 @@ internal class IntegrationTestScope(
 
     private val requestedLabels = mutableStateListOf<StringResource>()
     private val labels = mutableStateMapOf<StringResource, String>()
+    private val requestedPlurals = mutableStateListOf<Pair<PluralStringResource, Int>>()
+    private val plurals = mutableStateMapOf<Pair<PluralStringResource, Int>, String>()
 
     /** Shows a production screen root inside the Koin context of [app]. Call it once. */
     fun setScreen(screen: @Composable () -> Unit) = ui.setContent {
@@ -48,6 +52,9 @@ internal class IntegrationTestScope(
             // Labels are resolved inside the composition, so that they follow the same locale
             // as the screen under test whatever the language of the device.
             requestedLabels.forEach { resource -> key(resource) { labels[resource] = stringResource(resource) } }
+            requestedPlurals.forEach { request ->
+                key(request) { plurals[request] = pluralStringResource(request.first, request.second, request.second) }
+            }
             screen()
         }
     }
@@ -57,6 +64,14 @@ internal class IntegrationTestScope(
         ui.runOnUiThread { if (resource !in requestedLabels) requestedLabels += resource }
         waitUntil { resource in labels }
         return labels.getValue(resource)
+    }
+
+    /** The translation of the plural [resource] for [quantity], as the screen shows it. Needs [setScreen] first. */
+    fun label(resource: PluralStringResource, quantity: Int): String {
+        val request = resource to quantity
+        ui.runOnUiThread { if (request !in requestedPlurals) requestedPlurals += request }
+        waitUntil { request in plurals }
+        return plurals.getValue(request)
     }
 
     fun waitUntil(condition: () -> Boolean) = ui.waitUntil(timeoutMillis = WAIT_TIMEOUT_MILLIS, condition = condition)
