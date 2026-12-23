@@ -5,13 +5,13 @@ package org.plantaludum.mobileapp.core.auth.browser
 import org.plantaludum.mobileapp.core.auth.model.AuthException
 import org.plantaludum.mobileapp.core.auth.model.TokenSet
 
-import cocoapods.AppAuth.OIDAuthState
-import cocoapods.AppAuth.OIDAuthorizationRequest
-import cocoapods.AppAuth.OIDExternalUserAgentIOS
-import cocoapods.AppAuth.OIDExternalUserAgentSessionProtocol
-import cocoapods.AppAuth.OIDResponseTypeCode
-import cocoapods.AppAuth.OIDServiceConfiguration
-import cocoapods.AppAuth.OIDTokenResponse
+import swiftPMImport.Plantaludum.shared.OIDAuthState
+import swiftPMImport.Plantaludum.shared.OIDAuthorizationRequest
+import swiftPMImport.Plantaludum.shared.OIDExternalUserAgentIOS
+import swiftPMImport.Plantaludum.shared.OIDExternalUserAgentSessionProtocol
+import swiftPMImport.Plantaludum.shared.OIDResponseTypeCode
+import swiftPMImport.Plantaludum.shared.OIDServiceConfiguration
+import swiftPMImport.Plantaludum.shared.OIDTokenResponse
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.suspendCancellableCoroutine
 import platform.Foundation.NSError

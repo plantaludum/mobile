@@ -1,6 +1,6 @@
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -13,17 +13,24 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.androidx.room)
 
-    alias(libs.plugins.kotlinCocoapods)
-
     alias(libs.plugins.buildkonfig)
 }
 
 kotlin {
-    // The iOS framework is produced and integrated through the CocoaPods plugin
-    // (see the `cocoapods {}` block) — not via embedAndSign — because the shared
-    // module has a CocoaPods dependency (AppAuth).
-    iosArm64()
-    iosSimulatorArm64()
+    listOf(
+        iosArm64(),
+        iosSimulatorArm64(),
+    ).forEach { iosTarget ->
+        iosTarget.binaries.framework {
+            // Module name imported from Swift (`import Shared`).
+            baseName = "Shared"
+
+            // Static, because the SwiftPM import does not support every case of a dynamic
+            // Kotlin/Native framework.
+            isStatic = true
+            linkerOpts.add("-lsqlite3")
+        }
+    }
     
     androidLibrary {
        namespace = "org.plantaludum.mobileapp.shared"
@@ -127,44 +134,16 @@ kotlin {
         }
     }
 
-    cocoapods {
-        // Required properties
-        // Specify the required Pod version here
-        // Otherwise, the Gradle project version is used
-        version = "1.0"
-        summary = "Plantaludum shared KMP module"
-        homepage = "https://plantaludum.org"
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
+    swiftPMDependencies {
+        iosMinimumDeploymentTarget.set("15.0")
 
-        ios.deploymentTarget = "15.0"
-
-        // Lets Gradle sync run `pod install` for the iOS app automatically.
-        podfile = project.file("../iosApp/Podfile")
-
-        pod("AppAuth") {
-            version = "~> 3.0.0"
-        }
-
-        // Optional properties
-        // Configure the Pod name here instead of changing the Gradle project name
-        // name = "MyCocoaPod"
-
-        framework {
-            // Module name imported from Swift (`import Shared`).
-            baseName = "Shared"
-
-            // Static: the app links AppAuth (provided by CocoaPods) at its final
-            // link step, instead of the Kotlin framework having to link it itself.
-            isStatic = true
-            // Dependency export
-            // Uncomment and specify another project module if you have one:
-            // export(project(":<your other KMP module>"))
-            transitiveExport = false // This is default.
-            linkerOpts.add("-lsqlite3")
-        }
-
-        // Maps custom Xcode configuration to NativeBuildType
-        xcodeConfigurationToNativeBuildType["CUSTOM_DEBUG"] = NativeBuildType.DEBUG
-        xcodeConfigurationToNativeBuildType["CUSTOM_RELEASE"] = NativeBuildType.RELEASE
+        // An exact version, so that a refresh of the lock file cannot move AppAuth.
+        swiftPackage(
+            url = url("https://github.com/openid/AppAuth-iOS.git"),
+            version = exact(libs.versions.appauth.ios.get()),
+            products = listOf(product("AppAuth")),
+        )
     }
 }
 
@@ -215,33 +194,6 @@ buildkonfig {
     targetConfigs("dev") {
         create("android") {
             buildConfigField(STRING, "API_BASE_URL", devApiBaseUrlOverride ?: "http://10.0.2.2:8081")
-        }
-    }
-}
-
-tasks.matching { it.name.startsWith("podGen") }.configureEach {
-    doLast {
-        val podfile = layout.buildDirectory
-            .file("cocoapods/synthetic/ios/Podfile")
-            .get()
-            .asFile
-
-        if (podfile.exists()) {
-            val content = podfile.readText()
-            if (!content.contains("post_install")) {
-                podfile.appendText(
-                    """
-
-                    post_install do |installer|
-                      installer.pods_project.targets.each do |target|
-                        target.build_configurations.each do |config|
-                          config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
-                        end
-                      end
-                    end
-                    """.trimIndent()
-                )
-            }
         }
     }
 }

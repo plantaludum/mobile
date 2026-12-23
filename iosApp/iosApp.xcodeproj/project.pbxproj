@@ -7,18 +7,15 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		9A9EE24643ACAAAED49D7DB3 /* Pods_iosApp.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4055CFBF12A260B7CAFAFB6C /* Pods_iosApp.framework */; };
+		F3CDEFDA9DB7EB8D1C36A6C1 /* KotlinMultiplatformLinkedPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 06B35700D00CE48B8B6408E9 /* KotlinMultiplatformLinkedPackage */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		086C649208C5EF5DBC54C33E /* Pods-iosApp.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-iosApp.release.xcconfig"; path = "Target Support Files/Pods-iosApp/Pods-iosApp.release.xcconfig"; sourceTree = "<group>"; };
-		4055CFBF12A260B7CAFAFB6C /* Pods_iosApp.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_iosApp.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		4F144A11B77BB7E180C0D290 /* Plantaludum.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Plantaludum.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		9971C5E7CF6E05150824FBD3 /* Pods-iosApp.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-iosApp.debug.xcconfig"; path = "Target Support Files/Pods-iosApp/Pods-iosApp.debug.xcconfig"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		0B395E3525A5F4976596CC59 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+		0B395E3525A5F4976596CC59 /* Exceptions for "iosApp" folder in "iosApp" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
@@ -38,7 +35,7 @@
 		913DB0E02628EF82D41DB2A9 /* iosApp */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				0B395E3525A5F4976596CC59 /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
+				0B395E3525A5F4976596CC59 /* Exceptions for "iosApp" folder in "iosApp" target */,
 			);
 			path = iosApp;
 			sourceTree = "<group>";
@@ -50,39 +47,19 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				9A9EE24643ACAAAED49D7DB3 /* Pods_iosApp.framework in Frameworks */,
+				F3CDEFDA9DB7EB8D1C36A6C1 /* KotlinMultiplatformLinkedPackage in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		188F792EA07AB50E02296B40 /* Frameworks */ = {
-			isa = PBXGroup;
-			children = (
-				4055CFBF12A260B7CAFAFB6C /* Pods_iosApp.framework */,
-			);
-			name = Frameworks;
-			sourceTree = "<group>";
-		};
-		553ADD4E376DCF12DDDD3F02 /* Pods */ = {
-			isa = PBXGroup;
-			children = (
-				9971C5E7CF6E05150824FBD3 /* Pods-iosApp.debug.xcconfig */,
-				086C649208C5EF5DBC54C33E /* Pods-iosApp.release.xcconfig */,
-			);
-			name = Pods;
-			path = Pods;
-			sourceTree = "<group>";
-		};
 		62E858148C788F06FBF114BC = {
 			isa = PBXGroup;
 			children = (
 				18F9385772FE8FE4184B1E09 /* Configuration */,
 				913DB0E02628EF82D41DB2A9 /* iosApp */,
 				D30AFB5CCF951AD9688A7E67 /* Products */,
-				553ADD4E376DCF12DDDD3F02 /* Pods */,
-				188F792EA07AB50E02296B40 /* Frameworks */,
 			);
 			sourceTree = "<group>";
 		};
@@ -101,12 +78,10 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 23BE0D28A6F45D88B027F423 /* Build configuration list for PBXNativeTarget "iosApp" */;
 			buildPhases = (
-				95EE1EADEF6EC128CC935AA7 /* [CP] Check Pods Manifest.lock */,
+				A8019DE5CFE835809913A41B /* Compile Kotlin Framework */,
 				B7AB4B0F21EA71216B316260 /* Sources */,
 				81F835B1033A4CCA844B8D9E /* Frameworks */,
 				51508A9F02CF1EB5B5F18A0F /* Resources */,
-				562243C065A580B81746356E /* [CP] Embed Pods Frameworks */,
-				77FE7BA5DA1BEE5011AF3F5A /* [CP] Copy Pods Resources */,
 			);
 			buildRules = (
 			);
@@ -116,6 +91,9 @@
 				913DB0E02628EF82D41DB2A9 /* iosApp */,
 			);
 			name = iosApp;
+			packageProductDependencies = (
+				06B35700D00CE48B8B6408E9 /* KotlinMultiplatformLinkedPackage */,
+			);
 			productName = iosApp;
 			productReference = 4F144A11B77BB7E180C0D290 /* Plantaludum.app */;
 			productType = "com.apple.product-type.application";
@@ -144,6 +122,9 @@
 			);
 			mainGroup = 62E858148C788F06FBF114BC;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				71D5076F97865A2081B237D5 /* XCLocalSwiftPackageReference "KotlinMultiplatformLinkedPackage" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = D30AFB5CCF951AD9688A7E67 /* Products */;
 			projectDirPath = "";
@@ -165,61 +146,24 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		562243C065A580B81746356E /* [CP] Embed Pods Frameworks */ = {
+		A8019DE5CFE835809913A41B /* Compile Kotlin Framework */ = {
 			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-iosApp/Pods-iosApp-frameworks-${CONFIGURATION}-input-files.xcfilelist",
-			);
-			name = "[CP] Embed Pods Frameworks";
-			outputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-iosApp/Pods-iosApp-frameworks-${CONFIGURATION}-output-files.xcfilelist",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-iosApp/Pods-iosApp-frameworks.sh\"\n";
-			showEnvVarsInLog = 0;
-		};
-		77FE7BA5DA1BEE5011AF3F5A /* [CP] Copy Pods Resources */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-iosApp/Pods-iosApp-resources-${CONFIGURATION}-input-files.xcfilelist",
-			);
-			name = "[CP] Copy Pods Resources";
-			outputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-iosApp/Pods-iosApp-resources-${CONFIGURATION}-output-files.xcfilelist",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-iosApp/Pods-iosApp-resources.sh\"\n";
-			showEnvVarsInLog = 0;
-		};
-		95EE1EADEF6EC128CC935AA7 /* [CP] Check Pods Manifest.lock */ = {
-			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			inputFileListPaths = (
 			);
 			inputPaths = (
-				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
-				"${PODS_ROOT}/Manifest.lock",
 			);
-			name = "[CP] Check Pods Manifest.lock";
+			name = "Compile Kotlin Framework";
 			outputFileListPaths = (
 			);
 			outputPaths = (
-				"$(DERIVED_FILE_DIR)/Pods-iosApp-checkManifestLockResult.txt",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
-			showEnvVarsInLog = 0;
+			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\n./gradlew :shared:embedAndSignAppleFrameworkForXcode -i";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -294,7 +238,6 @@
 		};
 		7976BEDDD5D40B87366A7088 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 9971C5E7CF6E05150824FBD3 /* Pods-iosApp.debug.xcconfig */;
 			buildSettings = {
 				ARCHS = arm64;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -304,6 +247,7 @@
 				DEVELOPMENT_ASSET_PATHS = "\"iosApp/Preview Content\"";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = iosApp/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -388,7 +332,6 @@
 		};
 		DE478FD1A26ED261CE290F59 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 086C649208C5EF5DBC54C33E /* Pods-iosApp.release.xcconfig */;
 			buildSettings = {
 				ARCHS = arm64;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -398,6 +341,7 @@
 				DEVELOPMENT_ASSET_PATHS = "\"iosApp/Preview Content\"";
 				DEVELOPMENT_TEAM = "${TEAM_ID}";
 				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = iosApp/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -437,6 +381,20 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		71D5076F97865A2081B237D5 /* XCLocalSwiftPackageReference "KotlinMultiplatformLinkedPackage" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = KotlinMultiplatformLinkedPackage;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		06B35700D00CE48B8B6408E9 /* KotlinMultiplatformLinkedPackage */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KotlinMultiplatformLinkedPackage;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 552BA5CFC4EC9087030B792F /* Project object */;
 }

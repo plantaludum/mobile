@@ -18,10 +18,13 @@ to this one. `openspec/config.yaml` points to it, so `openspec` commands run fro
 ## Modules
 
 - `:shared`: all shared code and the Compose UI. Targets: Android, `iosArm64`,
-  `iosSimulatorArm64`. The iOS framework `Shared` is integrated with CocoaPods because of the
-  AppAuth pod.
+  `iosSimulatorArm64`. The Xcode project builds the static iOS framework `Shared` through a
+  Gradle build phase (`embedAndSignAppleFrameworkForXcode`). AppAuth for iOS is a Swift package
+  declared in `swiftPMDependencies {}` of `shared/build.gradle.kts`, and its APIs are imported
+  from `swiftPMImport.Plantaludum.shared`.
 - `:androidApp`: Android entry point.
-- `iosApp/`: Xcode project, not a Gradle module. Open `iosApp.xcworkspace`, not `.xcodeproj`.
+- `iosApp/`: Xcode project, not a Gradle module. Open `iosApp.xcodeproj`. It links the Swift
+  packages of `:shared` through the generated package `iosApp/KotlinMultiplatformLinkedPackage`.
 - `includeBuild("../api/sdk")`: the API SDK comes from the sibling `api` repository, so the
   build needs `../api`. It serves local development; a final validation uses the published SDK
   version.
@@ -63,6 +66,11 @@ Repositories return `core/domain/Result`, not exceptions. Errors implement `core
 - **Dependencies**: declare every version in `gradle/libs.versions.toml`, never in a module build.
 - **API calls**: use the generated SDK through the existing data layer. No ad hoc HTTP route or
   duplicated DTO in a feature.
+- **Swift packages**: when a package of `swiftPMDependencies {}` is added, removed or changes
+  version, build once and commit the regenerated `iosApp/KotlinMultiplatformLinkedPackage/`,
+  `.swiftpm-locks/` and the `Package.resolved` of `iosApp.xcodeproj` with the build script. The
+  first Xcode build after such a change fails once with "Synthetic project regenerated": build
+  again.
 - **Configuration**: `BuildKonfig` supplies Keycloak and API URLs. Never hardcode one. The flavor
   is `dev` by default; use `-Pbuildkonfig.flavor=prod` for production.
 - **Persistence**: one Room database. Network first, then cache as a best-effort fallback. Do not
