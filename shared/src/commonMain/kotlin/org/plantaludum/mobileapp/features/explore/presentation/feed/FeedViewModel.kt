@@ -1,5 +1,7 @@
 package org.plantaludum.mobileapp.features.explore.presentation.feed
 
+import org.plantaludum.mobileapp.core.network.ConnectionRestored
+import org.plantaludum.mobileapp.core.network.NoConnectionRestored
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
@@ -31,6 +33,7 @@ class FeedViewModel(
     private val quizRepository: QuizRepository,
     private val profileSource: ProfileSource,
     private val favoriteRepository: FavoriteRepository,
+    private val connection: ConnectionRestored = NoConnectionRestored,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(FeedState())
@@ -42,6 +45,7 @@ class FeedViewModel(
         observeProfile()
         observeFavorites()
         loadFirstPage()
+        connection.restored.onEach { reloadAfterRestoredConnection() }.launchIn(viewModelScope)
     }
 
     fun onAction(action: FeedAction) {
@@ -61,6 +65,34 @@ class FeedViewModel(
             loadNextPage()
         } else {
             loadFirstPage()
+        }
+    }
+
+    /** A list received from the server stays as it is: only a fallback or a failure is loaded again. */
+    private fun reloadAfterRestoredConnection() {
+        val current = _state.value
+        when {
+            current.isFromCache && current.quizzes.isNotEmpty() -> replaceSavedList()
+            current.error != null -> loadFirstPage()
+            current.loadMoreError -> retry()
+        }
+    }
+
+    /**
+     * Loads the first page behind the saved list and shows it only when it comes from the server:
+     * a reload that fails leaves the saved list, its pages and its position as they were.
+     */
+    private fun replaceSavedList() {
+        if (loadJob?.isActive == true) return
+        loadJob = viewModelScope.launch {
+            quizRepository
+                .getQuizzes(page = 0, size = PAGE_SIZE)
+                .onSuccess { page ->
+                    if (!page.isFromCache) {
+                        applyFirstPage(page)
+                        _state.update { it.copy(listResets = it.listResets + 1) }
+                    }
+                }
         }
     }
 

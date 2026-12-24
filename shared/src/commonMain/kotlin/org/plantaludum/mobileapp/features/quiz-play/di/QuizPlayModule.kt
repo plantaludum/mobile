@@ -37,7 +37,7 @@ val quizPlayModule = module {
     }
     single<GameSync> { DefaultGameSync(dao = get(), remote = get(), accountGate = get(), appScope = get()) }
     // Resolved by the app shell rather than at Koin start, as the session sync of the favorites is.
-    single { GameSyncTriggers(profileSource = get(), connectivity = get(), gameSync = get(), scope = get()) }
+    single { GameSyncTriggers(profileSource = get(), connection = get(), gameSync = get(), scope = get()) }
     viewModelOf(::GameSettingsViewModel)
     viewModelOf(::GamesViewModel)
     viewModelOf(::GameHistoryViewModel)

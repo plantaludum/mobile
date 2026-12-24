@@ -5,9 +5,12 @@ import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logging
 import org.plantaludum.api.sdk.PlantaludumClient
 import org.plantaludum.api.sdk.api.QuizStatisticsApi
+import org.plantaludum.api.sdk.api.StatusApi
 import org.plantaludum.api.sdk.api.UserProfilesApi
 import org.plantaludum.mobileapp.config.BuildKonfig
 import org.plantaludum.mobileapp.core.i18n.getSystemLanguageTag
+import org.plantaludum.mobileapp.core.network.ApiOutcomes
+import org.plantaludum.mobileapp.core.network.apiOutcomesPlugin
 
 /**
  * Plantaludum API client bound to the active BuildKonfig flavor.
@@ -16,10 +19,13 @@ import org.plantaludum.mobileapp.core.i18n.getSystemLanguageTag
  * attaches it proactively to every request (and refreshes it on a 401) instead of
  * waiting for a challenge. Only this client's requests carry the token — the GBIF
  * client is a separate instance.
+ *
+ * Every request reports its outcome to [apiOutcomes], except those of the status route.
  */
 class ApiClient(
     engine: HttpClientEngine,
     languageTag: () -> String = ::getSystemLanguageTag,
+    apiOutcomes: ApiOutcomes = ApiOutcomes(),
     accessTokenProvider: suspend () -> String?,
 ): PlantaludumClient(
     engine,
@@ -32,10 +38,12 @@ class ApiClient(
             level = LogLevel.INFO
         }
         install(acceptLanguagePlugin(languageTag))
+        install(apiOutcomesPlugin(apiOutcomes))
     }
 ) {
-    // The SDK facade does not expose these two APIs yet, so they are built over its HTTP client,
+    // The SDK facade does not expose these APIs yet, so they are built over its HTTP client,
     // which carries the bearer token.
     val userProfiles: UserProfilesApi by lazy { UserProfilesApi(BuildKonfig.API_BASE_URL.trimEnd('/'), httpClient) }
     val quizStatistics: QuizStatisticsApi by lazy { QuizStatisticsApi(BuildKonfig.API_BASE_URL.trimEnd('/'), httpClient) }
+    val status: StatusApi by lazy { StatusApi(BuildKonfig.API_BASE_URL.trimEnd('/'), httpClient) }
 }

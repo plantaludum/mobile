@@ -30,5 +30,5 @@ val favoritesModule = module {
     // Resolved by the app shell rather than at Koin start, so that the auth stack is only built
     // once the UI is up; the shell exists for anonymous and signed-in users alike.
     viewModelOf(::FavoritesViewModel)
-    single { FavoriteSessionSync(profileSource = get(), favoriteRepository = get(), scope = get()) }
+    single { FavoriteSessionSync(profileSource = get(), connection = get(), favoriteRepository = get(), scope = get()) }
 }

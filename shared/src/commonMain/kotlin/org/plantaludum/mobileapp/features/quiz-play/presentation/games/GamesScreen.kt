@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.features.`quiz-play`.presentation.games
 
+import org.plantaludum.mobileapp.core.ui.components.ConnectionStatusIcon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -180,6 +181,7 @@ fun GamesScreen(
                     }
                 },
                 actions = {
+                    ConnectionStatusIcon()
                     AvatarButton(
                         profile = state.profile,
                         onClick = { onAction(GamesAction.OnProfileClick) },

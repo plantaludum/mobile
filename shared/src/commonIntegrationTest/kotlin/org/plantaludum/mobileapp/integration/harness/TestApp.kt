@@ -1,11 +1,15 @@
 package org.plantaludum.mobileapp.integration.harness
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.room.RoomDatabase
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import io.ktor.client.plugins.auth.clearAuthTokens
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -36,6 +40,7 @@ import org.plantaludum.mobileapp.core.auth.service.DeviceWipe
 import org.plantaludum.mobileapp.core.auth.service.DataStoreGuestChoiceStore
 import org.plantaludum.mobileapp.core.auth.service.GuestChoiceStore
 import org.plantaludum.mobileapp.core.auth.service.ProfileSource
+import org.plantaludum.mobileapp.core.auth.service.SessionRenewal
 import org.plantaludum.mobileapp.core.auth.service.SessionRepository
 import org.plantaludum.mobileapp.core.data.ApiClient
 import org.plantaludum.mobileapp.core.database.PlantaludumDatabase
@@ -45,11 +50,17 @@ import org.plantaludum.mobileapp.core.domain.FixedCalendar
 import org.plantaludum.mobileapp.core.domain.AppVersion
 import org.plantaludum.mobileapp.core.domain.TimeProvider
 import org.plantaludum.mobileapp.core.i18n.DeviceLanguage
+import org.plantaludum.mobileapp.core.network.ApiOutcomes
+import org.plantaludum.mobileapp.core.network.ApiStatusProbe
+import org.plantaludum.mobileapp.core.network.ConnectionMonitor
+import org.plantaludum.mobileapp.core.network.ConnectionRestored
 import org.plantaludum.mobileapp.core.network.ConnectivityObserver
 import org.plantaludum.mobileapp.core.network.FakeConnectivityObserver
+import org.plantaludum.mobileapp.core.network.StatusProbe
 import org.plantaludum.mobileapp.core.preferences.UserPreferences
 import org.plantaludum.mobileapp.core.preferences.createPreferencesDataStore
 import org.plantaludum.mobileapp.core.ui.ImageCache
+import org.plantaludum.mobileapp.core.ui.components.LocalConnectionStatus
 import org.plantaludum.mobileapp.features.explore.di.exploreModule
 import org.plantaludum.mobileapp.features.explore.domain.TaxonCachePolicy
 import org.plantaludum.mobileapp.features.favorites.di.favoritesModule
@@ -72,7 +83,8 @@ internal expect fun testDatabaseBuilder(): RoomDatabase.Builder<PlantaludumDatab
  * Room database, a preferences file deleted on close, fake images, recorded analytics and the
  * production session over a [TestSession], which starts signed out. The production consent to
  * usage statistics runs over them; the account of every session has no answer unless a scenario
- * scripts the read of its consent.
+ * scripts the read of its consent. The production connection monitor runs over the [network] of
+ * the scenario and a status route that answers unless a scenario scripts it.
  * Scenarios reach it through [integrationTest]; build it directly only for a test without UI.
  */
 internal class TestApp(
@@ -82,8 +94,18 @@ internal class TestApp(
 ) : AutoCloseable {
     /** The authentication server and the browser. Starts signed out; [signIn] opens a session. */
     val session = TestSession()
-    // The app reads the consent of the account at every sign-in, whatever the screen under test.
-    val api = ScriptedApi(replies, ambient = ambient + Reply(CONSENT_PATH, """{"status":"NOT_ANSWERED"}"""))
+    // The app reads the consent of the account at every sign-in, and checks its connection after
+    // any request that fails, whatever the screen under test.
+    val api = ScriptedApi(
+        replies,
+        ambient = ambient + listOf(
+            Reply(CONSENT_PATH, """{"status":"NOT_ANSWERED"}"""),
+            Reply(STATUS_PATH, status = HttpStatusCode.NoContent),
+        ),
+    )
+
+    /** The network of the device. Starts connected; a scenario turns it off and on. */
+    val network = FakeConnectivityObserver(online = true)
 
     /** What the app asked the analytics service, which no scenario reaches. */
     val analytics = RecordingAnalytics()
@@ -94,7 +116,8 @@ internal class TestApp(
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()
     private val language = DeviceLanguage { API_LANGUAGE }
-    private val client = ApiClient(api.engine, language::tag) { null }
+    private val apiOutcomes = ApiOutcomes()
+    private val client = ApiClient(api.engine, language::tag, apiOutcomes) { null }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val preferencesPath = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "test-app-${Random.nextLong()}.preferences_pb"
     private val preferences = createPreferencesDataStore(preferencesPath.toString(), scope)
@@ -119,6 +142,13 @@ internal class TestApp(
         single<ImageCache> { ImageCache { } }
         single<ConnectivityObserver> { FakeConnectivityObserver() }
         single<Analytics> { analytics }
+        single<ConnectivityObserver> { network }
+        single { apiOutcomes }
+        single<StatusProbe> { ApiStatusProbe(client.status) }
+        single<SessionRenewal> { get<SessionRepository>() }
+        // The app shell, which no scenario shows, is what tells the monitor that the app is visible.
+        single { ConnectionMonitor(get(), get(), get(), get(), scope).apply { setVisible(true) } }
+        single<ConnectionRestored> { get<ConnectionMonitor>() }
         // The production wipe over the real database and the real preferences file, so that a
         // scenario can check what an account deletion leaves on the device.
         single<DeviceWipe> { DefaultDeviceWipe({ session.tokens = null }, get(), get(), get()) }
@@ -175,6 +205,9 @@ internal class TestApp(
         session.signsInAs = session.account(subject, username, email, emailVerified)
         repository.login(origin).getOrThrow()
         session.signsInAs = null
+        // The profile follows the session from another thread: a caller that reads it at once
+        // would still see a guest.
+        repository.profile.first { it?.subject == subject }
     }
 
     /** Returns once the consent that applies at launch is known, as it is before any screen of the main area. */
@@ -191,8 +224,21 @@ internal class TestApp(
         runBlocking { get<ConsentStore>().write(accepted) }
     }
 
+    /**
+     * Hides the app then shows it again, as a user who leaves it and comes back. The monitor
+     * checks the connection at once when the service was unreachable, instead of after its delay.
+     */
+    fun returnToForeground() {
+        val monitor = get<ConnectionMonitor>()
+        monitor.setVisible(false)
+        monitor.setVisible(true)
+    }
+
     @Composable
-    fun Content(content: @Composable () -> Unit) = KoinIsolatedContext(application, content)
+    fun Content(content: @Composable () -> Unit) = KoinIsolatedContext(application) {
+        val status by get<ConnectionMonitor>().status.collectAsState()
+        CompositionLocalProvider(LocalConnectionStatus provides status, content = content)
+    }
 
     override fun close() {
         api.use {
@@ -213,6 +259,8 @@ internal class TestApp(
         const val API_LANGUAGE = "fr"
 
         const val CONSENT_PATH = "/api/v1/usage-statistics-consent"
+
+        const val STATUS_PATH = "/api/v1/status"
 
         /** The version name that the Settings screen shows. */
         const val VERSION = "9.8.7"

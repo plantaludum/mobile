@@ -1,5 +1,7 @@
 package org.plantaludum.mobileapp.features.profile.presentation
 
+import org.plantaludum.mobileapp.core.network.ConnectionRestored
+import org.plantaludum.mobileapp.core.network.NoConnectionRestored
 import org.plantaludum.mobileapp.core.analytics.AuthOrigin
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -51,6 +53,7 @@ class ProfileViewModel(
     private val gameHistory: GameHistoryRepository,
     private val gameSync: GameSync,
     private val calendar: Calendar,
+    private val connection: ConnectionRestored = NoConnectionRestored,
 ) : ViewModel() {
 
     private val authentication = AuthenticationAttempt()
@@ -64,6 +67,9 @@ class ProfileViewModel(
     private class Refresher(val refresh: suspend () -> EmptyResult<DataError>) {
         val requests = Channel<Unit>(Channel.CONFLATED)
         val isRefreshing = MutableStateFlow(false)
+
+        /** Whether the last answer was a failure, which the screen shows as kept content or as an error. */
+        var hasFailed = false
 
         /** A request that is running is recent enough for the user: asking again would only double it. */
         fun requestUnlessRunning() {
@@ -79,6 +85,13 @@ class ProfileViewModel(
 
     private val _events = Channel<ProfileEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
+
+    init {
+        // A part whose last request succeeded shows content of the server, so it is not asked again.
+        viewModelScope.launch {
+            connection.restored.collect { refreshers.filter { it.hasFailed }.forEach { it.requestUnlessRunning() } }
+        }
+    }
 
     val state: StateFlow<ProfileState> = profileSource.profile
         .flatMapLatest { profile ->
@@ -133,6 +146,7 @@ class ProfileViewModel(
     private fun accountState(profile: UserProfile): Flow<ProfileState> = flow {
         val failures = refreshers.associateWith { MutableStateFlow<DataError?>(null) }
         refreshers.forEach {
+            it.hasFailed = false
             it.isRefreshing.value = true
             it.requests.trySend(Unit)
         }
@@ -144,7 +158,9 @@ class ProfileViewModel(
                 launch {
                     for (request in refresher.requests) {
                         refresher.isRefreshing.value = true
-                        failures.getValue(refresher).value = (refresher.refresh() as? Result.Error)?.error
+                        val failure = (refresher.refresh() as? Result.Error)?.error
+                        refresher.hasFailed = failure != null
+                        failures.getValue(refresher).value = failure
                         refresher.isRefreshing.value = false
                     }
                 }

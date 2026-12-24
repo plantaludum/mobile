@@ -6,8 +6,8 @@ import org.plantaludum.mobileapp.features.explore.domain.Quiz
 /**
  * Everything the Explore screen renders.
  *
- * Distinct flags rather than one enum so the UI can show the list, the footer spinner and an
- * offline banner at the same time. `error` only covers the first page; [loadMoreError] is a
+ * Distinct flags rather than one enum so the UI can show the list and the footer spinner at the
+ * same time. `error` only covers the first page; [loadMoreError] is a
  * non-blocking failure of the next page.
  */
 data class FeedState(
@@ -21,8 +21,13 @@ data class FeedState(
     val page: Int = 0,
     val totalPages: Int = 0,
     val endReached: Boolean = false,
-    /** The list came from the local cache because the network failed (best-effort offline). */
+    /**
+     * The list came from the local cache because the network failed (best-effort offline). The
+     * screen draws nothing for it: it tells that the list is loaded again when the connection is restored.
+     */
     val isFromCache: Boolean = false,
+    /** Times a fresh first page replaced a saved list. The screen returns to the top at each change. */
+    val listResets: Int = 0,
     val profile: UserProfile? = null,
     /** Ids of the favorite quizzes, to draw each card's heart. */
     val favoriteIds: Set<String> = emptySet(),

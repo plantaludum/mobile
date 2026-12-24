@@ -1,5 +1,7 @@
 package org.plantaludum.mobileapp.features.`quiz-detail`.presentation
 
+import org.plantaludum.mobileapp.core.network.ConnectionRestored
+import org.plantaludum.mobileapp.core.network.NoConnectionRestored
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
@@ -9,6 +11,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
@@ -34,6 +38,7 @@ class QuizDetailViewModel(
     private val quizId: String,
     private val repository: QuizDetailRepository,
     private val favoriteRepository: FavoriteRepository,
+    private val connection: ConnectionRestored = NoConnectionRestored,
 ) : ViewModel() {
 
     /** What the API answered, before the favorite state is applied. */
@@ -55,6 +60,7 @@ class QuizDetailViewModel(
 
     init {
         load()
+        connection.restored.onEach { reloadAfterRestoredConnection() }.launchIn(viewModelScope)
     }
 
     fun onAction(action: QuizDetailAction) {
@@ -67,9 +73,22 @@ class QuizDetailViewModel(
         }
     }
 
-    private fun load() {
+    /** A quiz that is no longer available stays so, and a detail received from the server is up to date. */
+    private fun reloadAfterRestoredConnection() {
+        when (_state.value) {
+            is QuizDetailState.Snapshot -> load(keepSnapshot = true)
+            is QuizDetailState.Error -> load()
+            else -> Unit
+        }
+    }
+
+    /**
+     * [keepSnapshot] loads behind the saved detail, which stays on screen until the API answers
+     * for the quiz: a load that fails then leaves the screen as it was.
+     */
+    private fun load(keepSnapshot: Boolean = false) {
         loadJob?.cancel()
-        _state.value = QuizDetailState.Loading
+        if (!keepSnapshot) _state.value = QuizDetailState.Loading
         loadJob = viewModelScope.launch {
             when (val result = repository.load(quizId)) {
                 is QuizDetailResult.Loaded -> {
@@ -78,7 +97,7 @@ class QuizDetailViewModel(
                 }
                 is QuizDetailResult.OfflineSnapshot -> _state.value = QuizDetailState.Snapshot(result.quiz, isFavorite = false)
                 QuizDetailResult.NotFound -> _state.value = QuizDetailState.NotFound
-                is QuizDetailResult.Error -> _state.value = QuizDetailState.Error(result.error)
+                is QuizDetailResult.Error -> if (!keepSnapshot) _state.value = QuizDetailState.Error(result.error)
             }
         }
     }

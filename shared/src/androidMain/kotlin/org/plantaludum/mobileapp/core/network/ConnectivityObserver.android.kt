@@ -12,7 +12,7 @@ class AndroidConnectivityObserver(context: Context) : ConnectivityObserver {
 
     private val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 
-    private val isOnline: Flow<Boolean> = callbackFlow {
+    override val isOnline: Flow<Boolean> = callbackFlow {
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
                 trySend(true)
@@ -27,6 +27,4 @@ class AndroidConnectivityObserver(context: Context) : ConnectivityObserver {
         connectivityManager.registerDefaultNetworkCallback(callback)
         awaitClose { connectivityManager.unregisterNetworkCallback(callback) }
     }
-
-    override val networkBack: Flow<Unit> = isOnline.networkBack()
 }

@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.features.`species-select`
 
+import org.plantaludum.mobileapp.core.network.FakeConnectionRestored
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -514,5 +515,59 @@ class SpeciesSelectViewModelTest {
         runCurrent()
 
         assertEquals(listOf(listOf("1"), listOf("2")), repository.previewCalls)
+    }
+
+    // --- Connection restored ---
+
+    private val connection = FakeConnectionRestored()
+
+    private fun restorable(repository: FakeSpeciesSearchRepository) =
+        SpeciesSelectViewModel(repository, FakeUserPreferences(), listOf("90", "91"), 6, connection)
+
+    @Test
+    fun aFailedSearchIsSentAgainWhenTheConnectionIsRestored() = runTest(dispatcher) {
+        val repository = FakeSpeciesSearchRepository().apply { answers[0] = Result.Error(SpeciesSearchError.Network) }
+        val viewModel = restorable(repository)
+        type(viewModel, "pa")
+        assertEquals(SpeciesSearchError.Network, viewModel.state.value.error)
+
+        repository.answers.remove(0)
+        connection.restore()
+        advanceUntilIdle()
+
+        assertEquals(2, repository.calls.size)
+        assertEquals(repository.calls[0], repository.calls[1])
+        assertEquals(5, viewModel.state.value.results.size)
+    }
+
+    @Test
+    fun aFailedNextPageOfSpeciesIsSentAgainWhenTheConnectionIsRestored() = runTest(dispatcher) {
+        val repository = FakeSpeciesSearchRepository().apply { answers[1] = Result.Error(SpeciesSearchError.Network) }
+        val viewModel = restorable(repository)
+        type(viewModel, "pa")
+        viewModel.onAction(SpeciesSelectAction.OnLoadMore)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.loadMoreError)
+
+        repository.answers.remove(1)
+        connection.restore()
+        advanceUntilIdle()
+
+        assertEquals(listOf(0, 1, 1), repository.calls.map { it.page })
+        assertEquals(10, viewModel.state.value.results.size)
+    }
+
+    @Test
+    fun speciesReceivedFromTheServerDoNotChangeWhenTheConnectionIsRestored() = runTest(dispatcher) {
+        val repository = FakeSpeciesSearchRepository()
+        val viewModel = restorable(repository)
+        type(viewModel, "pa")
+        val before = viewModel.state.value
+
+        connection.restore()
+        advanceUntilIdle()
+
+        assertEquals(1, repository.calls.size)
+        assertEquals(before, viewModel.state.value)
     }
 }

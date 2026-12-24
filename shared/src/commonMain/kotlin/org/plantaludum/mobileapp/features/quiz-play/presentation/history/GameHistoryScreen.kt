@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.features.`quiz-play`.presentation.history
 
+import org.plantaludum.mobileapp.core.ui.components.ConnectionStatusIcon
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -140,6 +141,7 @@ fun GameHistoryScreen(
                         Icon(Lucide.ChevronLeft, contentDescription = stringResource(Res.string.profile_cd_back))
                     }
                 },
+                actions = { ConnectionStatusIcon() },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
             )
         },

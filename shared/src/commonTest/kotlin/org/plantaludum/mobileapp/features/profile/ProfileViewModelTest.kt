@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.features.profile
 
+import org.plantaludum.mobileapp.core.network.FakeConnectionRestored
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -83,6 +84,7 @@ class ProfileViewModelTest {
     private val gameHistory = FakeGameHistoryRepository()
     private val gameSync = RecordingGameSync()
     private val events = mutableListOf<ProfileEvent>()
+    private val connection = FakeConnectionRestored()
 
     private val tokens = TokenSet("access", "refresh", testIdToken("user-a", "alex"), Clock.System.now() + 5.minutes)
 
@@ -94,7 +96,7 @@ class ProfileViewModelTest {
 
     private fun TestScope.viewModel(): ProfileViewModel {
         val session = testSessionRepository(auth, backgroundScope)
-        val viewModel = ProfileViewModel(profile, session, games, accountProfiles, myQuizzes, gameHistory, gameSync, calendar)
+        val viewModel = ProfileViewModel(profile, session, games, accountProfiles, myQuizzes, gameHistory, gameSync, calendar, connection)
         backgroundScope.launch { viewModel.state.collect {} }
         backgroundScope.launch { viewModel.events.collect { events += it } }
         settle()
@@ -629,5 +631,71 @@ class ProfileViewModelTest {
 
         // The quiz without a photo and the unavailable quiz have no credit.
         assertEquals(listOf("Quiz q1", "Quiz g1"), accountViewModel().account.photoCredits.map { it.title })
+    }
+
+    // --- Connection restored ---
+
+    @Test
+    fun keptContentShownAfterAFailedRequestIsRequestedAgainWhenTheConnectionIsRestored() = runTest(dispatcher) {
+        accountProfiles.kept.value = accountProfile()
+        accountProfiles.onRefresh = fails(DataError.Remote.NO_INTERNET)
+        val viewModel = accountViewModel()
+        assertEquals(AccountContent.Loaded(figures, isStale = true), viewModel.account.content)
+
+        accountProfiles.onRefresh = { Result.Success(Unit) }
+        connection.restore()
+        settle()
+
+        assertEquals(2, accountProfiles.refreshCalls)
+        assertEquals(AccountContent.Loaded(figures), viewModel.account.content)
+        // The two sections answered: only the part that failed is asked again.
+        assertEquals(1, myQuizzes.refreshCalls)
+        assertEquals(1, gameHistory.refreshCalls)
+    }
+
+    @Test
+    fun theErrorWithRetryIsRequestedAgainWhenTheConnectionIsRestored() = runTest(dispatcher) {
+        accountProfiles.onRefresh = fails(DataError.Remote.NO_INTERNET)
+        val viewModel = accountViewModel()
+        assertEquals(AccountContent.Error(AccountErrorKind.NO_CONNECTION), viewModel.account.content)
+
+        accountProfiles.onRefresh = {
+            accountProfiles.kept.value = accountProfile()
+            Result.Success(Unit)
+        }
+        connection.restore()
+        settle()
+
+        assertEquals(2, accountProfiles.refreshCalls)
+        assertEquals(AccountContent.Loaded(figures), viewModel.account.content)
+    }
+
+    @Test
+    fun aFailedSectionIsRequestedAgainWhenTheConnectionIsRestored() = runTest(dispatcher) {
+        accountProfiles.kept.value = accountProfile()
+        myQuizzes.onRefresh = fails(DataError.Remote.NO_INTERNET)
+        val viewModel = accountViewModel()
+        assertEquals(ProfileSection.Failed, viewModel.account.myQuizzes)
+
+        connection.restore()
+        settle()
+
+        assertEquals(2, myQuizzes.refreshCalls)
+        assertEquals(1, accountProfiles.refreshCalls)
+    }
+
+    @Test
+    fun contentReceivedFromTheServerIsNotRequestedAgainWhenTheConnectionIsRestored() = runTest(dispatcher) {
+        accountProfiles.kept.value = accountProfile()
+        val viewModel = accountViewModel()
+        val before = viewModel.state.value
+
+        connection.restore()
+        settle()
+
+        assertEquals(1, accountProfiles.refreshCalls)
+        assertEquals(1, myQuizzes.refreshCalls)
+        assertEquals(1, gameHistory.refreshCalls)
+        assertEquals(before, viewModel.state.value)
     }
 }

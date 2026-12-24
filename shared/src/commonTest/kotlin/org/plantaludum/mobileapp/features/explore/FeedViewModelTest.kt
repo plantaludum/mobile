@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.features.explore
 
+import org.plantaludum.mobileapp.core.network.FakeConnectionRestored
 import org.plantaludum.mobileapp.features.favorites.FakeFavoriteRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -172,7 +173,7 @@ class FeedViewModelTest {
     }
 
     @Test
-    fun cacheServedListIsFlaggedForTheOfflineBanner() = runTest(dispatcher) {
+    fun cacheServedListIsFlaggedAsSaved() = runTest(dispatcher) {
         val repo = FakeQuizRepository(
             mutableMapOf(0 to page("a", fromCache = true))
         )
@@ -201,5 +202,100 @@ class FeedViewModelTest {
         assertEquals(emptySet(), viewModel.state.value.favoriteIds)
         assertEquals(listOf("a", "b"), viewModel.state.value.quizzes.map { it.id })
     }
-}
 
+    // --- Connection restored ---
+
+    private val connection = FakeConnectionRestored()
+
+    private fun feed(repo: FakeQuizRepository) = FeedViewModel(repo, FakeProfileSource(), FakeFavoriteRepository(), connection)
+
+    @Test
+    fun freshContentIsNotLoadedAgainWhenTheConnectionIsRestored() = runTest(dispatcher) {
+        val repo = FakeQuizRepository(mutableMapOf(0 to page("a")))
+        val viewModel = feed(repo)
+        advanceUntilIdle()
+        val before = viewModel.state.value
+
+        connection.restore()
+        advanceUntilIdle()
+
+        assertEquals(listOf(0), repo.requestedPages)
+        assertEquals(before, viewModel.state.value)
+    }
+
+    @Test
+    fun savedContentIsReplacedByTheFreshFirstPageWhenTheConnectionIsRestored() = runTest(dispatcher) {
+        val repo = FakeQuizRepository(
+            mutableMapOf(0 to page("a", totalPages = 2, fromCache = true), 1 to page("b", page = 1, totalPages = 2, fromCache = true)),
+        )
+        val viewModel = feed(repo)
+        advanceUntilIdle()
+        viewModel.onAction(FeedAction.OnLoadMore)
+        advanceUntilIdle()
+        assertEquals(listOf("a", "b"), viewModel.state.value.quizzes.map { it.id })
+
+        repo.pages[0] = page("c", "d")
+        connection.restore()
+        advanceUntilIdle()
+
+        assertEquals(listOf(0, 1, 0), repo.requestedPages)
+        assertEquals(listOf("c", "d"), viewModel.state.value.quizzes.map { it.id })
+        assertFalse(viewModel.state.value.isFromCache)
+        assertEquals(1, viewModel.state.value.listResets)
+    }
+
+    @Test
+    fun aReloadThatFailsLeavesTheSavedListAsItWas() = runTest(dispatcher) {
+        val repo = FakeQuizRepository(
+            mutableMapOf(0 to page("a", totalPages = 2, fromCache = true), 1 to page("b", page = 1, totalPages = 2, fromCache = true)),
+        )
+        val viewModel = feed(repo)
+        advanceUntilIdle()
+        viewModel.onAction(FeedAction.OnLoadMore)
+        advanceUntilIdle()
+        val before = viewModel.state.value
+
+        // The repository falls back to its saved first page.
+        connection.restore()
+        advanceUntilIdle()
+        assertEquals(before, viewModel.state.value)
+
+        repo.pages[0] = Result.Error(DataError.Remote.SERVER)
+        connection.restore()
+        advanceUntilIdle()
+        assertEquals(before, viewModel.state.value)
+    }
+
+    @Test
+    fun theErrorStateLoadsTheFirstPageWhenTheConnectionIsRestored() = runTest(dispatcher) {
+        val repo = FakeQuizRepository(mutableMapOf(0 to Result.Error(DataError.Remote.NO_INTERNET)))
+        val viewModel = feed(repo)
+        advanceUntilIdle()
+        assertEquals(FeedError.NO_INTERNET, viewModel.state.value.error)
+
+        repo.pages[0] = page("a")
+        connection.restore()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.error)
+        assertEquals(listOf("a"), viewModel.state.value.quizzes.map { it.id })
+    }
+
+    @Test
+    fun aFailedNextPageIsTheOnlyPageRequestedWhenTheConnectionIsRestored() = runTest(dispatcher) {
+        val repo = FakeQuizRepository(mutableMapOf(0 to page("a", totalPages = 2)))
+        val viewModel = feed(repo)
+        advanceUntilIdle()
+        viewModel.onAction(FeedAction.OnLoadMore)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.loadMoreError)
+
+        repo.pages[1] = page("b", page = 1, totalPages = 2)
+        connection.restore()
+        advanceUntilIdle()
+
+        assertEquals(listOf(0, 1, 1), repo.requestedPages)
+        assertEquals(listOf("a", "b"), viewModel.state.value.quizzes.map { it.id })
+        assertEquals(0, viewModel.state.value.listResets)
+    }
+}

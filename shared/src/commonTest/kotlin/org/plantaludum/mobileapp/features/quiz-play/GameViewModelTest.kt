@@ -1,5 +1,8 @@
 package org.plantaludum.mobileapp.features.`quiz-play`
 
+import org.plantaludum.mobileapp.features.`quiz-play`.data.GameSyncTriggers
+import org.plantaludum.mobileapp.features.favorites.FakeProfileSource
+import org.plantaludum.mobileapp.core.network.FakeConnectionRestored
 import org.plantaludum.mobileapp.core.analytics.AnalyticsCall
 import org.plantaludum.mobileapp.core.analytics.AnalyticsEvent
 import org.plantaludum.mobileapp.core.analytics.RecordingAnalytics
@@ -609,5 +612,23 @@ class GameViewModelTest {
         assertIs<GameUiState.Playing>(viewModel.state.value)
         assertIs<AnalyticsEvent.GameStarted>(analytics.events[before])
         assertEquals(before + 1, analytics.events.size)
+    }
+
+    @Test
+    fun aRestoredConnectionAsksForASyncAndLeavesTheGameInProgressAsItIs() = gameTest {
+        val connection = FakeConnectionRestored()
+        val gameSync = RecordingGameSync()
+        GameSyncTriggers(FakeProfileSource(), connection, gameSync, backgroundScope)
+        val viewModel = viewModel()
+        viewModel.tap(viewModel.rightAnswer)
+        runCurrent()
+        val before = viewModel.state.value
+        val requests = gameSync.writesBeforeEachRequest.size
+
+        connection.restore()
+        runCurrent()
+
+        assertEquals(requests + 1, gameSync.writesBeforeEachRequest.size)
+        assertEquals(before, viewModel.state.value)
     }
 }

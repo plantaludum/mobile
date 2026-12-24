@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.features.profile.presentation
 
+import org.plantaludum.mobileapp.core.ui.components.ConnectionStatusIcon
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -135,6 +136,7 @@ fun ProfileScreen(
                     }
                 },
                 actions = {
+                    ConnectionStatusIcon()
                     IconButton(onClick = { onAction(ProfileAction.OnSettingsClick) }) {
                         Icon(Lucide.Settings, contentDescription = stringResource(Res.string.profile_cd_settings))
                     }

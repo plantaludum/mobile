@@ -1,10 +1,7 @@
 package org.plantaludum.mobileapp.core.network
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -13,75 +10,26 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConnectivityObserverTest {
 
-    private val network = FakeConnectivityObserver()
-    private var events = 0
-
-    private fun TestScope.observe() {
-        backgroundScope.launch { network.networkBack.collect { events++ } }
+    @Test
+    fun theFakeEmitsTheValuesItIsGivenRepeatsIncluded() = runTest {
+        val network = FakeConnectivityObserver()
+        val seen = mutableListOf<Boolean>()
+        backgroundScope.launch { network.isOnline.collect { seen += it } }
         runCurrent()
-    }
 
-    private fun TestScope.set(vararg states: Boolean) {
-        states.forEach { network.setOnline(it) }
+        listOf(true, true, false, true).forEach(network::setOnline)
         runCurrent()
+
+        assertEquals(listOf(true, true, false, true), seen)
     }
 
     @Test
-    fun turningTheNetworkOffThenOnEmitsOneEvent() = runTest {
-        observe()
+    fun aCollectorFirstGetsTheStateSetBeforeItStarted() = runTest {
+        val network = FakeConnectivityObserver(online = false)
+        val seen = mutableListOf<Boolean>()
+        backgroundScope.launch { network.isOnline.collect { seen += it } }
+        runCurrent()
 
-        set(true, false, true)
-
-        assertEquals(1, events)
-    }
-
-    @Test
-    fun aNetworkThatIsThereFromTheStartEmitsNothing() = runTest {
-        observe()
-
-        set(true)
-
-        assertEquals(0, events)
-    }
-
-    @Test
-    fun anAppStartedWithoutNetworkEmitsOneEventWhenItArrives() = runTest {
-        observe()
-
-        set(false, true)
-
-        assertEquals(1, events)
-    }
-
-    @Test
-    fun aStateReportedSeveralTimesCountsOnce() = runTest {
-        observe()
-
-        set(true, true, false, false, true, true, true)
-
-        assertEquals(1, events)
-    }
-
-    @Test
-    fun eachReturnOfTheNetworkEmitsItsOwnEvent() = runTest {
-        observe()
-
-        set(true, false, true, false, false, true)
-
-        assertEquals(2, events)
-    }
-
-    @Test
-    fun losingTheNetworkEmitsNothing() = runTest {
-        observe()
-
-        set(true, false)
-
-        assertEquals(0, events)
-    }
-
-    @Test
-    fun theRuleAppliesToAnyFlowOfStates() = runTest {
-        assertEquals(listOf(Unit, Unit), flowOf(false, true, true, false, true).networkBack().toList())
+        assertEquals(listOf(false), seen)
     }
 }

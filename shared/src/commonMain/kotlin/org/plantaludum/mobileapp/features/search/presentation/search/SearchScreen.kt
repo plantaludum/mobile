@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.features.search.presentation.search
 
+import org.plantaludum.mobileapp.core.ui.components.ConnectionStatusIcon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -272,6 +273,7 @@ private fun SearchField(
             onClick = onFilterClick,
             modifier = Modifier.size(56.dp)
         )
+        ConnectionStatusIcon()
     }
 }
 

@@ -22,6 +22,11 @@ import org.plantaludum.mobileapp.core.domain.SystemTimeProvider
 import org.plantaludum.mobileapp.core.domain.TimeProvider
 import org.plantaludum.mobileapp.core.i18n.DeviceLanguage
 import org.plantaludum.mobileapp.core.i18n.getSystemLanguageTag
+import org.plantaludum.mobileapp.core.network.ApiOutcomes
+import org.plantaludum.mobileapp.core.network.ApiStatusProbe
+import org.plantaludum.mobileapp.core.network.ConnectionMonitor
+import org.plantaludum.mobileapp.core.network.ConnectionRestored
+import org.plantaludum.mobileapp.core.network.StatusProbe
 import org.plantaludum.mobileapp.core.preferences.DataStoreUserPreferences
 import org.plantaludum.mobileapp.core.preferences.UserPreferences
 import org.plantaludum.mobileapp.core.preferences.createPreferencesDataStore
@@ -52,9 +57,22 @@ val sharedModule = module {
         ApiClient(
             engine = get(),
             languageTag = deviceLanguage::tag,
+            apiOutcomes = get(),
             accessTokenProvider = { session.validAccessToken() }
         )
     }
+    single { ApiOutcomes() }
+    single<StatusProbe> { ApiStatusProbe(get<ApiClient>().status) }
+    single {
+        ConnectionMonitor(
+            connectivity = get(),
+            apiOutcomes = get(),
+            statusProbe = get(),
+            sessionRenewal = get(),
+            scope = get(),
+        )
+    }
+    single<ConnectionRestored> { get<ConnectionMonitor>() }
 
 
     // Cache policy: 30-day taxon TTL, LRU bounded to 1000 entries.

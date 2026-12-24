@@ -1,5 +1,7 @@
 package org.plantaludum.mobileapp.features.`species-select`.presentation
 
+import org.plantaludum.mobileapp.core.network.ConnectionRestored
+import org.plantaludum.mobileapp.core.network.NoConnectionRestored
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
@@ -34,6 +36,7 @@ class SpeciesSelectViewModel(
     private val userPreferences: UserPreferences,
     private val excludedTaxonIds: List<String>,
     remainingSlots: Int,
+    private val connection: ConnectionRestored = NoConnectionRestored,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SpeciesSelectState(remainingSlots = remainingSlots.coerceAtLeast(0)))
@@ -53,6 +56,7 @@ class SpeciesSelectViewModel(
 
     init {
         viewModelScope.launch { userPreferences.showSpeciesPhotos.collect(::applyShowPhotos) }
+        viewModelScope.launch { connection.restored.collect { retry() } }
     }
 
     fun onAction(action: SpeciesSelectAction) {

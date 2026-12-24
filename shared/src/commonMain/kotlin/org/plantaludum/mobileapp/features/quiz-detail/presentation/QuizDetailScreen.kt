@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.features.`quiz-detail`.presentation
 
+import org.plantaludum.mobileapp.core.ui.components.ConnectionStatusIcon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,7 +59,6 @@ import org.plantaludum.mobileapp.features.explore.domain.Quiz
 import org.plantaludum.mobileapp.features.explore.presentation.feed.ErrorState
 import org.plantaludum.mobileapp.features.explore.presentation.feed.LoadingState
 import org.plantaludum.mobileapp.features.explore.presentation.feed.MessageState
-import org.plantaludum.mobileapp.features.explore.presentation.feed.OfflineBanner
 import org.plantaludum.mobileapp.features.explore.presentation.feed.components.FavoriteButton
 import org.plantaludum.mobileapp.features.explore.presentation.feed.components.OfficialBadge
 import org.plantaludum.mobileapp.features.explore.presentation.feed.components.QuizSpeciesCard
@@ -72,7 +72,6 @@ import plantaludum.shared.generated.resources.detail_not_found
 import plantaludum.shared.generated.resources.detail_species_count
 import plantaludum.shared.generated.resources.favorites_cd_back
 import plantaludum.shared.generated.resources.feed_cd_open_author_profile
-import plantaludum.shared.generated.resources.feed_offline
 
 @Composable
 fun QuizDetailScreenRoot(
@@ -151,6 +150,7 @@ fun QuizDetailScreen(
                     }
                 },
                 actions = {
+                    ConnectionStatusIcon()
                     if (header != null) {
                         FavoriteButton(isFavorite = header.isFavorite, onClick = { onAction(QuizDetailAction.OnToggleFavorite) })
                     }
@@ -175,7 +175,6 @@ fun QuizDetailScreen(
                 is QuizDetailState.Snapshot -> SpeciesList(
                     speciesCount = state.quiz.species.size,
                     onPlay = { onAction(QuizDetailAction.OnPlayClick) },
-                    banner = stringResource(Res.string.feed_offline),
                 ) {
                     items(state.quiz.species, key = { it.taxonId }) { species ->
                         QuizSpeciesCard(species, modifier = Modifier.padding(vertical = 12.dp))
@@ -227,7 +226,6 @@ private fun Quiz.header(isFavorite: Boolean) = DetailHeader(name, authorName, au
 private fun SpeciesList(
     speciesCount: Int,
     onPlay: () -> Unit,
-    banner: String? = null,
     content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
 ) {
     Box(Modifier.fillMaxSize()) {
@@ -236,7 +234,6 @@ private fun SpeciesList(
             // Room for the play button, so the last species is never hidden behind it.
             contentPadding = PaddingValues(bottom = PLAY_AREA_HEIGHT, top = 16.dp),
         ) {
-            banner?.let { item { OfflineBanner(it) } }
             item {
                 Text(
                     text = pluralStringResource(Res.plurals.detail_species_count, speciesCount, speciesCount),

@@ -15,7 +15,7 @@ import platform.darwin.dispatch_get_main_queue
 /** Follows the network path of the device with `NWPathMonitor`. */
 class IosConnectivityObserver : ConnectivityObserver {
 
-    private val isOnline: Flow<Boolean> = callbackFlow {
+    override val isOnline: Flow<Boolean> = callbackFlow {
         val monitor = nw_path_monitor_create()
         nw_path_monitor_set_update_handler(monitor) { path ->
             trySend(nw_path_get_status(path) == nw_path_status_satisfied)
@@ -24,6 +24,4 @@ class IosConnectivityObserver : ConnectivityObserver {
         nw_path_monitor_start(monitor)
         awaitClose { nw_path_monitor_cancel(monitor) }
     }
-
-    override val networkBack: Flow<Unit> = isOnline.networkBack()
 }

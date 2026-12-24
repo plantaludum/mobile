@@ -1,11 +1,15 @@
 package org.plantaludum.mobileapp.features.`my-quizzes`.presentation
 
+import org.plantaludum.mobileapp.core.network.ConnectionRestored
+import org.plantaludum.mobileapp.core.network.NoConnectionRestored
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.plantaludum.mobileapp.core.domain.Result
@@ -14,7 +18,10 @@ import org.plantaludum.mobileapp.features.`my-quizzes`.domain.MyQuizzesFilter
 import org.plantaludum.mobileapp.features.`my-quizzes`.domain.MyQuizzesRepository
 
 /** The quizzes of the signed-in user, read from the network page after page. Nothing is kept on the device. */
-class MyQuizzesViewModel(private val quizzes: MyQuizzesRepository) : ViewModel() {
+class MyQuizzesViewModel(
+    private val quizzes: MyQuizzesRepository,
+    private val connection: ConnectionRestored = NoConnectionRestored,
+) : ViewModel() {
 
     private var nextPage = 0
     private var hasNextPage = false
@@ -28,6 +35,14 @@ class MyQuizzesViewModel(private val quizzes: MyQuizzesRepository) : ViewModel()
 
     init {
         loadFirstPage()
+        connection.restored
+            .onEach {
+                when {
+                    _state.value.failure != null -> loadFirstPage()
+                    _state.value.hasNextPageFailed -> loadNextPage()
+                }
+            }
+            .launchIn(viewModelScope)
     }
 
     fun onAction(action: MyQuizzesAction) {

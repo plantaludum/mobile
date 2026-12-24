@@ -41,7 +41,7 @@ import kotlin.time.Instant
  * Only an explicit refusal of the refresh token ([AuthException.Rejected]) ends the session.
  * When the token endpoint cannot be reached (offline, timeout, 5xx, 429), the session and its
  * stored tokens are kept, so that a user who relaunches the app offline stays signed in; the
- * next online API call refreshes the token.
+ * next connection check or online API call refreshes the token.
  *
  * A refused session keeps the cache, unless the user opened the account deletion page and
  * nothing proved since that the account still exists ([accountDeletion]): the account is then
@@ -63,7 +63,7 @@ class SessionRepository(
     private val clock: Clock = Clock.System,
     private val sessionEvents: SessionEvents = SessionEvents(NoOpAnalytics),
     private val beforeSignOut: suspend () -> Unit = {},
-) : ProfileSource, AccessTokenSource {
+) : ProfileSource, AccessTokenSource, SessionRenewal {
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state.asStateFlow()
 
@@ -210,6 +210,16 @@ class SessionRepository(
         }
     }
 
+    override suspend fun renewForConnectionCheck(): RenewalOutcome = refreshMutex.withLock {
+        val tokens = authService.currentTokens() ?: return RenewalOutcome.NotNeeded
+        if (tokens.isFresh()) return RenewalOutcome.NotNeeded
+        when (refresh(tokens, ignoreBrake = true)) {
+            is RefreshOutcome.Refreshed -> RenewalOutcome.Renewed
+            RefreshOutcome.Rejected -> RenewalOutcome.Refused
+            RefreshOutcome.Unreachable -> RenewalOutcome.Unreachable
+        }
+    }
+
     private suspend fun authenticate(entry: AnalyticsEvent, block: suspend () -> TokenSet): Result<Unit> =
         try {
             val tokens = block()
@@ -253,13 +263,17 @@ class SessionRepository(
     }
 
     /**
-     * [afterDeletionPage] is set for the refresh that follows the account deletion page. It
-     * ignores the brake, because the answer is needed now, and a refusal then erases the device
-     * even when the flag could not be written.
+     * [ignoreBrake] is set by a caller that needs the answer now. [afterDeletionPage] is set for
+     * the refresh that follows the account deletion page: it ignores the brake too, and a refusal
+     * then erases the device even when the flag could not be written.
      */
-    private suspend fun refresh(tokens: TokenSet, afterDeletionPage: Boolean = false): RefreshOutcome {
+    private suspend fun refresh(
+        tokens: TokenSet,
+        ignoreBrake: Boolean = false,
+        afterDeletionPage: Boolean = false,
+    ): RefreshOutcome {
         val now = clock.now()
-        if (!afterDeletionPage) noRefreshBefore?.let { if (now < it) return RefreshOutcome.Unreachable }
+        if (!ignoreBrake && !afterDeletionPage) noRefreshBefore?.let { if (now < it) return RefreshOutcome.Unreachable }
         return try {
             val refreshed = authService.refresh(tokens.refreshToken, tokens.idToken)
             noRefreshBefore = null

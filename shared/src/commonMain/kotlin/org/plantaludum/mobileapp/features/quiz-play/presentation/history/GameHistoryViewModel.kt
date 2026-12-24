@@ -1,11 +1,15 @@
 package org.plantaludum.mobileapp.features.`quiz-play`.presentation.history
 
+import org.plantaludum.mobileapp.core.network.ConnectionRestored
+import org.plantaludum.mobileapp.core.network.NoConnectionRestored
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.plantaludum.mobileapp.core.domain.Calendar
@@ -19,6 +23,7 @@ import org.plantaludum.mobileapp.features.`quiz-play`.domain.groupByPeriod
 class GameHistoryViewModel(
     private val history: GameHistoryRepository,
     private val calendar: Calendar,
+    private val connection: ConnectionRestored = NoConnectionRestored,
 ) : ViewModel() {
 
     private var games = emptyList<PastGame>()
@@ -31,6 +36,14 @@ class GameHistoryViewModel(
 
     init {
         loadFirstPage()
+        connection.restored
+            .onEach {
+                when {
+                    _state.value.failure != null -> loadFirstPage()
+                    _state.value.hasNextPageFailed -> loadNextPage()
+                }
+            }
+            .launchIn(viewModelScope)
     }
 
     fun onAction(action: GameHistoryAction) {

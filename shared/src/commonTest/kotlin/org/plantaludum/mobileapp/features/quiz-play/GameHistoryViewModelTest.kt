@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.features.`quiz-play`
 
+import org.plantaludum.mobileapp.core.network.FakeConnectionRestored
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -210,5 +211,57 @@ class GameHistoryViewModelTest {
 
         assertEquals(listOf("Quiz a"), credits.map { it.title })
         assertEquals("Alex — CC BY", credits.single().credit)
+    }
+
+    // --- Connection restored ---
+
+    private val connection = FakeConnectionRestored()
+
+    private fun TestScope.restorable(): GameHistoryViewModel =
+        GameHistoryViewModel(repository, calendar, connection).also { advanceUntilIdle() }
+
+    @Test
+    fun aFailedFirstPageIsRequestedAgainWhenTheConnectionIsRestored() = runTest(dispatcher) {
+        repository.pages = emptyList()
+        val viewModel = restorable()
+        assertEquals(LoadFailure.NO_CONNECTION, viewModel.state.value.failure)
+
+        repository.pages = listOf(page(pastGame("a", parisTime(2026, 12, 21))))
+        connection.restore()
+        advanceUntilIdle()
+
+        assertEquals(listOf(0, 0), repository.pageCalls)
+        assertNull(viewModel.state.value.failure)
+        assertEquals(listOf("a"), viewModel.periods.flatMap { it.second })
+    }
+
+    @Test
+    fun aFailedNextPageIsTheOnlyPageRequestedWhenTheConnectionIsRestored() = runTest(dispatcher) {
+        val first = page(pastGame("a", parisTime(2026, 12, 21)), totalPages = 2)
+        repository.pages = listOf(first)
+        val viewModel = restorable()
+        viewModel.onAction(GameHistoryAction.OnNearEnd)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.hasNextPageFailed)
+
+        repository.pages = listOf(first, page(pastGame("b", parisTime(2026, 12, 9)), page = 1, totalPages = 2))
+        connection.restore()
+        advanceUntilIdle()
+
+        assertEquals(listOf(0, 1, 1), repository.pageCalls)
+        assertEquals(listOf("a", "b"), viewModel.periods.flatMap { it.second })
+    }
+
+    @Test
+    fun aHistoryReceivedFromTheServerDoesNotChangeWhenTheConnectionIsRestored() = runTest(dispatcher) {
+        repository.pages = listOf(page(pastGame("a", parisTime(2026, 12, 21))))
+        val viewModel = restorable()
+        val before = viewModel.state.value
+
+        connection.restore()
+        advanceUntilIdle()
+
+        assertEquals(listOf(0), repository.pageCalls)
+        assertEquals(before, viewModel.state.value)
     }
 }

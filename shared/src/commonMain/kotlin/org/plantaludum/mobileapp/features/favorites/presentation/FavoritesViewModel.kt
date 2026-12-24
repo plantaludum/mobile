@@ -1,5 +1,7 @@
 package org.plantaludum.mobileapp.features.favorites.presentation
 
+import org.plantaludum.mobileapp.core.network.ConnectionRestored
+import org.plantaludum.mobileapp.core.network.NoConnectionRestored
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
@@ -27,11 +29,12 @@ private const val MAX_EMPTY_PAGE_SKIPS = 3
 /**
  * Favorite quizzes screen. Signed in, the server's liked list is the source (newest like first,
  * paginated); anonymous, the local store is, without network. Offline while signed in, the local
- * snapshots are served with the offline banner.
+ * snapshots are served, and the server list is asked again when the connection is restored.
  */
 class FavoritesViewModel(
     private val favoriteRepository: FavoriteRepository,
     private val profileSource: ProfileSource,
+    private val connection: ConnectionRestored = NoConnectionRestored,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(FavoritesState())
@@ -53,6 +56,7 @@ class FavoritesViewModel(
             .distinctUntilChanged()
             .onEach { reload() }
             .launchIn(viewModelScope)
+        connection.restored.onEach { reloadAfterRestoredConnection() }.launchIn(viewModelScope)
     }
 
     fun onAction(action: FavoritesAction) {
@@ -63,6 +67,12 @@ class FavoritesViewModel(
             // Navigation belongs to the screen root.
             FavoritesAction.OnBack, FavoritesAction.OnProfileClick, is FavoritesAction.OnQuizClick, is FavoritesAction.OnAuthorClick -> Unit
         }
+    }
+
+    /** The local list of an anonymous user is not a fallback, so it is not loaded again. */
+    private fun reloadAfterRestoredConnection() {
+        val current = _state.value
+        if (current.isFromCache || current.error != null || current.loadMoreError) retry()
     }
 
     private fun retry() {

@@ -1,5 +1,7 @@
 package org.plantaludum.mobileapp.features.search.presentation.search
 
+import org.plantaludum.mobileapp.core.network.ConnectionRestored
+import org.plantaludum.mobileapp.core.network.NoConnectionRestored
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
@@ -46,6 +48,7 @@ class SearchViewModel(
     private val profileSource: ProfileSource,
     private val favoriteRepository: FavoriteRepository,
     private val analytics: Analytics = NoOpAnalytics,
+    private val connection: ConnectionRestored = NoConnectionRestored,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SearchState())
@@ -82,6 +85,9 @@ class SearchViewModel(
     init {
         observeProfile()
         observeFavorites()
+        connection.restored
+            .onEach { if (_state.value.error != null || _state.value.loadMoreError) retry() }
+            .launchIn(viewModelScope)
     }
 
     fun onAction(action: SearchAction) {

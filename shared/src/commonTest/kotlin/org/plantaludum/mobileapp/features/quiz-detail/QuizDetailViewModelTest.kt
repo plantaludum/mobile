@@ -1,5 +1,7 @@
 package org.plantaludum.mobileapp.features.`quiz-detail`
 
+import kotlinx.coroutines.launch
+import org.plantaludum.mobileapp.core.network.FakeConnectionRestored
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -221,5 +223,83 @@ class QuizDetailViewModelTest {
         advanceUntilIdle()
 
         assertTrue(viewModel.content.isFavorite)
+    }
+
+    // --- Connection restored ---
+
+    private val connection = FakeConnectionRestored()
+
+    private fun restorable(repository: FakeQuizDetailRepository) = QuizDetailViewModel("q1", repository, FakeFavoriteRepository(), connection)
+
+    @Test
+    fun theSavedDetailIsReplacedByTheFullOneWhenTheConnectionIsRestored() = runTest(dispatcher) {
+        val repository = FakeQuizDetailRepository(QuizDetailResult.OfflineSnapshot(quiz("q1")), loaded(READY))
+        val viewModel = restorable(repository)
+        advanceUntilIdle()
+        assertIs<QuizDetailState.Snapshot>(viewModel.state.value)
+
+        connection.restore()
+        advanceUntilIdle()
+
+        assertEquals(2, repository.loads)
+        assertEquals("q1", viewModel.content.detail.id)
+    }
+
+    @Test
+    fun aReloadThatFailsKeepsTheSavedDetailOnScreenAllAlong() = runTest(dispatcher) {
+        val repository = FakeQuizDetailRepository(
+            QuizDetailResult.OfflineSnapshot(quiz("q1")),
+            QuizDetailResult.Error(DataError.Remote.NO_INTERNET),
+        )
+        val viewModel = restorable(repository)
+        advanceUntilIdle()
+        val seen = mutableListOf<QuizDetailState>()
+        backgroundScope.launch { viewModel.state.collect { seen += it } }
+
+        connection.restore()
+        advanceUntilIdle()
+
+        assertEquals(2, repository.loads)
+        assertEquals(1, seen.size)
+        assertIs<QuizDetailState.Snapshot>(seen.single())
+    }
+
+    @Test
+    fun theErrorStateLoadsTheDetailWhenTheConnectionIsRestored() = runTest(dispatcher) {
+        val repository = FakeQuizDetailRepository(QuizDetailResult.Error(DataError.Remote.NO_INTERNET), loaded(READY))
+        val viewModel = restorable(repository)
+        advanceUntilIdle()
+        assertIs<QuizDetailState.Error>(viewModel.state.value)
+
+        connection.restore()
+        advanceUntilIdle()
+
+        assertEquals(2, repository.loads)
+        assertEquals("q1", viewModel.content.detail.id)
+    }
+
+    @Test
+    fun aQuizThatIsNoLongerAvailableIsNotLoadedAgain() = runTest(dispatcher) {
+        val repository = FakeQuizDetailRepository(QuizDetailResult.NotFound)
+        val viewModel = restorable(repository)
+        advanceUntilIdle()
+
+        connection.restore()
+        advanceUntilIdle()
+
+        assertEquals(1, repository.loads)
+        assertEquals(QuizDetailState.NotFound, viewModel.state.value)
+    }
+
+    @Test
+    fun aDetailReceivedFromTheServerIsNotLoadedAgain() = runTest(dispatcher) {
+        val repository = FakeQuizDetailRepository(loaded(READY))
+        val viewModel = restorable(repository)
+        advanceUntilIdle()
+
+        connection.restore()
+        advanceUntilIdle()
+
+        assertEquals(1, repository.loads)
     }
 }

@@ -13,6 +13,7 @@ import org.plantaludum.mobileapp.core.auth.service.GuestChoiceStore
 import org.plantaludum.mobileapp.core.auth.service.AuthService
 import org.plantaludum.mobileapp.core.auth.service.ProfileSource
 import org.plantaludum.mobileapp.core.auth.service.AccessTokenSource
+import org.plantaludum.mobileapp.core.auth.service.SessionRenewal
 import org.plantaludum.mobileapp.core.auth.service.SessionRepository
 import org.plantaludum.mobileapp.core.auth.token.SecureTokenStore
 
@@ -74,6 +75,7 @@ val authModule = module {
     single { AppEntry(session = get(), guestChoice = get()) }
     single<ProfileSource> { get<SessionRepository>() }
     single<AccessTokenSource> { get<SessionRepository>() }
+    single<SessionRenewal> { get<SessionRepository>() }
     single {
         val apiClient = get<ApiClient>()
         AccountGate(profileSource = get(), clearToken = { apiClient.httpClient.clearAuthTokens() })

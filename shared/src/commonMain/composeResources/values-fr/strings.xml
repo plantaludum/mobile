@@ -38,7 +38,6 @@
     <string name="feed_error_network">Pas de connexion internet. Vérifiez votre connexion et réessayez.</string>
     <string name="feed_error_timeout">Le serveur met trop de temps à répondre. Réessayez.</string>
     <string name="feed_retry">Réessayer</string>
-    <string name="feed_offline">Hors ligne — quiz enregistrés affichés.</string>
     <string name="feed_image_attribution">%1$s</string>
     <string name="feed_image_unavailable">Image indisponible</string>
 
@@ -443,4 +442,13 @@
     <string name="drawer_favorites">Favoris</string>
     <string name="drawer_view_profile">Voir mon profil</string>
     <string name="drawer_username_view_profile">@%1$s · Voir mon profil</string>
+
+    <!-- Connection status -->
+    <string name="connection_cd_offline">Pas de connexion internet</string>
+    <string name="connection_cd_unreachable">Plantaludum est injoignable</string>
+    <string name="connection_offline_title">Pas de connexion internet</string>
+    <string name="connection_offline_text">Votre appareil n’est pas connecté à internet. Vérifiez votre Wi-Fi ou vos données mobiles.</string>
+    <string name="connection_unreachable_title">Plantaludum est injoignable</string>
+    <string name="connection_unreachable_text">Plantaludum est injoignable pour le moment. Vérifiez votre connexion internet. Si elle fonctionne, le problème vient de chez nous et nous y travaillons.</string>
+    <string name="connection_dialog_close">Fermer</string>
 </resources>

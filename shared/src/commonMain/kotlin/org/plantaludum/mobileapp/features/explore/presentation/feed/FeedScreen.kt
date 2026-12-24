@@ -1,5 +1,9 @@
 package org.plantaludum.mobileapp.features.explore.presentation.feed
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableIntStateOf
+import org.plantaludum.mobileapp.core.ui.components.ConnectionStatusIcon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,7 +71,6 @@ import plantaludum.shared.generated.resources.feed_filters_identification
 import plantaludum.shared.generated.resources.feed_filters_quiz
 import plantaludum.shared.generated.resources.feed_filters_species
 import plantaludum.shared.generated.resources.feed_loading
-import plantaludum.shared.generated.resources.feed_offline
 import plantaludum.shared.generated.resources.feed_retry
 import plantaludum.shared.generated.resources.feed_tab_explore
 
@@ -117,6 +120,15 @@ fun FeedScreen(
     val scrollBehavior =
         TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val listState = rememberLazyListState()
+    // Saved with the screen: the fresh list can arrive while another screen covers this one, and the
+    // position restored on the way back would then point into the list that was replaced.
+    var seenListResets by rememberSaveable { mutableIntStateOf(state.listResets) }
+    LaunchedEffect(state.listResets) {
+        if (seenListResets != state.listResets) {
+            listState.scrollToItem(0)
+            seenListResets = state.listResets
+        }
+    }
 
     // Infinite scroll: ask for the next page shortly before the end of the loaded list.
     val shouldLoadMore by remember(state.quizzes.size, state.page, state.endReached) {
@@ -155,6 +167,7 @@ fun FeedScreen(
                     }
                 },
                 actions = {
+                    ConnectionStatusIcon()
                     AvatarButton(
                         profile = state.profile,
                         onClick = { onAction(FeedAction.OnProfileClick) },
@@ -194,10 +207,6 @@ fun FeedScreen(
                     ) {
                         item { FavoritesShortcut(onClick = { onAction(FeedAction.OnFavoritesClick) }) }
                         item { FeedFilters() }
-
-                        if (state.isFromCache) {
-                            item { OfflineBanner(stringResource(Res.string.feed_offline)) }
-                        }
 
                         items(state.quizzes, key = { it.id }) { quiz ->
                             QuizCard(
@@ -284,18 +293,6 @@ internal fun ErrorState(message: String, onRetry: () -> Unit) {
             }
         }
     }
-}
-
-@Composable
-internal fun OfflineBanner(message: String) {
-    Text(
-        text = message,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-    )
 }
 
 @Composable

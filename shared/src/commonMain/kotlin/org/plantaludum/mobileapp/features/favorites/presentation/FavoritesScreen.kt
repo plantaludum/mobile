@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.features.favorites.presentation
 
+import org.plantaludum.mobileapp.core.ui.components.ConnectionStatusIcon
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -34,7 +35,6 @@ import org.plantaludum.mobileapp.core.auth.components.AvatarButton
 import org.plantaludum.mobileapp.features.explore.presentation.feed.ErrorState
 import org.plantaludum.mobileapp.features.explore.presentation.feed.LoadingState
 import org.plantaludum.mobileapp.features.explore.presentation.feed.MessageState
-import org.plantaludum.mobileapp.features.explore.presentation.feed.OfflineBanner
 import org.plantaludum.mobileapp.features.explore.presentation.feed.PageErrorFooter
 import org.plantaludum.mobileapp.features.explore.presentation.feed.PageLoadingFooter
 import org.plantaludum.mobileapp.features.explore.presentation.feed.components.QuizCard
@@ -45,7 +45,6 @@ import plantaludum.shared.generated.resources.favorites_cd_back
 import plantaludum.shared.generated.resources.favorites_empty
 import plantaludum.shared.generated.resources.favorites_title
 import plantaludum.shared.generated.resources.feed_error
-import plantaludum.shared.generated.resources.feed_offline
 import plantaludum.shared.generated.resources.feed_retry
 
 private const val LOAD_MORE_THRESHOLD = 3
@@ -109,6 +108,7 @@ fun FavoritesScreen(
                     }
                 },
                 actions = {
+                    ConnectionStatusIcon()
                     AvatarButton(
                         profile = state.profile,
                         onClick = { onAction(FavoritesAction.OnProfileClick) },
@@ -125,9 +125,6 @@ fun FavoritesScreen(
                     ErrorState(feedErrorMessage(state.error)) { onAction(FavoritesAction.OnRetry) }
                 state.isEmpty -> MessageState(stringResource(Res.string.favorites_empty))
                 else -> LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-                    if (state.isFromCache) {
-                        item { OfflineBanner(stringResource(Res.string.feed_offline)) }
-                    }
                     items(visible, key = { it.id }) { quiz ->
                         QuizCard(
                             quiz = quiz,

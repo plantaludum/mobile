@@ -19,6 +19,8 @@ import org.plantaludum.mobileapp.core.auth.service.AppEntryPoint
 import org.plantaludum.mobileapp.core.auth.service.SessionRepository
 import org.plantaludum.mobileapp.core.auth.model.SessionState
 import org.plantaludum.mobileapp.core.domain.AppVersion
+import org.plantaludum.mobileapp.core.network.ConnectionMonitor
+import org.plantaludum.mobileapp.core.ui.components.LocalConnectionStatus
 import org.plantaludum.mobileapp.core.ui.createImageLoader
 import org.plantaludum.mobileapp.app.shell.AppShell
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
@@ -40,11 +42,14 @@ fun App() {
         val start by produceState<AppEntryPoint?>(initialValue = null, appEntry) {
             value = appEntry.entryPoint.first { it != AppEntryPoint.Loading }
         }
-        when (start) {
-            // Neither the Welcome screen nor the main area may be shown before the decision.
-            null -> LoadingScreen(version = appVersion.name())
-            AppEntryPoint.Welcome -> AppNavHost(startDestination = Route.OnboardingGraph)
-            else -> AppNavHost(startDestination = Route.Main())
+        val connectionStatus by koinInject<ConnectionMonitor>().status.collectAsStateWithLifecycle()
+        CompositionLocalProvider(LocalConnectionStatus provides connectionStatus) {
+            when (start) {
+                // Neither the Welcome screen nor the main area may be shown before the decision.
+                null -> LoadingScreen(version = appVersion.name())
+                AppEntryPoint.Welcome -> AppNavHost(startDestination = Route.OnboardingGraph)
+                else -> AppNavHost(startDestination = Route.Main())
+            }
         }
     }
 }

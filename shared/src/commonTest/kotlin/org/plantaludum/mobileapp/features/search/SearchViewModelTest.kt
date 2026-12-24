@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.features.search
 
+import org.plantaludum.mobileapp.core.network.FakeConnectionRestored
 import org.plantaludum.mobileapp.core.analytics.AnalyticsCall
 import org.plantaludum.mobileapp.core.analytics.AnalyticsEvent
 import org.plantaludum.mobileapp.core.analytics.RecordingAnalytics
@@ -581,5 +582,66 @@ class SearchViewModelTest {
         advanceUntilIdle()
 
         assertTrue(analytics.events.isEmpty())
+    }
+
+    // --- Connection restored ---
+
+    private val connection = FakeConnectionRestored()
+
+    private fun restorable(repo: FakeSearchRepository) =
+        SearchViewModel(repo, FakeProfileSource(), FakeFavoriteRepository(), connection = connection)
+
+    @Test
+    fun aFailedSearchIsSentAgainWhenTheConnectionIsRestored() = runTest(dispatcher) {
+        val repo = FakeSearchRepository()
+        repo.fail("flore", page = 0)
+        val viewModel = restorable(repo)
+        viewModel.onAction(SearchAction.OnQueryChange("flore"))
+        advanceUntilIdle()
+        assertEquals(SearchError.NO_INTERNET, viewModel.state.value.error)
+
+        repo.succeed("flore", page = 0, "a")
+        connection.restore()
+        advanceUntilIdle()
+
+        assertEquals(2, repo.requests.size)
+        assertEquals(repo.requests[0], repo.requests[1])
+        assertEquals(listOf("a"), viewModel.state.value.quizzes.map { it.id })
+    }
+
+    @Test
+    fun aFailedNextPageOfResultsIsSentAgainWhenTheConnectionIsRestored() = runTest(dispatcher) {
+        val repo = FakeSearchRepository()
+        repo.succeed("flore", page = 0, "a", totalPages = 2)
+        repo.fail("flore", page = 1, DataError.Remote.SERVER)
+        val viewModel = restorable(repo)
+        viewModel.onAction(SearchAction.OnQueryChange("flore"))
+        advanceUntilIdle()
+        viewModel.onAction(SearchAction.OnLoadMore)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.loadMoreError)
+
+        repo.succeed("flore", page = 1, "b", totalPages = 2)
+        connection.restore()
+        advanceUntilIdle()
+
+        assertEquals(listOf(0, 1, 1), repo.requests.map { it.page })
+        assertEquals(listOf("a", "b"), viewModel.state.value.quizzes.map { it.id })
+    }
+
+    @Test
+    fun resultsReceivedFromTheServerDoNotChangeWhenTheConnectionIsRestored() = runTest(dispatcher) {
+        val repo = FakeSearchRepository()
+        repo.succeed("flore", page = 0, "a")
+        val viewModel = restorable(repo)
+        viewModel.onAction(SearchAction.OnQueryChange("flore"))
+        advanceUntilIdle()
+        val before = viewModel.state.value
+
+        connection.restore()
+        advanceUntilIdle()
+
+        assertEquals(1, repo.requests.size)
+        assertEquals(before, viewModel.state.value)
     }
 }

@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.features.`my-quizzes`.presentation
 
+import org.plantaludum.mobileapp.core.ui.components.ConnectionStatusIcon
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -178,6 +179,7 @@ fun MyQuizzesScreen(
                         Icon(Lucide.ChevronLeft, contentDescription = stringResource(Res.string.profile_cd_back))
                     }
                 },
+                actions = { ConnectionStatusIcon() },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
             )
         },

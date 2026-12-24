@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.features.favorites
 
+import org.plantaludum.mobileapp.core.network.FakeConnectionRestored
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -165,5 +166,85 @@ class FavoritesViewModelTest {
         viewModel.onAction(FavoritesAction.OnRetry)
         advanceUntilIdle()
         assertEquals(25, viewModel.state.value.visibleQuizzes.size)
+    }
+
+    // --- Connection restored ---
+
+    private val connection = FakeConnectionRestored()
+
+    /** A signed-in screen on the stored favorite "a", because the server list failed. */
+    private fun savedFavorites() = FakeFavoriteRepository(initial = setOf("a", "b"), anonymousCards = listOf(quiz("a")))
+
+    @Test
+    fun theServerListIsNotLoadedAgainWhenTheConnectionIsRestored() = runTest(dispatcher) {
+        val favorites = FakeFavoriteRepository(initial = setOf("a")).apply { pages[0] = page(listOf("a"), 0, 1) }
+        val viewModel = FavoritesViewModel(favorites, FakeProfileSource("user-1"), connection)
+        advanceUntilIdle()
+        val before = viewModel.state.value
+
+        connection.restore()
+        advanceUntilIdle()
+
+        assertEquals(listOf(0), favorites.requestedPages)
+        assertEquals(before, viewModel.state.value)
+    }
+
+    @Test
+    fun theStoredFavoritesAreReplacedByTheServerListWhenTheConnectionIsRestored() = runTest(dispatcher) {
+        val favorites = savedFavorites()
+        val viewModel = FavoritesViewModel(favorites, FakeProfileSource("user-1"), connection)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.isFromCache)
+        assertEquals(listOf("a"), viewModel.state.value.visibleQuizzes.map { it.id })
+
+        favorites.pages[0] = page(listOf("b", "a"), 0, 1)
+        connection.restore()
+        advanceUntilIdle()
+
+        assertEquals(listOf(0, 0), favorites.requestedPages)
+        assertEquals(listOf("b", "a"), viewModel.state.value.visibleQuizzes.map { it.id })
+        assertFalse(viewModel.state.value.isFromCache)
+    }
+
+    @Test
+    fun aReloadThatFailsLeavesTheStoredFavorites() = runTest(dispatcher) {
+        val favorites = savedFavorites()
+        val viewModel = FavoritesViewModel(favorites, FakeProfileSource("user-1"), connection)
+        advanceUntilIdle()
+        val before = viewModel.state.value
+
+        connection.restore()
+        advanceUntilIdle()
+
+        assertEquals(before, viewModel.state.value)
+    }
+
+    @Test
+    fun theErrorStateLoadsTheServerListWhenTheConnectionIsRestored() = runTest(dispatcher) {
+        val favorites = FakeFavoriteRepository(initial = setOf("a"))
+        val viewModel = FavoritesViewModel(favorites, FakeProfileSource("user-1"), connection)
+        advanceUntilIdle()
+        assertEquals(FeedError.NO_INTERNET, viewModel.state.value.error)
+
+        favorites.pages[0] = page(listOf("a"), 0, 1)
+        connection.restore()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.error)
+        assertEquals(listOf("a"), viewModel.state.value.visibleQuizzes.map { it.id })
+    }
+
+    @Test
+    fun theLocalListOfAnAnonymousUserIsNotLoadedAgain() = runTest(dispatcher) {
+        val favorites = FakeFavoriteRepository(initial = setOf("a"), anonymousCards = listOf(quiz("a")))
+        val viewModel = FavoritesViewModel(favorites, FakeProfileSource(null), connection)
+        advanceUntilIdle()
+
+        connection.restore()
+        advanceUntilIdle()
+
+        assertEquals(emptyList(), favorites.requestedPages)
+        assertEquals(0, favorites.syncCalls)
+        assertEquals(listOf("a"), viewModel.state.value.visibleQuizzes.map { it.id })
     }
 }

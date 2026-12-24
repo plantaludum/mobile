@@ -13,5 +13,5 @@ import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.QuizDetailV
 val quizDetailModule = module {
     singleOf(::PlantaludumQuizDetailRemoteDataSource).bind<QuizDetailRemoteDataSource>()
     singleOf(::DefaultQuizDetailRepository).bind<QuizDetailRepository>()
-    viewModel { (quizId: String) -> QuizDetailViewModel(quizId, repository = get(), favoriteRepository = get()) }
+    viewModel { (quizId: String) -> QuizDetailViewModel(quizId, repository = get(), favoriteRepository = get(), connection = get()) }
 }

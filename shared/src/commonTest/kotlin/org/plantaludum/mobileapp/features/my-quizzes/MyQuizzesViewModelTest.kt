@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.features.`my-quizzes`
 
+import org.plantaludum.mobileapp.core.network.FakeConnectionRestored
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -270,5 +271,53 @@ class MyQuizzesViewModelTest {
         repository.answers[all to 0] = Result.Success(myQuizPage(myQuiz("q1"), myQuiz("q2", photo = null)))
 
         assertEquals(listOf(PhotoCredit("Quiz q1", "Alex — CC BY")), viewModel().state.value.photoCredits)
+    }
+
+    // --- Connection restored ---
+
+    private val connection = FakeConnectionRestored()
+
+    private fun TestScope.restorable(): MyQuizzesViewModel = MyQuizzesViewModel(repository, connection).also { advanceUntilIdle() }
+
+    @Test
+    fun aFailedFirstPageIsRequestedAgainWhenTheConnectionIsRestored() = runTest(dispatcher) {
+        val viewModel = restorable()
+        assertEquals(LoadFailure.NO_CONNECTION, viewModel.state.value.failure)
+
+        repository.answers[all to 0] = Result.Success(myQuizPage(*quizzes(1..2)))
+        connection.restore()
+        advanceUntilIdle()
+
+        assertEquals(listOf(all to 0, all to 0), repository.pageCalls)
+        assertEquals(listOf("q1", "q2"), viewModel.ids)
+    }
+
+    @Test
+    fun aFailedNextPageIsTheOnlyPageRequestedWhenTheConnectionIsRestored() = runTest(dispatcher) {
+        repository.answers[all to 0] = Result.Success(myQuizPage(*quizzes(1..2), totalPages = 2, total = 3))
+        val viewModel = restorable()
+        viewModel.onAction(MyQuizzesAction.OnNearEnd)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.hasNextPageFailed)
+
+        repository.answers[all to 1] = Result.Success(myQuizPage(*quizzes(3..3), page = 1, totalPages = 2, total = 3))
+        connection.restore()
+        advanceUntilIdle()
+
+        assertEquals(listOf(all to 0, all to 1, all to 1), repository.pageCalls)
+        assertEquals(listOf("q1", "q2", "q3"), viewModel.ids)
+    }
+
+    @Test
+    fun aListReceivedFromTheServerDoesNotChangeWhenTheConnectionIsRestored() = runTest(dispatcher) {
+        repository.answers[all to 0] = Result.Success(myQuizPage(*quizzes(1..2)))
+        val viewModel = restorable()
+        val before = viewModel.state.value
+
+        connection.restore()
+        advanceUntilIdle()
+
+        assertEquals(listOf(all to 0), repository.pageCalls)
+        assertEquals(before, viewModel.state.value)
     }
 }

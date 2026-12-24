@@ -1,7 +1,7 @@
 # Shared mobile integration tests
 
 A scenario drives a production screen root through the real ViewModel, repositories, generated
-SDK and Room database. Only the edges are replaced: the HTTP engine, the image loader, the
+SDK and Room database. Only the edges are replaced: the HTTP engine, the device network, the image loader, the
 session, the preferences, the clock and the analytics service. The same source runs on an Android emulator and on an
 iOS simulator.
 
@@ -108,6 +108,18 @@ Write an integration scenario for a user action that crosses layers.
   launch, and `app.awaitConsentDecided()` before acting on a screen that changes the consent
   without going through the gate. To test the gate itself, pass `ConsentGate { ... }` to
   `setScreen`, as `ConsentTest` does.
+- **Connection**: the production `ConnectionMonitor` runs in every scenario, visible, over
+  `app.network`, a fake device network that starts connected. Call `app.network.setOnline(false)`
+  before `setScreen` for an app opened without network, and `setOnline(true)` for its return.
+  `setScreen` provides the state to the connection icon, as `App.kt` does. The monitor checks the
+  connection after any request that fails: that check (`GET TestApp.STATUS_PATH`) is answered
+  `204` by the harness and left out of `api.calls`. Give it a `Reply` (`offline = true` or a
+  `5xx`) for a service that is unreachable; it is then counted like any request. The next check
+  would come 5 seconds later, which is the timeout of a wait: call `app.returnToForeground()` to
+  start it at once. Find the icon and its dialog by their test tags
+  (`core/ui/components/ConnectionStatusIcon.kt`), as `FeedConnectionTest` does. In a test
+  without UI, use `runBlocking` and not `runTest` around a connection check: the virtual time
+  would end the timeout of the status request before the scripted API answers.
 - **Fixtures**: keep synthetic JSON as `private const` next to the scenario, and move it to a
   `<Feature>Fixtures.kt` of the same directory once a second class needs it. Check it against
   the DTO of the current SDK. Never paste a real token or account.
@@ -118,7 +130,7 @@ Write an integration scenario for a user action that crosses layers.
 - **Texts**: read a translated label with `label(Res.string.x)` or `awaitText(Res.string.x)`,
   and a plural with `label(Res.plurals.x, quantity)`, after `setScreen`. Labels follow the locale of the device. Data from a fixture is matched
   literally. The API language is fixed to `TestApp.API_LANGUAGE`.
-- **State**: every scenario starts anonymous, without token, at time 0, with fresh preferences,
+- **State**: every scenario starts anonymous, without token, with a network, at time 0, with fresh preferences,
   an empty preferences file (`DataStore<Preferences>`, deleted on close) and an empty database.
   Seed through the real DAO (`app.get<FavoriteDao>()`) before `setScreen`.
 - **Session**: the production `SessionRepository` runs over `TestSession` (`app.session`), which

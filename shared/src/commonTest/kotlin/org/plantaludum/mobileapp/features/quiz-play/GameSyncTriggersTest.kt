@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.plantaludum.mobileapp.core.network.FakeConnectivityObserver
+import org.plantaludum.mobileapp.core.network.FakeConnectionRestored
 import org.plantaludum.mobileapp.features.favorites.FakeProfileSource
 import org.plantaludum.mobileapp.features.`quiz-play`.data.GameSyncTriggers
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameSync
@@ -25,10 +25,10 @@ private class CountingGameSync : GameSync {
 class GameSyncTriggersTest {
 
     private val profile = FakeProfileSource()
-    private val network = FakeConnectivityObserver()
+    private val connection = FakeConnectionRestored()
     private val gameSync = CountingGameSync()
 
-    private fun TestScope.triggers() = GameSyncTriggers(profile, network, gameSync, backgroundScope).also { runCurrent() }
+    private fun TestScope.triggers() = GameSyncTriggers(profile, connection, gameSync, backgroundScope).also { runCurrent() }
 
     @Test
     fun theAccountFoundAtTheStartAsksForASync() = runTest {
@@ -58,18 +58,16 @@ class GameSyncTriggersTest {
     }
 
     @Test
-    fun theReturnOfTheNetworkAsksForASync() = runTest {
+    fun eachRestoredConnectionAsksForOneSync() = runTest {
         triggers()
         gameSync.requests = 0
 
-        network.setOnline(true)
-        network.setOnline(false)
-        runCurrent()
-        assertEquals(0, gameSync.requests)
-
-        network.setOnline(true)
-        network.setOnline(true)
+        connection.restore()
         runCurrent()
         assertEquals(1, gameSync.requests)
+
+        connection.restore()
+        runCurrent()
+        assertEquals(2, gameSync.requests)
     }
 }

@@ -35,6 +35,7 @@ import org.plantaludum.mobileapp.app.shell.drawer.NavigationDrawerContent
 import org.plantaludum.mobileapp.app.shell.drawer.NavigationDrawerEvent
 import org.plantaludum.mobileapp.app.shell.drawer.NavigationDrawerViewModel
 import org.plantaludum.mobileapp.core.ui.SystemBackHandler
+import org.plantaludum.mobileapp.core.network.ConnectionMonitor
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.DraftSpecies
 import org.plantaludum.mobileapp.features.`quiz-create`.presentation.CreateQuizScreenRoot
 import org.plantaludum.mobileapp.features.`my-quizzes`.presentation.MyQuizzesScreenRoot
@@ -120,11 +121,13 @@ fun AppShell(
     val gameSync = koinInject<GameSync>()
     koinInject<GameSyncTriggers>()
     val scope = rememberCoroutineScope()
+    val connectionMonitor = koinInject<ConnectionMonitor>()
     // Coming back to the foreground is one of the triggers that sends the favorites and the games that wait.
-    LifecycleResumeEffect(favoriteRepository, gameSync) {
+    LifecycleResumeEffect(favoriteRepository, gameSync, connectionMonitor) {
+        connectionMonitor.setVisible(true)
         scope.launch { favoriteRepository.sync() }
         gameSync.requestSync()
-        onPauseOrDispose { }
+        onPauseOrDispose { connectionMonitor.setVisible(false) }
     }
     val entry by nestedNav.currentBackStackEntryAsState()
     val isCurrent: (KClass<*>) -> Boolean = { route -> entry?.destination?.hasRoute(route) == true }

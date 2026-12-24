@@ -146,6 +146,71 @@ class SessionRepositoryTest {
     }
 
     @Test
+    fun aConnectionCheckOfAGuestRenewsNothing() = runTest {
+        val auth = TestAuthenticator(engine = tokenEndpoint(HttpStatusCode.OK))
+        val repo = session(auth)
+
+        assertEquals(RenewalOutcome.NotNeeded, repo.renewForConnectionCheck())
+        assertEquals(0, auth.refreshCalls)
+    }
+
+    @Test
+    fun aConnectionCheckWithAFreshTokenRenewsNothing() = runTest {
+        val auth = TestAuthenticator(engine = tokenEndpoint(HttpStatusCode.OK)).apply { stored = tokens(5.minutes) }
+        val repo = session(auth)
+
+        assertEquals(RenewalOutcome.NotNeeded, repo.renewForConnectionCheck())
+        assertEquals(0, auth.refreshCalls)
+    }
+
+    @Test
+    fun aConnectionCheckRenewsFiveSecondsAfterAFailedRenewal() = runTest {
+        val auth = TestAuthenticator(engine = tokenEndpoint(HttpStatusCode.OK, offline = true)).apply { stored = tokens((-1).minutes) }
+        val repo = session(auth)
+        assertEquals(1, auth.refreshCalls)
+
+        auth.engine = tokenEndpoint(HttpStatusCode.OK)
+        clock.advance(5.seconds)
+
+        assertEquals(RenewalOutcome.Renewed, repo.renewForConnectionCheck())
+        assertEquals(2, auth.refreshCalls)
+        assertEquals("new-access", repo.validAccessToken())
+        assertIs<SessionState.Authenticated>(repo.state.value)
+    }
+
+    @Test
+    fun aConnectionCheckAgainstAnUnreachableServerKeepsTheSessionAndTheBrakeOfOrdinaryRequests() = runTest {
+        val auth = TestAuthenticator(engine = tokenEndpoint(HttpStatusCode.OK, offline = true)).apply { stored = tokens((-1).minutes) }
+        val repo = session(auth)
+        clock.advance(5.seconds)
+
+        assertEquals(RenewalOutcome.Unreachable, repo.renewForConnectionCheck())
+        assertEquals(2, auth.refreshCalls)
+        assertIs<SessionState.Authenticated>(repo.state.value)
+
+        clock.advance(29.seconds)
+        assertNull(repo.validAccessToken())
+        assertEquals(2, auth.refreshCalls)
+
+        clock.advance(2.seconds)
+        repo.validAccessToken()
+        assertEquals(3, auth.refreshCalls)
+    }
+
+    @Test
+    fun aConnectionCheckWhoseRenewalIsRefusedSignsOut() = runTest {
+        val auth = TestAuthenticator(engine = tokenEndpoint(HttpStatusCode.OK, offline = true)).apply { stored = tokens((-1).minutes) }
+        val repo = session(auth)
+
+        auth.engine = tokenEndpoint(HttpStatusCode.BadRequest)
+
+        assertEquals(RenewalOutcome.Refused, repo.renewForConnectionCheck())
+        assertEquals(SessionState.Unauthenticated, repo.state.value)
+        assertEquals(1, auth.logoutCalls)
+        assertNull(auth.stored)
+    }
+
+    @Test
     fun backOnlineTheTokenIsRefreshedWithoutSigningIn() = runTest {
         val auth = TestAuthenticator(engine = tokenEndpoint(HttpStatusCode.OK, offline = true)).apply { stored = tokens((-1).minutes) }
         val repo = session(auth)
