@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same value as backgroundLight in core/ui/theme/Color.kt. The system draws the launch
+         screen before any Kotlin runs, so it cannot read the Compose theme. -->
+    <color name="launch_background">#F9FAEF</color>
+</resources>

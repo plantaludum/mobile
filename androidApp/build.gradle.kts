@@ -18,6 +18,7 @@ dependencies {
     implementation(libs.openid.appauth)
 
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core.splashscreen)
 
     // kotlinx-datetime runs on `java.time`, which is missing below API 26.
     coreLibraryDesugaring(libs.android.desugarJdkLibs)

@@ -1,9 +1,6 @@
 package org.plantaludum.mobileapp.app
 
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -21,6 +18,7 @@ import org.plantaludum.mobileapp.core.auth.service.AppEntry
 import org.plantaludum.mobileapp.core.auth.service.AppEntryPoint
 import org.plantaludum.mobileapp.core.auth.service.SessionRepository
 import org.plantaludum.mobileapp.core.auth.model.SessionState
+import org.plantaludum.mobileapp.core.domain.AppVersion
 import org.plantaludum.mobileapp.core.ui.createImageLoader
 import org.plantaludum.mobileapp.app.shell.AppShell
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
@@ -36,6 +34,7 @@ fun App() {
 
     PlantaludumTheme {
         val appEntry = koinInject<AppEntry>()
+        val appVersion = koinInject<AppVersion>()
         // Only the first decision chooses the start destination. After it, the navigation reacts
         // to events, so that a guest choice stored on the Welcome screen does not move anything.
         val start by produceState<AppEntryPoint?>(initialValue = null, appEntry) {
@@ -43,7 +42,7 @@ fun App() {
         }
         when (start) {
             // Neither the Welcome screen nor the main area may be shown before the decision.
-            null -> Surface(modifier = Modifier.fillMaxSize()) {}
+            null -> LoadingScreen(version = appVersion.name())
             AppEntryPoint.Welcome -> AppNavHost(startDestination = Route.OnboardingGraph)
             else -> AppNavHost(startDestination = Route.Main())
         }
