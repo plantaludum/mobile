@@ -61,6 +61,7 @@ import org.plantaludum.mobileapp.features.onboarding.di.onboardingModule
 import org.plantaludum.mobileapp.features.`my-quizzes`.di.myQuizzesModule
 import org.plantaludum.mobileapp.features.profile.di.profileModule
 import org.plantaludum.mobileapp.features.settings.di.settingsModule
+import org.plantaludum.mobileapp.app.shell.di.shellModule
 import org.plantaludum.mobileapp.features.search.di.searchModule
 import org.plantaludum.mobileapp.features.`species-select`.di.speciesSelectModule
 
@@ -77,11 +78,12 @@ internal expect fun testDatabaseBuilder(): RoomDatabase.Builder<PlantaludumDatab
 internal class TestApp(
     replies: List<Reply> = emptyList(),
     failingImages: Set<String> = emptySet(),
+    ambient: List<Reply> = emptyList(),
 ) : AutoCloseable {
     /** The authentication server and the browser. Starts signed out; [signIn] opens a session. */
     val session = TestSession()
     // The app reads the consent of the account at every sign-in, whatever the screen under test.
-    val api = ScriptedApi(replies, ambient = listOf(Reply(CONSENT_PATH, """{"status":"NOT_ANSWERED"}""")))
+    val api = ScriptedApi(replies, ambient = ambient + Reply(CONSENT_PATH, """{"status":"NOT_ANSWERED"}"""))
 
     /** What the app asked the analytics service, which no scenario reaches. */
     val analytics = RecordingAnalytics()
@@ -143,6 +145,7 @@ internal class TestApp(
             profileModule,
             myQuizzesModule,
             settingsModule,
+            shellModule,
             boundaries,
             consentModule,
         )

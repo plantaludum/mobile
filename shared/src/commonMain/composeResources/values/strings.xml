@@ -439,4 +439,7 @@
     <string name="settings_preferences_title">Preferences</string>
     <string name="settings_usage_statistics">Usage statistics</string>
     <string name="settings_usage_statistics_line">Send anonymous usage statistics</string>
+    <string name="drawer_favorites">Favorites</string>
+    <string name="drawer_view_profile">View my profile</string>
+    <string name="drawer_username_view_profile">@%1$s · View my profile</string>
 </resources>

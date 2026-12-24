@@ -20,9 +20,10 @@ sealed interface AnalyticsEvent {
     data object SearchPerformed : AnalyticsEvent
 }
 
-/** The screen where a sign-in or a sign-up started. */
+/** The screen, or the navigation drawer, where a sign-in or a sign-up started. */
 enum class AuthOrigin(val value: String) {
     Welcome("welcome"),
     Profile("guest_profile"),
     Settings("settings"),
+    Drawer("drawer"),
 }

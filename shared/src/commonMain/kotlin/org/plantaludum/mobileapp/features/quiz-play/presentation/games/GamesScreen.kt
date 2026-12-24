@@ -12,6 +12,7 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Menu
 import com.composables.icons.lucide.Plus
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -68,9 +70,11 @@ import plantaludum.shared.generated.resources.detail_not_found
 import plantaludum.shared.generated.resources.detail_play_needs_connection
 import plantaludum.shared.generated.resources.games_message_retry
 import plantaludum.shared.generated.resources.games_recent_title
+import plantaludum.shared.generated.resources.feed_cd_menu
 import plantaludum.shared.generated.resources.games_title
 
 internal const val GAMES_AVATAR_TAG = "games-avatar"
+internal const val GAMES_MENU_TAG = "games-menu"
 internal const val GAMES_CREATE_TAG = "games-create"
 internal const val GAMES_LIST_TAG = "games-list"
 
@@ -82,6 +86,7 @@ internal const val GAMES_LIST_TAG = "games-list"
 @Composable
 fun GamesScreenRoot(
     contentPadding: PaddingValues = PaddingValues(),
+    onMenuClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
     onFavoritesClick: () -> Unit = {},
     onQuizClick: (quizId: String) -> Unit = {},
@@ -116,6 +121,7 @@ fun GamesScreenRoot(
                 is GamesAction.OnFavoriteClick -> onQuizClick(action.quizId)
                 is GamesAction.OnRecentQuizClick -> onQuizClick(action.quizId)
                 GamesAction.OnFavoritesClick -> onFavoritesClick()
+                GamesAction.OnMenuClick -> onMenuClick()
                 GamesAction.OnProfileClick -> onProfileClick()
                 GamesAction.OnCreateQuizClick -> onCreateQuizClick()
                 GamesAction.OnExploreClick -> onExploreClick()
@@ -128,9 +134,9 @@ fun GamesScreenRoot(
 }
 
 /**
- * Games screen (Figma `1064:6371`, and `1077:6421` when nothing was played). The menu icon of the
- * mockup is not drawn. The photos of the favorites and of the recent quizzes are too small for a
- * credit, so "Photo credits" lists them at the end of the screen.
+ * Games screen (Figma `1064:6371`, and `1077:6421` when nothing was played). The photos of the
+ * favorites and of the recent quizzes are too small for a credit, so "Photo credits" lists them at
+ * the end of the screen.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -168,6 +174,11 @@ fun GamesScreen(
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(Res.string.games_title)) },
+                navigationIcon = {
+                    IconButton(onClick = { onAction(GamesAction.OnMenuClick) }, modifier = Modifier.testTag(GAMES_MENU_TAG)) {
+                        Icon(imageVector = Lucide.Menu, contentDescription = stringResource(Res.string.feed_cd_menu))
+                    }
+                },
                 actions = {
                     AvatarButton(
                         profile = state.profile,

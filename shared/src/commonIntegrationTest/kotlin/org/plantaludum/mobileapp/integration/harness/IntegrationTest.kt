@@ -20,15 +20,17 @@ internal const val WAIT_TIMEOUT_MILLIS = 5_000L
 
 /**
  * Runs one scenario on a fresh [TestApp] and closes it afterwards, which also fails the scenario
- * for an unexpected request or an unused reply.
+ * for an unexpected request or an unused reply. An [ambient] reply answers its route as often as
+ * it is asked and is left out of the calls.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun integrationTest(
     vararg replies: Reply,
     failingImages: Set<String> = emptySet(),
+    ambient: List<Reply> = emptyList(),
     scenario: IntegrationTestScope.() -> Unit,
 ) {
-    TestApp(replies.toList(), failingImages).use { app ->
+    TestApp(replies.toList(), failingImages, ambient).use { app ->
         runComposeUiTest { IntegrationTestScope(app, this).scenario() }
     }
 }

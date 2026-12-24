@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.Lucide
@@ -73,9 +74,12 @@ import plantaludum.shared.generated.resources.feed_tab_explore
 /** Number of trailing items within which reaching the end triggers the next page. */
 private const val LOAD_MORE_THRESHOLD = 3
 
+internal const val FEED_MENU_TAG = "feed-menu"
+
 @Composable
 fun FeedScreenRoot(
     contentPadding: PaddingValues = PaddingValues(),
+    onMenuClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
     onFavoritesClick: () -> Unit = {},
     onQuizClick: (String) -> Unit = {},
@@ -90,6 +94,7 @@ fun FeedScreenRoot(
         onAction = { action ->
             // Navigation belongs to the caller; the rest is state.
             when (action) {
+                FeedAction.OnMenuClick -> onMenuClick()
                 FeedAction.OnProfileClick -> onProfileClick()
                 FeedAction.OnFavoritesClick -> onFavoritesClick()
                 is FeedAction.OnQuizClick -> onQuizClick(action.quizId)
@@ -142,7 +147,7 @@ fun FeedScreen(
                     Text(stringResource(Res.string.feed_tab_explore))
                 },
                 navigationIcon = {
-                    IconButton(onClick = { onAction(FeedAction.OnMenuClick) }) {
+                    IconButton(onClick = { onAction(FeedAction.OnMenuClick) }, modifier = Modifier.testTag(FEED_MENU_TAG)) {
                         Icon(
                             imageVector = Lucide.Menu,
                             contentDescription = stringResource(Res.string.feed_cd_menu)

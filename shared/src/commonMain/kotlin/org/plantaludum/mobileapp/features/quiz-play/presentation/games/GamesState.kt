@@ -78,6 +78,7 @@ sealed interface GamesAction {
     data class OnFavoriteClick(val quizId: String) : GamesAction
     data object OnFavoritesClick : GamesAction
     data object OnProfileClick : GamesAction
+    data object OnMenuClick : GamesAction
     data object OnCreateQuizClick : GamesAction
     data object OnExploreClick : GamesAction
 }

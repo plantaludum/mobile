@@ -49,9 +49,8 @@ class FeedViewModel(
             FeedAction.OnRetry -> retry()
             FeedAction.OnLoadMore -> loadNextPage()
             FeedAction.OnSearchClick -> Logger.i { "Open search" }
-            FeedAction.OnMenuClick -> Logger.i { "Open menu" }
             // Handled by FeedScreenRoot (navigation).
-            FeedAction.OnProfileClick, FeedAction.OnFavoritesClick, FeedAction.OnCreateQuiz, is FeedAction.OnQuizClick, is FeedAction.OnAuthorClick -> Unit
+            FeedAction.OnMenuClick, FeedAction.OnProfileClick, FeedAction.OnFavoritesClick, FeedAction.OnCreateQuiz, is FeedAction.OnQuizClick, is FeedAction.OnAuthorClick -> Unit
             is FeedAction.OnToggleFavorite -> viewModelScope.launch { favoriteRepository.toggle(action.quiz) }
         }
     }
