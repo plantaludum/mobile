@@ -18,6 +18,9 @@ sealed interface FeedAction {
     /** A tap on a card body: opens the quiz detail. */
     data class OnQuizClick(val quizId: String) : FeedAction
 
+    /** A tap on the author name of a card: opens the profile of the author. */
+    data class OnAuthorClick(val authorId: String, val authorName: String) : FeedAction
+
     /** The heart of a card: adds or removes the quiz from the favorites. */
     data class OnToggleFavorite(val quiz: Quiz) : FeedAction
 }

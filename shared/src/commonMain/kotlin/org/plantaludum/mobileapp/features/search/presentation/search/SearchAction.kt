@@ -17,6 +17,9 @@ sealed interface SearchAction {
     /** A tap on a result card body: opens the quiz detail. */
     data class OnQuizClick(val quizId: String) : SearchAction
 
+    /** A tap on the author name of a result card: opens the profile of the author. */
+    data class OnAuthorClick(val authorId: String, val authorName: String) : SearchAction
+
     /** Opens the sheet; the choices it shows are the applied ones. */
     data object OnOpenFilters : SearchAction
 

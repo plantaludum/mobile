@@ -38,6 +38,7 @@ import org.plantaludum.mobileapp.features.explore.presentation.feed.OfflineBanne
 import org.plantaludum.mobileapp.features.explore.presentation.feed.PageErrorFooter
 import org.plantaludum.mobileapp.features.explore.presentation.feed.PageLoadingFooter
 import org.plantaludum.mobileapp.features.explore.presentation.feed.components.QuizCard
+import org.plantaludum.mobileapp.features.explore.presentation.feed.components.authorClick
 import org.plantaludum.mobileapp.features.explore.presentation.feed.feedErrorMessage
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.favorites_cd_back
@@ -55,6 +56,7 @@ fun FavoritesScreenRoot(
     onBack: () -> Unit = {},
     onProfileClick: () -> Unit = {},
     onQuizClick: (String) -> Unit = {},
+    onAuthorClick: (authorId: String, authorName: String) -> Unit = { _, _ -> },
     viewModel: FavoritesViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -65,6 +67,7 @@ fun FavoritesScreenRoot(
                 FavoritesAction.OnBack -> onBack()
                 FavoritesAction.OnProfileClick -> onProfileClick()
                 is FavoritesAction.OnQuizClick -> onQuizClick(action.quizId)
+                is FavoritesAction.OnAuthorClick -> onAuthorClick(action.authorId, action.authorName)
                 else -> viewModel.onAction(action)
             }
         },
@@ -131,6 +134,7 @@ fun FavoritesScreen(
                             isFavorite = quiz.id in state.favoriteIds,
                             onToggleFavorite = { onAction(FavoritesAction.OnToggleFavorite(quiz)) },
                             onQuizClick = { onAction(FavoritesAction.OnQuizClick(quiz.id)) },
+                            onAuthorClick = quiz.authorClick { id, name -> onAction(FavoritesAction.OnAuthorClick(id, name)) },
                         )
                     }
                     if (state.isLoadingMore) item { PageLoadingFooter() }

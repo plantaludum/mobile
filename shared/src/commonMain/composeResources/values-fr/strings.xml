@@ -27,6 +27,7 @@
     <string name="feed_cd_create">Créer un quiz</string>
     <!-- feed_quiz_official is an accessibility announcement only and is never displayed. -->
     <string name="feed_cd_author">Auteur : %1$s</string>
+    <string name="feed_cd_open_author_profile">Ouvrir le profil de %1$s</string>
     <string name="feed_quiz_official">Officiel</string>
     <string name="feed_filters_quiz">Quiz</string>
     <string name="feed_filters_species">Espèce</string>
@@ -392,6 +393,14 @@
     <string name="profile_game_history_empty">Aucune partie jouée pour le moment.</string>
     <string name="profile_game_history_loading">Chargement de vos parties…</string>
     <string name="profile_game_history_error">Vos parties n’ont pas pu être chargées.</string>
+    <string name="profile_public_quizzes">Quiz publics</string>
+    <string name="profile_public_quizzes_count">Quiz publics · %1$d</string>
+    <string name="profile_public_quizzes_empty">Aucun quiz public pour le moment</string>
+    <string name="profile_public_quizzes_loading">Chargement des quiz…</string>
+    <string name="profile_public_quizzes_error">Les quiz n’ont pas pu être chargés.</string>
+    <string name="profile_account_gone">Ce compte n’existe plus</string>
+    <string name="profile_back">Retour</string>
+    <string name="public_quizzes_error">Les quiz n’ont pas pu être chargés. Veuillez réessayer.</string>
     <string name="history_quiz_unavailable">Quiz indisponible</string>
     <string name="history_score">%1$d/%2$d</string>
     <plurals name="history_cd_score">

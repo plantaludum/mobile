@@ -6,6 +6,8 @@ data class QuizDetail(
     val name: String,
     /** Username of a user-registered quiz's author; null when unknown or for an official quiz. */
     val authorName: String?,
+    /** Id of the author of a user-registered quiz, known even when [authorName] is not; null for another quiz. */
+    val authorId: String?,
     val isOfficial: Boolean,
     val createdAt: String,
     /** In the order of the quiz. */

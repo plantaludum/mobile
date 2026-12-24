@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 
 class QuizMapperTest {
 
-    private fun dto(type: QuizDtoOut.Type, authorName: String?) = QuizDtoOut(
+    private fun dto(type: QuizDtoOut.Type, authorName: String?, author: String? = null) = QuizDtoOut(
         id = "q1",
         name = "Quiz",
         type = type,
@@ -16,7 +16,26 @@ class QuizMapperTest {
         createdAt = "2026-03-01T10:00:00",
         updatedAt = "2026-03-01T10:00:00",
         authorName = authorName,
+        author = author,
     )
+
+    @Test
+    fun theAuthorIdOfACommunityQuizIsKeptEvenWithoutAName() {
+        assertEquals("author-1", dto(QuizDtoOut.Type.USER_REGISTERED, "jane.doe", author = "author-1").toQuiz().authorId)
+        assertEquals("author-1", dto(QuizDtoOut.Type.USER_REGISTERED, null, author = "author-1").toQuiz().authorId)
+    }
+
+    @Test
+    fun anOfficialOrSystemQuizHasNoAuthorId() {
+        assertEquals(null, dto(QuizDtoOut.Type.EDITORIAL, null, author = "editor-1").toQuiz().authorId)
+        assertEquals(null, dto(QuizDtoOut.Type.SYSTEM_GENERATED, null, author = "system").toQuiz().authorId)
+    }
+
+    @Test
+    fun aMissingOrBlankAuthorIdStaysNull() {
+        assertEquals(null, dto(QuizDtoOut.Type.USER_REGISTERED, "jane.doe").toQuiz().authorId)
+        assertEquals(null, dto(QuizDtoOut.Type.USER_REGISTERED, "jane.doe", author = "  ").toQuiz().authorId)
+    }
 
     @Test
     fun theAuthorNameIsCarriedAsIs() {

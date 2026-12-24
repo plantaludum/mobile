@@ -107,6 +107,27 @@ class QuizDetailDataTest {
         assertEquals("credit 1", quiz.species.single().attributionText)
     }
 
+    private fun detailDto(type: QuizDetailDtoOut.Type, authorId: String?, authorName: String? = null) = QuizDetailDtoOut(
+        id = "q1", name = "Flore", type = type, visibility = "GLOBAL", createdAt = "2026-01-01T00:00:00", species = emptyList(),
+        authorName = authorName, authorId = authorId,
+    )
+
+    @Test
+    fun theAuthorIdOfACommunityQuizIsKeptEvenWithoutANameAndReachesTheFavoriteCard() {
+        val detail = detailDto(QuizDetailDtoOut.Type.USER_REGISTERED, authorId = "author-1").toDomain()
+
+        assertNull(detail.authorName)
+        assertEquals("author-1", detail.authorId)
+        assertEquals("author-1", detail.toQuiz().authorId)
+    }
+
+    @Test
+    fun anOfficialQuizAndABlankIdHaveNoAuthorId() {
+        assertNull(detailDto(QuizDetailDtoOut.Type.EDITORIAL, authorId = "editor-1").toDomain().authorId)
+        assertNull(detailDto(QuizDetailDtoOut.Type.USER_REGISTERED, authorId = " ", authorName = "alex").toDomain().authorId)
+        assertNull(detailDto(QuizDetailDtoOut.Type.USER_REGISTERED, authorId = null, authorName = "alex").toDomain().authorId)
+    }
+
     private class StubRemote(private val outcome: QuizDetailOutcome) : QuizDetailRemoteDataSource {
         override suspend fun getQuizDetail(quizId: String) = outcome
     }

@@ -10,6 +10,7 @@ fun QuizDetailDtoOut.toDomain(): QuizDetail = QuizDetail(
     id = id,
     name = name,
     authorName = authorName?.takeIf { it.isNotBlank() },
+    authorId = authorId?.takeIf { type == QuizDetailDtoOut.Type.USER_REGISTERED && it.isNotBlank() },
     isOfficial = type == QuizDetailDtoOut.Type.EDITORIAL,
     createdAt = createdAt,
     species = species.map { it.toDomain() },
@@ -52,6 +53,7 @@ fun QuizDetail.toQuiz(): Quiz = Quiz(
     createdAt = createdAt,
     authorName = authorName,
     isOfficial = isOfficial,
+    authorId = authorId,
     species = species.map { s ->
         val first = s.observations.firstOrNull()
         QuizSpecies(

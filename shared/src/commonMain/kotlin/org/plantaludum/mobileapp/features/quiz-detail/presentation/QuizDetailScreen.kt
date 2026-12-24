@@ -32,6 +32,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -66,6 +71,7 @@ import plantaludum.shared.generated.resources.detail_play_needs_connection
 import plantaludum.shared.generated.resources.detail_not_found
 import plantaludum.shared.generated.resources.detail_species_count
 import plantaludum.shared.generated.resources.favorites_cd_back
+import plantaludum.shared.generated.resources.feed_cd_open_author_profile
 import plantaludum.shared.generated.resources.feed_offline
 
 @Composable
@@ -74,6 +80,7 @@ fun QuizDetailScreenRoot(
     contentPadding: PaddingValues = PaddingValues(),
     onBack: () -> Unit = {},
     onPlay: () -> Unit = {},
+    onAuthorClick: (authorId: String, authorName: String) -> Unit = { _, _ -> },
     viewModel: QuizDetailViewModel = koinViewModel(key = "quiz-detail-$quizId", parameters = { parametersOf(quizId) }),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -89,7 +96,13 @@ fun QuizDetailScreenRoot(
     }
     QuizDetailScreen(
         state = state,
-        onAction = { action -> if (action == QuizDetailAction.OnBack) onBack() else viewModel.onAction(action) },
+        onAction = { action ->
+            when (action) {
+                QuizDetailAction.OnBack -> onBack()
+                is QuizDetailAction.OnAuthorClick -> onAuthorClick(action.authorId, action.authorName)
+                else -> viewModel.onAction(action)
+            }
+        },
         snackbarHostState = snackbarHostState,
         contentPadding = contentPadding,
     )
@@ -125,10 +138,9 @@ fun QuizDetailScreen(
                         Text(header?.title.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         when {
                             header?.isOfficial == true -> OfficialBadge()
-                            header?.author != null -> Text(
-                                text = stringResource(Res.string.detail_by_author, header.author),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            header?.author != null -> AuthorLine(
+                                author = header.author,
+                                onClick = header.authorId?.let { id -> { onAction(QuizDetailAction.OnAuthorClick(id, header.author)) } },
                             )
                         }
                     }
@@ -174,15 +186,42 @@ fun QuizDetailScreen(
     }
 }
 
-private data class DetailHeader(val title: String, val author: String?, val isOfficial: Boolean, val isFavorite: Boolean)
+const val QUIZ_DETAIL_AUTHOR_TAG = "quiz_detail_author"
+
+/**
+ * "By {author}": a text button that opens the profile of the author with [onClick], plain text
+ * without, which is the case of the offline detail of a favorite saved without the author id.
+ */
+@Composable
+private fun AuthorLine(author: String, onClick: (() -> Unit)?) {
+    val openProfile = stringResource(Res.string.feed_cd_open_author_profile, author)
+    Text(
+        text = stringResource(Res.string.detail_by_author, author),
+        style = MaterialTheme.typography.bodyMedium,
+        color = if (onClick != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        // A Material text button is 40 dp high and would not fit under the title in the collapsed
+        // bar: the text keeps its height and `clickable` extends the touch area around it.
+        modifier = Modifier.testTag(QUIZ_DETAIL_AUTHOR_TAG).then(
+            if (onClick != null) {
+                Modifier.clickable(role = Role.Button, onClick = onClick).clearAndSetSemantics { contentDescription = openProfile }
+            } else {
+                Modifier
+            },
+        ),
+    )
+}
+
+private data class DetailHeader(val title: String, val author: String?, val authorId: String?, val isOfficial: Boolean, val isFavorite: Boolean)
 
 private fun QuizDetailState.header(): DetailHeader? = when (this) {
-    is QuizDetailState.Content -> DetailHeader(detail.name, detail.authorName, detail.isOfficial, isFavorite)
+    is QuizDetailState.Content -> DetailHeader(detail.name, detail.authorName, detail.authorId, detail.isOfficial, isFavorite)
     is QuizDetailState.Snapshot -> quiz.header(isFavorite)
     else -> null
 }
 
-private fun Quiz.header(isFavorite: Boolean) = DetailHeader(name, authorName, isOfficial, isFavorite)
+private fun Quiz.header(isFavorite: Boolean) = DetailHeader(name, authorName, authorId, isOfficial, isFavorite)
 
 @Composable
 private fun SpeciesList(

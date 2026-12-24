@@ -32,6 +32,8 @@ The names are in `app/ScreenViews.kt`.
 | `account` | Account |
 | `my_quizzes` | Quizzes of the signed-in user |
 | `game_history` | Game history of the signed-in user |
+| `user_profile` | Public profile of another account. The view carries neither the id nor the username of the account |
+| `public_quizzes` | Public quizzes of another account, without its id or its username either |
 | `favorites` | Favorites |
 | `quiz_detail` | Detail of a quiz |
 | `quiz_create` | Creation form of a quiz |

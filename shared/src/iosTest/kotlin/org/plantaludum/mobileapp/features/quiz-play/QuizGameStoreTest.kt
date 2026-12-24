@@ -233,7 +233,7 @@ class QuizGameStoreTest {
     @Test
     fun theGamesSurviveTheCachePurgeOfASignOut() = runBlocking {
         profile.signIn("user-a")
-        database.quizDao().upsertQuizKeepingFavorite("q1", "Quiz q1", 1, "2026-01-01", null, false)
+        database.quizDao().upsertQuizKeepingFavorite("q1", "Quiz q1", 1, "2026-01-01", null, false, null)
         finish("done", "q1")
         games.start(savedGame("going", "q2", played = listOf(Played.RIGHT)))
         val before = database.quizGameDao().getInProgress("user-a") + listOfNotNull(database.quizGameDao().getGame("done", "user-a"))

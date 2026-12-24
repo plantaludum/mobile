@@ -129,7 +129,7 @@ internal fun AccountProfileContent(
 }
 
 @Composable
-private fun memberSinceText(memberSince: MemberSince): String = when (memberSince) {
+internal fun memberSinceText(memberSince: MemberSince): String = when (memberSince) {
     MemberSince.Today -> stringResource(Res.string.profile_member_since_today)
     is MemberSince.Days -> pluralStringResource(Res.plurals.profile_member_since_days, memberSince.count, memberSince.count)
     is MemberSince.Weeks -> pluralStringResource(Res.plurals.profile_member_since_weeks, memberSince.count, memberSince.count)
@@ -137,8 +137,9 @@ private fun memberSinceText(memberSince: MemberSince): String = when (memberSinc
     is MemberSince.Years -> pluralStringResource(Res.plurals.profile_member_since_years, memberSince.count, memberSince.count)
 }
 
+/** The week and the finished games, each alone in its row. [isStale] puts a notice with [onRetry] over them. */
 @Composable
-private fun Figures(figures: AccountFigures, isStale: Boolean, onRetry: () -> Unit) {
+internal fun Figures(figures: AccountFigures, isStale: Boolean = false, onRetry: () -> Unit = {}) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -177,7 +178,7 @@ private fun StaleNotice(onRetry: () -> Unit) {
 }
 
 @Composable
-private fun LoadError(kind: AccountErrorKind, onRetry: () -> Unit) {
+internal fun LoadError(kind: AccountErrorKind, onRetry: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

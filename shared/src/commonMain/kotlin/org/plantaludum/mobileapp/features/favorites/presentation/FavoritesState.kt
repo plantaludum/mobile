@@ -40,4 +40,7 @@ sealed interface FavoritesAction {
     data object OnBack : FavoritesAction
     data object OnProfileClick : FavoritesAction
     data class OnQuizClick(val quizId: String) : FavoritesAction
+
+    /** A tap on the author name of a card: opens the profile of the author. */
+    data class OnAuthorClick(val authorId: String, val authorName: String) : FavoritesAction
 }

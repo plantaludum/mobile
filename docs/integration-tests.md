@@ -126,6 +126,14 @@ Write an integration scenario for a user action that crosses layers.
   as after an account deletion. A sign-out and a device wipe are the production ones, over the
   database and the preferences file of the scenario: check their effect with `tablesWithRows()`
   after `fillEveryTable()` (`core/database/DatabaseTables.kt` of `commonTest`).
+- **Navigation**: a scenario about what links screens passes the production `AppShell()` to
+  `setScreen`. It opens on Explore, which asks for the first page of the feed: script
+  `GET /api/v1/feed?page=0&size=20&includeTaxon=true&includeTaxonPreview=true&includeAuthor=true`.
+  A quiz of that feed needs the taxon of each of its species, or no species at all. Call
+  `app.storeConsent(true)` before `setScreen` to read the screen views in `app.analytics.screens`.
+  The profile of another account asks for three answers when it opens: give it
+  `userProfileReplies(userId, username, ...)` or `userProfileGoneReplies(userId)`
+  (`harness/UserProfileReplies.kt`), once per opening.
 - **Analytics**: `app.analytics` is a `RecordingAnalytics` (`core/analytics` of `commonTest`)
   bound in place of the PostHog SDK. `calls` lists everything the app asked, in order.
   `events` and `screens` list what would have left the device: like the SDK, it starts
@@ -145,9 +153,10 @@ Change `harness/` rather than working around it in a scenario, and cover the cha
 `harness/*Test.kt`.
 
 - A new feature module: add it to the list in `TestApp`.
-- A missing platform binding (connectivity, `PlatformContext`, saved state): add a fake to
+- A missing platform binding (`PlatformContext`, saved state): add a fake to
   `boundaries` in `TestApp`, the first time a scenario resolves it. GBIF is deliberately
-  unbound, so a scenario cannot reach it by accident.
+  unbound, so a scenario cannot reach it by accident. The network observer is a
+  `FakeConnectivityObserver` that never reports a network coming back.
 - A new wait or finder used by two scenarios: add it to `IntegrationTestScope`.
 
 Out of reach of this harness: native HTTP engines, real image downloads, the OAuth browser,

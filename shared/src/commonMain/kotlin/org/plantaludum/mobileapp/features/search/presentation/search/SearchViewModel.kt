@@ -96,7 +96,7 @@ class SearchViewModel(
             SearchAction.OnResetFilters -> applyFilters(QuizFilters.SearchDefault)
             is SearchAction.OnToggleFavorite -> viewModelScope.launch { favoriteRepository.toggle(action.quiz) }
             // Handled by SearchScreenRoot (navigation).
-            is SearchAction.OnQuizClick -> Unit
+            is SearchAction.OnQuizClick, is SearchAction.OnAuthorClick -> Unit
         }
     }
 

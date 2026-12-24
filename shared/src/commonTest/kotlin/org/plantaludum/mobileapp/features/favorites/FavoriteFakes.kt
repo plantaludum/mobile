@@ -43,9 +43,10 @@ internal class FakeFavoriteDao : FavoriteDao {
     }
     override suspend fun updateSnapshot(
         quizId: String, name: String?, createdAt: String?, authorName: String?, isOfficial: Boolean, speciesJson: String?,
+        authorId: String?,
     ) {
         val row = favorites.value[quizId] ?: return
-        upsertFavorite(row.copy(name = name, createdAt = createdAt, authorName = authorName, isOfficial = isOfficial, speciesJson = speciesJson))
+        upsertFavorite(row.copy(name = name, createdAt = createdAt, authorName = authorName, isOfficial = isOfficial, speciesJson = speciesJson, authorId = authorId))
     }
     override suspend fun getPendingOps(subject: String) =
         ops.values.filter { it.subject == subject }.sortedWith(compareBy({ it.queuedAt }, { it.quizId }))

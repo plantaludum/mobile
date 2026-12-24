@@ -45,6 +45,8 @@ import org.plantaludum.mobileapp.core.domain.FixedCalendar
 import org.plantaludum.mobileapp.core.domain.AppVersion
 import org.plantaludum.mobileapp.core.domain.TimeProvider
 import org.plantaludum.mobileapp.core.i18n.DeviceLanguage
+import org.plantaludum.mobileapp.core.network.ConnectivityObserver
+import org.plantaludum.mobileapp.core.network.FakeConnectivityObserver
 import org.plantaludum.mobileapp.core.preferences.UserPreferences
 import org.plantaludum.mobileapp.core.preferences.createPreferencesDataStore
 import org.plantaludum.mobileapp.core.ui.ImageCache
@@ -113,6 +115,7 @@ internal class TestApp(
         single<GuestChoiceStore> { DataStoreGuestChoiceStore(get()) }
         single<AccountDeletionStore> { DataStoreAccountDeletionStore(get()) }
         single<ImageCache> { ImageCache { } }
+        single<ConnectivityObserver> { FakeConnectivityObserver() }
         single<Analytics> { analytics }
         // The production wipe over the real database and the real preferences file, so that a
         // scenario can check what an account deletion leaves on the device.

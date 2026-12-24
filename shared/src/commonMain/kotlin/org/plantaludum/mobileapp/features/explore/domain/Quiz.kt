@@ -14,6 +14,11 @@ data class Quiz(
     val authorName: String? = null,
     /** Official (EDITORIAL) quiz. Drives the "Official" badge, which wins over any author name. */
     val isOfficial: Boolean = false,
+    /**
+     * Id of the author of a community quiz, which the profile of the author is read by. Null for
+     * an official or system quiz, and on a card stored before the id was kept.
+     */
+    val authorId: String? = null,
 )
 
 data class QuizSpecies(

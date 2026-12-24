@@ -25,6 +25,7 @@ fun QuizDtoOut.toQuiz(taxons: Map<String, TaxonMetadata> = emptyMap()) = Quiz(
     authorName = authorName?.takeIf { it.isNotBlank() },
     // Only the official/not-official distinction matters to the card; unknown types are not official.
     isOfficial = type == QuizDtoOut.Type.EDITORIAL,
+    authorId = author?.takeIf { type == QuizDtoOut.Type.USER_REGISTERED && it.isNotBlank() },
     species = species.map { it.toQuizSpecies(taxons[it.taxonId]) },
 )
 

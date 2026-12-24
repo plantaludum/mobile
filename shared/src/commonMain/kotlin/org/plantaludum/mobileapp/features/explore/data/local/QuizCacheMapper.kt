@@ -14,6 +14,7 @@ fun QuizWithTaxons.toQuiz() = Quiz(
     createdAt = quiz.createdAt,
     authorName = quiz.authorName,
     isOfficial = quiz.isOfficial,
+    authorId = quiz.authorId,
     species = taxons.map {
         QuizSpecies(
             taxonId = it.taxonId,
@@ -49,6 +50,7 @@ fun List<Quiz>.toCache(now: Long): CacheRows {
             createdAt = it.createdAt,
             authorName = it.authorName,
             isOfficial = it.isOfficial,
+            authorId = it.authorId,
         ) }
     val crossRefs = flatMap { quiz -> quiz.species.map { QuizTaxonCrossRef(quiz.id, it.taxonId) } }
     return CacheRows(quizzes, crossRefs)

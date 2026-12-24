@@ -66,7 +66,7 @@ private class FakeAuthorRemote : QuizSearchRemoteDataSource {
     override suspend fun searchQuizzes(name: String?, filters: QuizFilters, authorId: String?, page: Int, size: Int): Result<QuizPageDto, DataError.Remote> =
         error("the quizzes of the user are never read through the search by name")
 
-    override suspend fun quizzesOfAuthor(authorId: String, visibility: String?, page: Int, size: Int): Result<QuizPageDto, DataError.Remote> {
+    override suspend fun quizzesOfAuthor(authorId: String, visibility: String?, page: Int, size: Int, communityOnly: Boolean): Result<QuizPageDto, DataError.Remote> {
         calls += Call(authorId, visibility, page, size)
         beforeAnswer()
         return answer

@@ -20,10 +20,10 @@ interface QuizDao {
 
     // Insert-or-update that never clobbers the locally-set isFavorite flag.
     @Query(
-        "INSERT INTO quiz(id, name, isFavorite, cachedAt, createdAt, authorName, isOfficial) " +
-            "VALUES(:id, :name, 0, :cachedAt, :createdAt, :authorName, :isOfficial) " +
+        "INSERT INTO quiz(id, name, isFavorite, cachedAt, createdAt, authorName, isOfficial, authorId) " +
+            "VALUES(:id, :name, 0, :cachedAt, :createdAt, :authorName, :isOfficial, :authorId) " +
             "ON CONFLICT(id) DO UPDATE SET name = :name, cachedAt = :cachedAt, createdAt = :createdAt, " +
-            "authorName = :authorName, isOfficial = :isOfficial"
+            "authorName = :authorName, isOfficial = :isOfficial, authorId = :authorId"
     )
     suspend fun upsertQuizKeepingFavorite(
         id: String,
@@ -32,6 +32,7 @@ interface QuizDao {
         createdAt: String,
         authorName: String?,
         isOfficial: Boolean,
+        authorId: String?,
     )
 
     // Drop quizzes that left the feed, but keep favorited ones for offline. Cascades their cross-refs.
@@ -71,7 +72,7 @@ interface QuizDao {
         val keep = quizzes.map { it.id }
         upsertTaxons(taxons)
         deleteStaleQuizzes(keep)
-        quizzes.forEach { upsertQuizKeepingFavorite(it.id, it.name, it.cachedAt, it.createdAt, it.authorName, it.isOfficial) }
+        quizzes.forEach { upsertQuizKeepingFavorite(it.id, it.name, it.cachedAt, it.createdAt, it.authorName, it.isOfficial, it.authorId) }
         deleteCrossRefsFor(keep)
         insertCrossRefs(crossRefs)
     }

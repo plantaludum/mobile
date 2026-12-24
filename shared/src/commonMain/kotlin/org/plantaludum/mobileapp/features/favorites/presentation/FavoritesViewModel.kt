@@ -61,7 +61,7 @@ class FavoritesViewModel(
             FavoritesAction.OnLoadMore -> loadNextPage()
             is FavoritesAction.OnToggleFavorite -> viewModelScope.launch { favoriteRepository.toggle(action.quiz) }
             // Navigation belongs to the screen root.
-            FavoritesAction.OnBack, FavoritesAction.OnProfileClick, is FavoritesAction.OnQuizClick -> Unit
+            FavoritesAction.OnBack, FavoritesAction.OnProfileClick, is FavoritesAction.OnQuizClick, is FavoritesAction.OnAuthorClick -> Unit
         }
     }
 

@@ -77,6 +77,18 @@ sealed interface ShellRoute
 /** Quiz detail, pushed from a tab or from the favorites, whose [origin] it then takes. */
 @Serializable data class QuizDetailRoute(val quizId: String, val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
 
+/**
+ * Public profile of the account [userId], pushed from the author of a quiz card or of a quiz
+ * detail. [username] is the name that was tapped, shown until the server gives the current one.
+ * It passes its [origin] on to the Public quizzes screen and to the detail it opens.
+ */
+@Serializable
+data class UserProfileRoute(val userId: String, val username: String, val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
+
+/** Public quizzes of the account [userId], pushed from its profile, whose [origin] it takes and passes on to the detail it opens. */
+@Serializable
+data class PublicQuizzesRoute(val userId: String, val username: String, val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
+
 /** The tab a pushed [route] was opened from, or null for a route that carries no origin. */
 internal fun originOf(route: Any?): TopLevelDestination? = when (route) {
     is QuizDetailRoute -> route.origin
@@ -87,6 +99,8 @@ internal fun originOf(route: Any?): TopLevelDestination? = when (route) {
     is SettingsRoute -> route.origin
     is AccountRoute -> route.origin
     is CreateQuizRoute -> route.origin
+    is UserProfileRoute -> route.origin
+    is PublicQuizzesRoute -> route.origin
     else -> null
 }
 

@@ -9,6 +9,8 @@ import org.plantaludum.mobileapp.app.shell.GameHistoryRoute
 import org.plantaludum.mobileapp.app.shell.GameRoute
 import org.plantaludum.mobileapp.app.shell.GamesRoute
 import org.plantaludum.mobileapp.app.shell.MyQuizzesRoute
+import org.plantaludum.mobileapp.app.shell.PublicQuizzesRoute
+import org.plantaludum.mobileapp.app.shell.UserProfileRoute
 import org.plantaludum.mobileapp.app.shell.ProfileRoute
 import org.plantaludum.mobileapp.app.shell.QuizDetailRoute
 import org.plantaludum.mobileapp.app.shell.RankingRoute
@@ -41,6 +43,8 @@ class ScreenNamesTest {
         AccountRoute(),
         MyQuizzesRoute(),
         GameHistoryRoute(),
+        UserProfileRoute("user-1", "flora_montana"),
+        PublicQuizzesRoute("user-1", "flora_montana"),
         FavoritesRoute(),
         QuizDetailRoute("quiz-1"),
         CreateQuizRoute(),
@@ -64,7 +68,7 @@ class ScreenNamesTest {
         assertEquals(
             listOf(
                 "explore", "ranking", "search", "games", "biodex", "profile", "settings", "account",
-                "my_quizzes", "game_history", "favorites", "quiz_detail", "quiz_create", "species_select", "game",
+                "my_quizzes", "game_history", "user_profile", "public_quizzes", "favorites", "quiz_detail", "quiz_create", "species_select", "game",
             ),
             shellRoutes.map { it.screenName },
         )

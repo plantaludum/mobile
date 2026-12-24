@@ -51,6 +51,7 @@ import org.plantaludum.mobileapp.features.explore.domain.QuizFilters
 import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
 import org.plantaludum.mobileapp.features.explore.domain.QuizTab
 import org.plantaludum.mobileapp.features.explore.presentation.feed.components.QuizCard
+import org.plantaludum.mobileapp.features.explore.presentation.feed.components.authorClick
 import org.plantaludum.mobileapp.features.explore.presentation.filters.QuizFilterButton
 import org.plantaludum.mobileapp.features.explore.presentation.filters.QuizFilterSheet
 import org.plantaludum.mobileapp.features.explore.presentation.filters.label
@@ -79,6 +80,7 @@ fun SearchScreenRoot(
     contentPadding: PaddingValues = PaddingValues(),
     onShowAllQuizzes: () -> Unit = {},
     onQuizClick: (String) -> Unit = {},
+    onAuthorClick: (authorId: String, authorName: String) -> Unit = { _, _ -> },
     viewModel: SearchViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -87,7 +89,11 @@ fun SearchScreenRoot(
         state = state,
         onAction = { action ->
             // Navigation belongs to the caller; the rest is state.
-            if (action is SearchAction.OnQuizClick) onQuizClick(action.quizId) else viewModel.onAction(action)
+            when (action) {
+                is SearchAction.OnQuizClick -> onQuizClick(action.quizId)
+                is SearchAction.OnAuthorClick -> onAuthorClick(action.authorId, action.authorName)
+                else -> viewModel.onAction(action)
+            }
         },
         contentPadding = contentPadding,
         onShowAllQuizzes = onShowAllQuizzes,
@@ -198,6 +204,7 @@ fun SearchScreen(
                             isFavorite = quiz.id in state.favoriteIds,
                             onToggleFavorite = { onAction(SearchAction.OnToggleFavorite(quiz)) },
                             onQuizClick = { onAction(SearchAction.OnQuizClick(quiz.id)) },
+                            onAuthorClick = quiz.authorClick { id, name -> onAction(SearchAction.OnAuthorClick(id, name)) },
                         )
                     }
 

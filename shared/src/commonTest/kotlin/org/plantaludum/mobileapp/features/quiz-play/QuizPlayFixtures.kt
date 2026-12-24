@@ -52,7 +52,7 @@ internal fun playableQuiz(vararg photoCounts: Int) = PlayableQuiz(
 
 /** A quiz detail whose species have the given numbers of images, with ids starting at 1. */
 internal fun quizDetailWithPhotos(vararg photoCounts: Int, pending: Set<Int> = emptySet()) = QuizDetail(
-    id = "q1", name = "Quiz q1", authorName = "alex", isOfficial = false, createdAt = "2026-01-01T00:00:00",
+    id = "q1", name = "Quiz q1", authorName = "alex", authorId = null, isOfficial = false, createdAt = "2026-01-01T00:00:00",
     species = photoCounts.mapIndexed { index, photos ->
         val id = index + 1
         QuizDetailSpecies(

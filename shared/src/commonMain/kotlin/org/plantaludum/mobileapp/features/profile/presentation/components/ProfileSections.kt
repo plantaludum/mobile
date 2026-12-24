@@ -74,7 +74,7 @@ internal fun profileQuizTag(quizId: String) = "profile-quiz-$quizId"
 
 /** The title of a section that opens a screen: a heading and a button, with a chevron. */
 @Composable
-private fun SectionLink(title: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SectionLink(title: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     SectionTitle(
         title = title,
         color = MaterialTheme.colorScheme.onSurface,
@@ -85,7 +85,7 @@ private fun SectionLink(title: String, onClick: () -> Unit, modifier: Modifier =
 }
 
 @Composable
-private fun SectionLoading(label: String, tag: String) {
+internal fun SectionLoading(label: String, tag: String) {
     Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
         CircularProgressIndicator(Modifier.size(24.dp).testTag(tag).semantics { contentDescription = label }, strokeWidth = 2.dp)
     }
@@ -93,7 +93,7 @@ private fun SectionLoading(label: String, tag: String) {
 
 /** A text in place of the content of a section, with one action under it. */
 @Composable
-private fun SectionMessage(message: String, action: @Composable () -> Unit) {
+internal fun SectionMessage(message: String, action: @Composable () -> Unit = {}) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -148,17 +148,40 @@ internal fun MyQuizzesSection(
 /** A quiz of the carousel: one button that reads the name, the plants and the visibility in words. */
 @Composable
 private fun MyQuizCard(quiz: MyQuiz, onClick: () -> Unit) {
+    QuizCarouselCard(
+        quizId = quiz.id,
+        name = quiz.name,
+        plantCount = quiz.plantCount,
+        photoUrl = quiz.photo?.url,
+        onClick = onClick,
+        visibility = stringResource(quiz.visibility.label),
+    )
+}
+
+/**
+ * A quiz of a carousel of a profile: one button that reads the name and the plants, then
+ * [visibility] in words when the profile is the one of the author.
+ */
+@Composable
+internal fun QuizCarouselCard(
+    quizId: String,
+    name: String,
+    plantCount: Int,
+    photoUrl: String?,
+    onClick: () -> Unit,
+    visibility: String? = null,
+) {
     val colors = MaterialTheme.colorScheme
-    Card(onClick = onClick, modifier = Modifier.width(200.dp).testTag(profileQuizTag(quiz.id)).semantics { role = Role.Button }) {
+    Card(onClick = onClick, modifier = Modifier.width(200.dp).testTag(profileQuizTag(quizId)).semantics { role = Role.Button }) {
         PhotoThumbnail(
-            url = quiz.photo?.let { displayImageUrl(it.url) },
+            url = photoUrl?.let { displayImageUrl(it) },
             modifier = Modifier.fillMaxWidth().height(120.dp).clip(CardDefaults.shape),
         )
         Column(Modifier.padding(16.dp)) {
-            Text(quiz.name, style = MaterialTheme.typography.titleMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, style = MaterialTheme.typography.titleMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                text = pluralStringResource(Res.plurals.play_summary_plants, quiz.plantCount, quiz.plantCount) +
-                    " · " + stringResource(quiz.visibility.label),
+                text = listOfNotNull(pluralStringResource(Res.plurals.play_summary_plants, plantCount, plantCount), visibility)
+                    .joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
                 maxLines = 1,

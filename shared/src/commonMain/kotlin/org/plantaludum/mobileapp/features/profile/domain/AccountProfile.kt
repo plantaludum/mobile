@@ -22,8 +22,14 @@ data class AccountWeekDay(val date: LocalDate, val completedGameCount: Int)
  * The finished games of each day of the week that starts on [monday], or null when [week] is
  * another week or is not a whole one.
  */
-fun AccountProfile.weekCounts(monday: LocalDate): List<Int>? =
-    week.takeIf { it.size == DAYS_PER_WEEK && it.first().date == monday }?.map { it.completedGameCount }
+fun AccountProfile.weekCounts(monday: LocalDate): List<Int>? = week.countsOfWeek(monday)
+
+/**
+ * The finished games of each of these days when they are the week that starts on [monday], or
+ * null when they are another week or not a whole one.
+ */
+fun List<AccountWeekDay>.countsOfWeek(monday: LocalDate): List<Int>? =
+    takeIf { it.size == DAYS_PER_WEEK && it.first().date == monday }?.map { it.completedGameCount }
 
 interface AccountProfileRepository {
     /**

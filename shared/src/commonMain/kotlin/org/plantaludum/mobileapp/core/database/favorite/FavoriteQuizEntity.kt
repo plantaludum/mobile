@@ -24,4 +24,6 @@ data class FavoriteQuizEntity(
     val isOfficial: Boolean = false,
     /** Species with image and attribution, serialized by the favorites feature. */
     val speciesJson: String? = null,
+    /** Id of the author of a community quiz; null for another quiz, and on snapshots stored before schema v11. */
+    val authorId: String? = null,
 )

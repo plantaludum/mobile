@@ -35,6 +35,8 @@ import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesCandida
 import org.plantaludum.mobileapp.features.`species-select`.presentation.SpeciesSelectScreenRoot
 import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.QuizDetailScreenRoot
 import org.plantaludum.mobileapp.features.profile.presentation.ProfileScreenRoot
+import org.plantaludum.mobileapp.features.profile.presentation.publicquizzes.PublicQuizzesScreenRoot
+import org.plantaludum.mobileapp.features.profile.presentation.user.UserProfileScreenRoot
 import org.plantaludum.mobileapp.features.settings.presentation.account.AccountScreenRoot
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SettingsScreenRoot
 import org.plantaludum.mobileapp.features.explore.presentation.feed.FeedScreenRoot
@@ -128,6 +130,7 @@ fun AppShell(
                     onProfileClick = { nestedNav.navigate(ProfileRoute(TopLevelDestination.Explore)) { launchSingleTop = true } },
                     onFavoritesClick = { nestedNav.navigate(FavoritesRoute(TopLevelDestination.Explore)) },
                     onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, TopLevelDestination.Explore)) },
+                    onAuthorClick = { id, name -> nestedNav.navigate(UserProfileRoute(id, name, TopLevelDestination.Explore)) },
                     onCreateQuizClick = { nestedNav.navigate(CreateQuizRoute(TopLevelDestination.Explore)) },
                 )
             }
@@ -172,6 +175,7 @@ fun AppShell(
                     onBack = { nestedNav.popBackStack() },
                     onProfileClick = { nestedNav.navigate(ProfileRoute(origin)) { launchSingleTop = true } },
                     onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, origin)) },
+                    onAuthorClick = { id, name -> nestedNav.navigate(UserProfileRoute(id, name, origin)) },
                 )
             }
             composable<QuizDetailRoute>(typeMap = RouteArgumentTypes) { entry ->
@@ -189,6 +193,7 @@ fun AppShell(
                     contentPadding = innerPadding,
                     onBack = { nestedNav.popBackStack() },
                     onPlay = { showGameSettings = true },
+                    onAuthorClick = { id, name -> nestedNav.navigate(UserProfileRoute(id, name, route.origin)) },
                     viewModel = detailViewModel,
                 )
                 val detail = (detailState as? QuizDetailState.Content)?.detail
@@ -223,6 +228,7 @@ fun AppShell(
                     // Explorer tab; Search keeps its term and filters (saveState/restoreState).
                     onShowAllQuizzes = { nestedNav.navigateToTab(ExploreRoute) },
                     onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, TopLevelDestination.Search)) },
+                    onAuthorClick = { id, name -> nestedNav.navigate(UserProfileRoute(id, name, TopLevelDestination.Search)) },
                 )
             }
             composable<GamesRoute>(typeMap = RouteArgumentTypes) {
@@ -280,6 +286,31 @@ fun AppShell(
                     onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, origin)) },
                     onCreateQuizClick = { nestedNav.navigate(CreateQuizRoute(origin)) },
                     createdResult = entry.savedStateHandle,
+                )
+            }
+            // Pushed without launchSingleTop: a profile opened from a quiz of another profile is a new
+            // entry, and back unwinds one screen at a time.
+            composable<UserProfileRoute>(typeMap = RouteArgumentTypes) { entry ->
+                val route = entry.toRoute<UserProfileRoute>()
+                UserProfileScreenRoot(
+                    userId = route.userId,
+                    username = route.username,
+                    contentPadding = innerPadding,
+                    onBack = { nestedNav.popBackStack() },
+                    onOpenPublicQuizzes = { username ->
+                        nestedNav.navigate(PublicQuizzesRoute(route.userId, username, route.origin)) { launchSingleTop = true }
+                    },
+                    onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, route.origin)) },
+                )
+            }
+            composable<PublicQuizzesRoute>(typeMap = RouteArgumentTypes) { entry ->
+                val route = entry.toRoute<PublicQuizzesRoute>()
+                PublicQuizzesScreenRoot(
+                    userId = route.userId,
+                    username = route.username,
+                    contentPadding = innerPadding,
+                    onBack = { nestedNav.popBackStack() },
+                    onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, route.origin)) },
                 )
             }
             composable<GameHistoryRoute>(typeMap = RouteArgumentTypes) { entry ->

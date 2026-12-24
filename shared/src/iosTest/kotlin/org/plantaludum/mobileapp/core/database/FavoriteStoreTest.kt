@@ -54,7 +54,7 @@ class FavoriteStoreTest {
 
     @Test
     fun favoritesAndPendingOperationsSurviveTheCachePurge() = runBlocking {
-        database.quizDao().upsertQuizKeepingFavorite("q1", "Quiz q1", 1, "2026-01-01", null, false)
+        database.quizDao().upsertQuizKeepingFavorite("q1", "Quiz q1", 1, "2026-01-01", null, false, null)
         favorites.toggle(favorite("q1", "2026-01-01T00:00:00Z"), subject = "user-1", queuedAt = 1)
 
         database.cacheMaintenanceDao().clearCache()

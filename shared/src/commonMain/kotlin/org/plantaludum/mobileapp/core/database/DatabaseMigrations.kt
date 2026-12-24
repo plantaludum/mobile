@@ -156,6 +156,18 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
     }
 }
 
+/**
+ * v10 -> v11: the cached quiz cards and the favorite snapshots keep the id of the author of a
+ * community quiz. Existing rows get NULL: their card names the author without leading to them
+ * until the quiz is received again.
+ */
+val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.exec("ALTER TABLE `quiz` ADD COLUMN `authorId` TEXT")
+        connection.exec("ALTER TABLE `favorite_quiz` ADD COLUMN `authorId` TEXT")
+    }
+}
+
 private const val QUIZ_GAME_V7_DDL =
     "CREATE TABLE IF NOT EXISTS `quiz_game` (`id` TEXT NOT NULL, `quizId` TEXT NOT NULL, `quizName` TEXT NOT NULL, " +
         "`ownerSubject` TEXT, `status` TEXT NOT NULL, `settings` TEXT NOT NULL, `questionCount` INTEGER NOT NULL, " +

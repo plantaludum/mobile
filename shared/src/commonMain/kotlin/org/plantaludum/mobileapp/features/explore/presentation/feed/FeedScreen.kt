@@ -55,6 +55,7 @@ import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
 import org.plantaludum.mobileapp.features.explore.presentation.feed.components.CreationFabMenu
 import org.plantaludum.mobileapp.features.explore.presentation.feed.components.FavoritesShortcut
 import org.plantaludum.mobileapp.features.explore.presentation.feed.components.QuizCard
+import org.plantaludum.mobileapp.features.explore.presentation.feed.components.authorClick
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.feed_cd_menu
 import plantaludum.shared.generated.resources.feed_empty
@@ -78,6 +79,7 @@ fun FeedScreenRoot(
     onProfileClick: () -> Unit = {},
     onFavoritesClick: () -> Unit = {},
     onQuizClick: (String) -> Unit = {},
+    onAuthorClick: (authorId: String, authorName: String) -> Unit = { _, _ -> },
     onCreateQuizClick: () -> Unit = {},
     viewModel: FeedViewModel = koinViewModel(),
 ) {
@@ -91,6 +93,7 @@ fun FeedScreenRoot(
                 FeedAction.OnProfileClick -> onProfileClick()
                 FeedAction.OnFavoritesClick -> onFavoritesClick()
                 is FeedAction.OnQuizClick -> onQuizClick(action.quizId)
+                is FeedAction.OnAuthorClick -> onAuthorClick(action.authorId, action.authorName)
                 FeedAction.OnCreateQuiz -> onCreateQuizClick()
                 else -> viewModel.onAction(action)
             }
@@ -197,6 +200,7 @@ fun FeedScreen(
                                 isFavorite = quiz.id in state.favoriteIds,
                                 onToggleFavorite = { onAction(FeedAction.OnToggleFavorite(quiz)) },
                                 onQuizClick = { onAction(FeedAction.OnQuizClick(quiz.id)) },
+                                onAuthorClick = quiz.authorClick { id, name -> onAction(FeedAction.OnAuthorClick(id, name)) },
                             )
                         }
 

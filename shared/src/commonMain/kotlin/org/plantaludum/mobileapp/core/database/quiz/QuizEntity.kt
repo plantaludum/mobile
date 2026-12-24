@@ -16,4 +16,6 @@ data class QuizEntity(
     val authorName: String? = null,
     /** Official (EDITORIAL) quiz, which drives the badge; false on rows cached before schema v3. */
     val isOfficial: Boolean = false,
+    /** Id of the author of a community quiz; null for another quiz, and on rows cached before schema v11. */
+    val authorId: String? = null,
 )

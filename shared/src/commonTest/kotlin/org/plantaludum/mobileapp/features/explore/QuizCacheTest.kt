@@ -66,13 +66,15 @@ private class FakeQuizDao : QuizDao {
         createdAt: String,
         authorName: String?,
         isOfficial: Boolean,
+        authorId: String?,
     ) {
         val existing = quizzes[id]
         quizzes[id] = existing?.copy(
             name = name, cachedAt = cachedAt, createdAt = createdAt, authorName = authorName, isOfficial = isOfficial,
+            authorId = authorId,
         ) ?: QuizEntity(
             id = id, name = name, isFavorite = false, cachedAt = cachedAt, createdAt = createdAt,
-            authorName = authorName, isOfficial = isOfficial,
+            authorName = authorName, isOfficial = isOfficial, authorId = authorId,
         )
     }
 
@@ -562,6 +564,27 @@ class QuizCacheTest {
         assertEquals(false, readBack.getValue("a").isOfficial)
         assertEquals(null, readBack.getValue("b").authorName)
         assertEquals(true, readBack.getValue("b").isOfficial)
+    }
+
+    @Test
+    fun theAuthorIdRoundTripsThroughTheCacheAndARefreshUpdatesIt() = runBlocking {
+        val dao = FakeQuizDao()
+        val local = RoomQuizLocalDataSource(dao)
+        val taxons = listOf(taxonMeta("1", cachedAt = NOW))
+
+        local.replaceFeed(listOf(quiz("a", "1").copy(authorName = "jane.doe", authorId = "author-1")), taxons, NOW, TaxonCachePolicy())
+        assertEquals("author-1", local.getCachedQuizzes().single().authorId)
+
+        local.replaceFeed(listOf(quiz("a", "1").copy(authorName = "jane.doe", authorId = "author-2")), taxons, NOW, TaxonCachePolicy())
+        assertEquals("author-2", local.getCachedQuizzes().single().authorId)
+    }
+
+    @Test
+    fun aRowCachedBeforeTheAuthorIdWasKeptHasNone() = runBlocking {
+        val dao = FakeQuizDao()
+        dao.quizzes["old"] = QuizEntity(id = "old", name = "Ancien", isFavorite = false, cachedAt = 1L, authorName = "jane.doe")
+
+        assertEquals(null, RoomQuizLocalDataSource(dao).getCachedQuizzes().single().authorId)
     }
 
     @Test

@@ -18,12 +18,14 @@ import org.plantaludum.mobileapp.app.shell.GameRoute
 import org.plantaludum.mobileapp.app.shell.GamesRoute
 import org.plantaludum.mobileapp.app.shell.MyQuizzesRoute
 import org.plantaludum.mobileapp.app.shell.ProfileRoute
+import org.plantaludum.mobileapp.app.shell.PublicQuizzesRoute
 import org.plantaludum.mobileapp.app.shell.QuizDetailRoute
 import org.plantaludum.mobileapp.app.shell.RankingRoute
 import org.plantaludum.mobileapp.app.shell.SearchRoute
 import org.plantaludum.mobileapp.app.shell.SettingsRoute
 import org.plantaludum.mobileapp.app.shell.ShellRoute
 import org.plantaludum.mobileapp.app.shell.SpeciesSelectRoute
+import org.plantaludum.mobileapp.app.shell.UserProfileRoute
 import org.plantaludum.mobileapp.core.analytics.Analytics
 import org.plantaludum.mobileapp.core.analytics.Consent
 import org.plantaludum.mobileapp.core.analytics.ConsentController
@@ -46,6 +48,8 @@ internal val ShellRoute.screenName: String
         is AccountRoute -> "account"
         is MyQuizzesRoute -> "my_quizzes"
         is GameHistoryRoute -> "game_history"
+        is UserProfileRoute -> "user_profile"
+        is PublicQuizzesRoute -> "public_quizzes"
         is FavoritesRoute -> "favorites"
         is QuizDetailRoute -> "quiz_detail"
         is CreateQuizRoute -> "quiz_create"
@@ -80,6 +84,8 @@ internal val SCREEN_NAMES: List<Pair<KClass<*>, String>> = listOf(
     AccountRoute::class to "account",
     MyQuizzesRoute::class to "my_quizzes",
     GameHistoryRoute::class to "game_history",
+    UserProfileRoute::class to "user_profile",
+    PublicQuizzesRoute::class to "public_quizzes",
     FavoritesRoute::class to "favorites",
     QuizDetailRoute::class to "quiz_detail",
     CreateQuizRoute::class to "quiz_create",

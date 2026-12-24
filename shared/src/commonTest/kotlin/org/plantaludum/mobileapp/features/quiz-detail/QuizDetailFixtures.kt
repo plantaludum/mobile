@@ -19,7 +19,7 @@ internal fun detailSpecies(taxonId: String, availability: ObservationsAvailabili
 )
 
 internal fun quizDetail(id: String = "q1", vararg availability: ObservationsAvailability) = QuizDetail(
-    id = id, name = "Quiz $id", authorName = "alex", isOfficial = false, createdAt = "2026-01-01T00:00:00",
+    id = id, name = "Quiz $id", authorName = "alex", authorId = null, isOfficial = false, createdAt = "2026-01-01T00:00:00",
     species = availability.mapIndexed { index, a -> detailSpecies("${index + 1}", a) },
 )
 

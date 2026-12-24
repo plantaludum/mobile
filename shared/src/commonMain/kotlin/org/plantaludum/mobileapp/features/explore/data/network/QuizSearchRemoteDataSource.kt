@@ -35,6 +35,7 @@ interface QuizSearchRemoteDataSource {
      * The quizzes created by [authorId], the latest created first: without a term and without a
      * sort, the server orders by creation date. For the author themselves, the server returns
      * their quizzes of every visibility; [visibility] restricts them to one, by its API name.
+     * [communityOnly] leaves out the official quizzes that [authorId] wrote.
      *
      * A request that got no answer is [DataError.Remote.NO_INTERNET], because the callers tell a
      * missing connection from an answer of the server.
@@ -44,6 +45,7 @@ interface QuizSearchRemoteDataSource {
         visibility: String?,
         page: Int,
         size: Int,
+        communityOnly: Boolean = false,
     ): Result<QuizPageDto, DataError.Remote>
 }
 
@@ -78,9 +80,11 @@ class PlantaludumQuizSearchRemoteDataSource(
         visibility: String?,
         page: Int,
         size: Int,
+        communityOnly: Boolean,
     ): Result<QuizPageDto, DataError.Remote> =
         answeredCall<QuizSearchPageDtoOut> {
             apiClient.quizzes.searchQuizzes(
+                type = if (communityOnly) QuizzesApi.TypeSearchQuizzes.USER_REGISTERED else null,
                 visibility = visibility,
                 author = authorId,
                 page = page,

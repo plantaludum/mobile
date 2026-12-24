@@ -61,6 +61,8 @@ private fun NavBackStackEntry.pushedRoute(): Any? = when {
     destination.hasRoute(SettingsRoute::class) -> toRoute<SettingsRoute>()
     destination.hasRoute(AccountRoute::class) -> toRoute<AccountRoute>()
     destination.hasRoute(CreateQuizRoute::class) -> toRoute<CreateQuizRoute>()
+    destination.hasRoute(UserProfileRoute::class) -> toRoute<UserProfileRoute>()
+    destination.hasRoute(PublicQuizzesRoute::class) -> toRoute<PublicQuizzesRoute>()
     else -> null
 }
 

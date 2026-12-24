@@ -41,6 +41,9 @@ sealed interface QuizDetailAction {
     data object OnToggleFavorite : QuizDetailAction
     data object OnPlayClick : QuizDetailAction
     data object OnBack : QuizDetailAction
+
+    /** A tap on "By {author}": opens the profile of the author. */
+    data class OnAuthorClick(val authorId: String, val authorName: String) : QuizDetailAction
 }
 
 /** One-shot effects for the screen. */

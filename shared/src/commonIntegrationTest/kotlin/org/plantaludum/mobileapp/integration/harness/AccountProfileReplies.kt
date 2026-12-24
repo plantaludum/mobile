@@ -6,7 +6,7 @@ internal const val OWN_PROFILE_PATH = "/api/v1/user-profiles/me"
 internal const val STATISTICS_PATH = "/api/v1/quiz-statistics?timeZone=UTC"
 
 /** A scenario starts at time 0, a Thursday: its week runs from Monday 29 December 1969. */
-private val WEEK_OF_TIME_ZERO = listOf("1969-12-29", "1969-12-30", "1969-12-31", "1970-01-01", "1970-01-02", "1970-01-03", "1970-01-04")
+internal val WEEK_OF_TIME_ZERO = listOf("1969-12-29", "1969-12-30", "1969-12-31", "1970-01-01", "1970-01-02", "1970-01-03", "1970-01-04")
 
 /**
  * The two answers that a screen of a signed-in user asks for when it opens: the profile screen

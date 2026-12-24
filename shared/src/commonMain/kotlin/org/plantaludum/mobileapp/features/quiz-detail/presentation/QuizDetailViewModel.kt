@@ -63,7 +63,7 @@ class QuizDetailViewModel(
             QuizDetailAction.OnToggleFavorite -> toggleFavorite()
             QuizDetailAction.OnPlayClick -> play()
             // Navigation belongs to the screen root.
-            QuizDetailAction.OnBack -> Unit
+            QuizDetailAction.OnBack, is QuizDetailAction.OnAuthorClick -> Unit
         }
     }
 

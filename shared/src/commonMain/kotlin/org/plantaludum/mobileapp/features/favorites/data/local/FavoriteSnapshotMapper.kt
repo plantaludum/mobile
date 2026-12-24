@@ -33,6 +33,7 @@ fun Quiz.toFavoriteEntity(likedAt: String, ownerSubject: String? = null) = Favor
     createdAt = createdAt,
     authorName = authorName,
     isOfficial = isOfficial,
+    authorId = authorId,
     speciesJson = snapshotJson.encodeToString(
         speciesSerializer,
         species.map {
@@ -55,5 +56,6 @@ fun FavoriteQuizEntity.toQuizOrNull(): Quiz? {
         createdAt = createdAt.orEmpty(),
         authorName = authorName,
         isOfficial = isOfficial,
+        authorId = authorId,
     )
 }

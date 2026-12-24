@@ -152,14 +152,25 @@ class QuizSearchRemoteDataSourceTest {
         assertEquals("DESC", url.parameters["direction"], "direction alone is ignored by the server")
     }
 
-    private suspend fun ofAuthor(visibility: String?): MockEngine {
+    private suspend fun ofAuthor(visibility: String?, communityOnly: Boolean = false): MockEngine {
         val engine = engine()
         val client = ApiClient(engine) { null }
-        val result = PlantaludumQuizSearchRemoteDataSource(client).quizzesOfAuthor("subject-1", visibility, page = 2, size = 10)
+        val result = PlantaludumQuizSearchRemoteDataSource(client)
+            .quizzesOfAuthor("subject-1", visibility, page = 2, size = 10, communityOnly = communityOnly)
         assertTrue(result is Result.Success)
         assertEquals(1, result.data.totalElements)
         client.close()
         return engine
+    }
+
+    @Test
+    fun theCommunityQuizzesOfAnAuthorAreAskedWithTheTypeAndStillWithoutTermNorSort() = runTest {
+        val url = params(ofAuthor(visibility = "GLOBAL", communityOnly = true))
+
+        assertEquals("subject-1", url.parameters["author"])
+        assertEquals("GLOBAL", url.parameters["visibility"])
+        assertEquals("USER_REGISTERED", url.parameters["type"])
+        listOf("name", "sort").forEach { assertNull(url.parameters[it], it) }
     }
 
     @Test

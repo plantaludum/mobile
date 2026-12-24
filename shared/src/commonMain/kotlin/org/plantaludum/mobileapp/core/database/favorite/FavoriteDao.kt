@@ -29,7 +29,7 @@ interface FavoriteDao {
 
     @Query(
         "UPDATE favorite_quiz SET name = :name, createdAt = :createdAt, authorName = :authorName, " +
-            "isOfficial = :isOfficial, speciesJson = :speciesJson WHERE quizId = :quizId"
+            "isOfficial = :isOfficial, speciesJson = :speciesJson, authorId = :authorId WHERE quizId = :quizId"
     )
     suspend fun updateSnapshot(
         quizId: String,
@@ -38,6 +38,7 @@ interface FavoriteDao {
         authorName: String?,
         isOfficial: Boolean,
         speciesJson: String?,
+        authorId: String?,
     )
 
     @Query("SELECT * FROM favorite_pending_op WHERE subject = :subject ORDER BY queuedAt ASC, quizId ASC")
@@ -145,5 +146,5 @@ interface FavoriteDao {
     }
 
     private suspend fun FavoriteQuizEntity.writeSnapshot() =
-        updateSnapshot(quizId, name, createdAt, authorName, isOfficial, speciesJson)
+        updateSnapshot(quizId, name, createdAt, authorName, isOfficial, speciesJson, authorId)
 }

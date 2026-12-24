@@ -81,7 +81,7 @@ private class RecordingRemote(
         return result
     }
 
-    override suspend fun quizzesOfAuthor(authorId: String, visibility: String?, page: Int, size: Int): Result<QuizPageDto, DataError.Remote> =
+    override suspend fun quizzesOfAuthor(authorId: String, visibility: String?, page: Int, size: Int, communityOnly: Boolean): Result<QuizPageDto, DataError.Remote> =
         error("the search never lists the quizzes of one author")
 }
 

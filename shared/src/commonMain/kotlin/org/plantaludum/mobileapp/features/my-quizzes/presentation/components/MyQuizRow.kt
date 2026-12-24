@@ -93,23 +93,51 @@ internal fun MyQuizRow(
         pluralStringResource(Res.plurals.play_summary_plants, quiz.plantCount, quiz.plantCount),
         editedDay?.editedText(weekdayInLowercase),
     ).joinToString(SEPARATOR)
+    QuizListRow(
+        name = quiz.name,
+        details = details,
+        photoUrl = quiz.photo?.url,
+        onClick = onClick,
+        modifier = modifier.testTag(myQuizTag(quiz.id)),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(quiz.visibility.icon, contentDescription = null, modifier = Modifier.size(14.dp))
+            Text(stringResource(quiz.visibility.label), style = MaterialTheme.typography.labelMedium)
+        }
+    }
+}
+
+/**
+ * A quiz in a list, as a Material list item: one button that reads the name, then [details], then
+ * [footer] when there is one.
+ */
+@Composable
+internal fun QuizListRow(
+    name: String,
+    details: String,
+    photoUrl: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    footer: (@Composable () -> Unit)? = null,
+) {
     ListItem(
-        headlineContent = { Text(quiz.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        headlineContent = { Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (footer == null) {
                 Text(details)
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(quiz.visibility.icon, contentDescription = null, modifier = Modifier.size(14.dp))
-                    Text(stringResource(quiz.visibility.label), style = MaterialTheme.typography.labelMedium)
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(details)
+                    footer()
                 }
             }
         },
         leadingContent = {
             PhotoThumbnail(
-                url = quiz.photo?.let { displayImageUrl(it.url) },
+                url = photoUrl?.let { displayImageUrl(it) },
                 modifier = Modifier.size(56.dp).clip(MaterialTheme.shapes.extraSmall),
             )
         },
-        modifier = modifier.testTag(myQuizTag(quiz.id)).clickable(role = Role.Button, onClick = onClick),
+        modifier = modifier.clickable(role = Role.Button, onClick = onClick),
     )
 }
