@@ -5,6 +5,7 @@ import org.plantaludum.mobileapp.core.domain.Result
 import co.touchlab.kermit.Logger
 import io.ktor.client.call.body
 import io.ktor.client.network.sockets.SocketTimeoutException
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.statement.HttpResponse
 import io.ktor.util.network.UnresolvedAddressException
 import kotlinx.coroutines.ensureActive
@@ -25,6 +26,29 @@ suspend inline fun <reified T> safeCall(
         coroutineContext.ensureActive()
         Logger.e(e) { "Network call failed" }
         return Result.Error(DataError.Remote.UNKNOWN)
+    }
+
+    return responseToResult(response)
+}
+
+/**
+ * As [safeCall], for a screen that tells a missing connection from an answer of the server:
+ * [safeCall] reports most failures of the connection as UNKNOWN, and here a request that got no
+ * answer is [DataError.Remote.NO_INTERNET].
+ */
+suspend inline fun <reified T> answeredCall(
+    execute: () -> HttpResponse
+): Result<T, DataError.Remote> {
+    val response = try {
+        execute()
+    } catch (e: SocketTimeoutException) {
+        return Result.Error(DataError.Remote.REQUEST_TIMEOUT)
+    } catch (e: HttpRequestTimeoutException) {
+        return Result.Error(DataError.Remote.REQUEST_TIMEOUT)
+    } catch (e: Exception) {
+        coroutineContext.ensureActive()
+        Logger.w(e) { "Network call got no answer" }
+        return Result.Error(DataError.Remote.NO_INTERNET)
     }
 
     return responseToResult(response)

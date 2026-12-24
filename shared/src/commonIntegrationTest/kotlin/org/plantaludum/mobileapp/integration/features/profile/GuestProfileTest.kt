@@ -19,6 +19,7 @@ import org.plantaludum.mobileapp.features.`quiz-play`.finishedGame
 import org.plantaludum.mobileapp.features.`quiz-play`.savedGame
 import org.plantaludum.mobileapp.integration.harness.IntegrationTestScope
 import org.plantaludum.mobileapp.integration.harness.accountProfileReplies
+import org.plantaludum.mobileapp.integration.harness.profileSectionReplies
 import org.plantaludum.mobileapp.integration.harness.integrationTest
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.profile_guest_name
@@ -29,7 +30,7 @@ import kotlin.test.assertIs
 class GuestProfileTest {
     @Test
     fun aGuestSeesTheFinishedGameOfTheDeviceThenTheAccountOnceSignedIn() = integrationTest(
-        *accountProfileReplies("user-a", "alex", completedGameCount = 7).toTypedArray(),
+        *(accountProfileReplies("user-a", "alex", completedGameCount = 7) + profileSectionReplies("user-a")).toTypedArray(),
     ) {
         setScreen { ProfileScreenRoot() }
 
@@ -56,7 +57,7 @@ class GuestProfileTest {
         waitUntil { onAllNodesWithTag(PROFILE_CREATE_ACCOUNT_TAG).fetchSemanticsNodes().isEmpty() }
         // The figure is the one of the account, not the game of the device.
         awaitFigure(PROFILE_FINISHED_GAMES_TAG, "7")
-        awaitCalls(2)
+        awaitCalls(4)
     }
 }
 

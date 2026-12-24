@@ -1,0 +1,274 @@
+package org.plantaludum.mobileapp.features.`my-quizzes`
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.plantaludum.mobileapp.core.domain.DataError
+import org.plantaludum.mobileapp.core.domain.LoadFailure
+import org.plantaludum.mobileapp.core.domain.Result
+import org.plantaludum.mobileapp.core.ui.components.PhotoCredit
+import org.plantaludum.mobileapp.features.`my-quizzes`.domain.MyQuizzesFilter
+import org.plantaludum.mobileapp.features.`my-quizzes`.domain.QuizVisibility
+import org.plantaludum.mobileapp.features.`my-quizzes`.presentation.MyQuizzesAction
+import org.plantaludum.mobileapp.features.`my-quizzes`.presentation.MyQuizzesState
+import org.plantaludum.mobileapp.features.`my-quizzes`.presentation.MyQuizzesViewModel
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MyQuizzesViewModelTest {
+
+    private val dispatcher = StandardTestDispatcher()
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private val repository = FakeMyQuizzesRepository()
+
+    private val all = MyQuizzesFilter.ALL
+    private val public = MyQuizzesFilter.PUBLIC
+    private val private = MyQuizzesFilter.PRIVATE
+
+    private fun quizzes(range: IntRange, visibility: QuizVisibility = QuizVisibility.PUBLIC) =
+        range.map { myQuiz("q$it", visibility) }.toTypedArray()
+
+    private fun TestScope.viewModel(): MyQuizzesViewModel = MyQuizzesViewModel(repository).also { advanceUntilIdle() }
+
+    private fun TestScope.select(viewModel: MyQuizzesViewModel, filter: MyQuizzesFilter) {
+        viewModel.onAction(MyQuizzesAction.OnFilterSelect(filter))
+        advanceUntilIdle()
+    }
+
+    private val MyQuizzesViewModel.ids get() = state.value.quizzes.map { it.id }
+
+    /** Holds back the answers of [filter] until the deferred returned is completed. */
+    private fun hold(filter: MyQuizzesFilter): CompletableDeferred<Unit> {
+        val gate = CompletableDeferred<Unit>()
+        val before = repository.beforePage
+        repository.beforePage = { asked, page ->
+            before(asked, page)
+            if (asked == filter) gate.await()
+        }
+        return gate
+    }
+
+    @Test
+    fun theScreenOpensOnAllWithALoadingStateThenListsTheQuizzesAndTheirNumber() = runTest(dispatcher) {
+        repository.answers[all to 0] = Result.Success(myQuizPage(*quizzes(1..4), total = 4))
+        val gate = hold(all)
+
+        val viewModel = MyQuizzesViewModel(repository)
+        advanceUntilIdle()
+        assertEquals(MyQuizzesState(), viewModel.state.value)
+        assertTrue(viewModel.state.value.isLoading)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals(all, state.filter)
+        assertEquals(4, state.total)
+        assertEquals(listOf("q1", "q2", "q3", "q4"), viewModel.ids)
+        assertFalse(state.isLoading)
+        assertFalse(state.hasNoQuiz)
+        assertEquals(listOf(all to 0), repository.pageCalls)
+    }
+
+    @Test
+    fun aFilterListsItsQuizzesFromTheTopAndKeepsTheNumberOfAll() = runTest(dispatcher) {
+        repository.answers[all to 0] = Result.Success(myQuizPage(*quizzes(1..4), total = 4))
+        repository.answers[private to 0] = Result.Success(myQuizPage(*quizzes(3..4, QuizVisibility.PRIVATE), total = 2))
+        val viewModel = viewModel()
+
+        select(viewModel, private)
+
+        assertEquals(private, viewModel.state.value.filter)
+        assertEquals(listOf("q3", "q4"), viewModel.ids)
+        assertEquals(4, viewModel.state.value.total)
+        // The number of "All" is known: it is not asked again.
+        assertEquals(listOf(all to 0, private to 0), repository.pageCalls)
+
+        select(viewModel, all)
+        assertEquals(listOf("q1", "q2", "q3", "q4"), viewModel.ids)
+    }
+
+    @Test
+    fun selectingTheSelectedFilterAsksNothing() = runTest(dispatcher) {
+        repository.answers[all to 0] = Result.Success(myQuizPage(*quizzes(1..2)))
+        val viewModel = viewModel()
+
+        select(viewModel, all)
+
+        assertEquals(listOf(all to 0), repository.pageCalls)
+    }
+
+    @Test
+    fun aFilterWithoutAMatchKeepsTheFiltersAndIsNotTheEmptyState() = runTest(dispatcher) {
+        repository.answers[all to 0] = Result.Success(myQuizPage(*quizzes(1..2, QuizVisibility.PRIVATE), total = 2))
+        repository.answers[public to 0] = Result.Success(myQuizPage(total = 0))
+        val viewModel = viewModel()
+
+        select(viewModel, public)
+
+        assertTrue(viewModel.state.value.hasNoMatch)
+        assertFalse(viewModel.state.value.hasNoQuiz)
+        assertEquals(2, viewModel.state.value.total)
+    }
+
+    @Test
+    fun aUserWithoutAnyQuizSeesTheEmptyState() = runTest(dispatcher) {
+        repository.answers[all to 0] = Result.Success(myQuizPage(total = 0))
+        repository.answers[public to 0] = Result.Success(myQuizPage(total = 0))
+
+        val viewModel = viewModel()
+
+        assertTrue(viewModel.state.value.hasNoQuiz)
+        assertFalse(viewModel.state.value.hasNoMatch)
+        assertEquals(0, viewModel.state.value.total)
+
+        // Under another filter too: there is no quiz of any visibility.
+        select(viewModel, public)
+        assertTrue(viewModel.state.value.hasNoQuiz)
+    }
+
+    @Test
+    fun theNextPageIsAddedWhenTheListNearsItsEndAndTheLastPageAsksNoMore() = runTest(dispatcher) {
+        repository.answers[all to 0] = Result.Success(myQuizPage(*quizzes(1..20), totalPages = 2, total = 25))
+        repository.answers[all to 1] = Result.Success(myQuizPage(*quizzes(21..25), page = 1, totalPages = 2, total = 25))
+        val viewModel = viewModel()
+
+        viewModel.onAction(MyQuizzesAction.OnNearEnd)
+        assertTrue(viewModel.state.value.isLoadingNextPage)
+        // The end stays in view while the page loads: one request only.
+        viewModel.onAction(MyQuizzesAction.OnNearEnd)
+        advanceUntilIdle()
+
+        assertEquals((1..25).map { "q$it" }, viewModel.ids)
+        assertFalse(viewModel.state.value.isLoadingNextPage)
+
+        viewModel.onAction(MyQuizzesAction.OnNearEnd)
+        advanceUntilIdle()
+        assertEquals(listOf(all to 0, all to 1), repository.pageCalls)
+    }
+
+    @Test
+    fun aNextPageThatFailsKeepsTheQuizzesListedAndRetryLoadsIt() = runTest(dispatcher) {
+        repository.answers[all to 0] = Result.Success(myQuizPage(*quizzes(1..20), totalPages = 2, total = 25))
+        val viewModel = viewModel()
+
+        viewModel.onAction(MyQuizzesAction.OnNearEnd)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.hasNextPageFailed)
+        assertNull(viewModel.state.value.failure)
+        assertEquals(20, viewModel.ids.size)
+
+        // The end of the list is still in view: nothing is asked until the user retries.
+        viewModel.onAction(MyQuizzesAction.OnNearEnd)
+        advanceUntilIdle()
+        assertEquals(listOf(all to 0, all to 1), repository.pageCalls)
+
+        repository.answers[all to 1] = Result.Success(myQuizPage(*quizzes(21..25), page = 1, totalPages = 2, total = 25))
+        viewModel.onAction(MyQuizzesAction.OnRetryNextPageClick)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.hasNextPageFailed)
+        assertEquals(25, viewModel.ids.size)
+    }
+
+    @Test
+    fun aQuizShiftedToTheNextPageByANewOneIsListedOnce() = runTest(dispatcher) {
+        repository.answers[all to 0] = Result.Success(myQuizPage(*quizzes(1..20), totalPages = 2, total = 21))
+        repository.answers[all to 1] = Result.Success(myQuizPage(*quizzes(20..21), page = 1, totalPages = 2, total = 22))
+        val viewModel = viewModel()
+
+        viewModel.onAction(MyQuizzesAction.OnNearEnd)
+        advanceUntilIdle()
+
+        assertEquals((1..21).map { "q$it" }, viewModel.ids)
+    }
+
+    @Test
+    fun aFailedFirstPageIsWordedByItsKindKeepsTheFilterAndRetryLoadsIt() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        assertEquals(LoadFailure.NO_CONNECTION, viewModel.state.value.failure)
+        assertEquals(emptyList(), viewModel.ids)
+
+        repository.answers[private to 0] = Result.Error(DataError.Remote.SERVER)
+        select(viewModel, private)
+        assertEquals(LoadFailure.OTHER, viewModel.state.value.failure)
+        assertEquals(private, viewModel.state.value.filter)
+        assertFalse(viewModel.state.value.hasNoQuiz || viewModel.state.value.hasNoMatch)
+
+        repository.answers[private to 0] = Result.Success(myQuizPage(myQuiz("q1", QuizVisibility.PRIVATE)))
+        repository.answers[all to 0] = Result.Success(myQuizPage(*quizzes(1..3), total = 3))
+        viewModel.onAction(MyQuizzesAction.OnRetryClick)
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.failure)
+        assertEquals(listOf("q1"), viewModel.ids)
+        // The number of "All" was never read: the retry under a filter asks for it too.
+        assertEquals(3, viewModel.state.value.total)
+    }
+
+    @Test
+    fun theLateAnswerOfAFormerFilterIsIgnored() = runTest(dispatcher) {
+        repository.answers[all to 0] = Result.Success(myQuizPage(*quizzes(1..4), total = 4))
+        repository.answers[private to 0] = Result.Success(myQuizPage(myQuiz("private", QuizVisibility.PRIVATE)))
+        repository.answers[public to 0] = Result.Success(myQuizPage(myQuiz("public")))
+        val viewModel = viewModel()
+        val privateAnswer = hold(private)
+
+        select(viewModel, private)
+        select(viewModel, public)
+        assertEquals(listOf("public"), viewModel.ids)
+
+        privateAnswer.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(public, viewModel.state.value.filter)
+        assertEquals(listOf("public"), viewModel.ids)
+        assertFalse(viewModel.state.value.isLoading)
+    }
+
+    @Test
+    fun afterACreationTheFirstPageAndTheNumberOfAllAreReadAgainUnderTheSameFilter() = runTest(dispatcher) {
+        repository.answers[all to 0] = Result.Success(myQuizPage(*quizzes(1..4), total = 4))
+        repository.answers[private to 0] = Result.Success(myQuizPage(myQuiz("q4", QuizVisibility.PRIVATE)))
+        val viewModel = viewModel()
+        select(viewModel, private)
+
+        repository.answers[all to 0] = Result.Success(myQuizPage(*quizzes(0..4), total = 5))
+        repository.answers[private to 0] = Result.Success(myQuizPage(myQuiz("q0", QuizVisibility.PRIVATE), myQuiz("q4", QuizVisibility.PRIVATE)))
+        viewModel.onAction(MyQuizzesAction.OnQuizCreated)
+        advanceUntilIdle()
+
+        assertEquals(private, viewModel.state.value.filter)
+        assertEquals(listOf("q0", "q4"), viewModel.ids)
+        assertEquals(5, viewModel.state.value.total)
+
+        select(viewModel, all)
+        assertEquals("q0", viewModel.ids.first())
+    }
+
+    @Test
+    fun theCreditsListThePhotosShownUnderTheNameOfTheirQuiz() = runTest(dispatcher) {
+        repository.answers[all to 0] = Result.Success(myQuizPage(myQuiz("q1"), myQuiz("q2", photo = null)))
+
+        assertEquals(listOf(PhotoCredit("Quiz q1", "Alex — CC BY")), viewModel().state.value.photoCredits)
+    }
+}

@@ -2,24 +2,37 @@ package org.plantaludum.mobileapp.features.profile
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.plantaludum.mobileapp.core.i18n.LocaleFormatter
+import org.plantaludum.mobileapp.core.i18n.RelativeDay
+import org.plantaludum.mobileapp.core.ui.components.PHOTO_CREDITS_BUTTON_TAG
+import org.plantaludum.mobileapp.core.ui.components.PHOTO_CREDITS_SHEET_TAG
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
+import org.plantaludum.mobileapp.features.`my-quizzes`.domain.MyQuiz
+import org.plantaludum.mobileapp.features.`my-quizzes`.domain.MyQuizPhoto
+import org.plantaludum.mobileapp.features.`my-quizzes`.domain.MyQuizzesPreview
+import org.plantaludum.mobileapp.features.`my-quizzes`.domain.QuizVisibility
 import org.plantaludum.mobileapp.features.profile.domain.GuestFigures
 import org.plantaludum.mobileapp.features.profile.domain.MemberSince
 import org.plantaludum.mobileapp.features.profile.presentation.AccountContent
@@ -27,7 +40,22 @@ import org.plantaludum.mobileapp.features.profile.presentation.AccountErrorKind
 import org.plantaludum.mobileapp.features.profile.presentation.AccountFigures
 import org.plantaludum.mobileapp.features.profile.presentation.ProfileAction
 import org.plantaludum.mobileapp.features.profile.presentation.ProfileScreen
+import org.plantaludum.mobileapp.features.profile.presentation.ProfileSection
 import org.plantaludum.mobileapp.features.profile.presentation.ProfileState
+import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_CREATE_QUIZ_TAG
+import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_EXPLORE_TAG
+import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_GAME_HISTORY_LOADING_TAG
+import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_GAME_HISTORY_RETRY_TAG
+import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_GAME_HISTORY_TITLE_TAG
+import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_MY_QUIZZES_LOADING_TAG
+import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_MY_QUIZZES_RETRY_TAG
+import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_MY_QUIZZES_TITLE_TAG
+import org.plantaludum.mobileapp.features.profile.presentation.components.profileQuizTag
+import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameLevel
+import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameSettings
+import org.plantaludum.mobileapp.features.`quiz-play`.domain.PastGame
+import org.plantaludum.mobileapp.features.`quiz-play`.domain.PlantPhoto
+import org.plantaludum.mobileapp.features.`quiz-play`.presentation.history.components.pastGameTag
 import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_CREATE_ACCOUNT_TAG
 import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_FINISHED_GAMES_TAG
 import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_LOG_IN_TAG
@@ -36,6 +64,25 @@ import org.plantaludum.mobileapp.features.profile.presentation.components.PROFIL
 import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_RETRY_TAG
 import org.plantaludum.mobileapp.features.profile.presentation.components.profileDayTag
 import plantaludum.shared.generated.resources.Res
+import plantaludum.shared.generated.resources.create_menu_quiz
+import plantaludum.shared.generated.resources.games_day_today
+import plantaludum.shared.generated.resources.games_day_yesterday
+import plantaludum.shared.generated.resources.games_explore
+import plantaludum.shared.generated.resources.history_cd_score
+import plantaludum.shared.generated.resources.history_quiz_unavailable
+import plantaludum.shared.generated.resources.my_quizzes_visibility_private
+import plantaludum.shared.generated.resources.my_quizzes_visibility_public
+import plantaludum.shared.generated.resources.play_level_expert
+import plantaludum.shared.generated.resources.play_result_credits
+import plantaludum.shared.generated.resources.play_summary_plants
+import plantaludum.shared.generated.resources.profile_game_history
+import plantaludum.shared.generated.resources.profile_game_history_empty
+import plantaludum.shared.generated.resources.profile_game_history_error
+import plantaludum.shared.generated.resources.profile_game_history_loading
+import plantaludum.shared.generated.resources.profile_my_quizzes_count
+import plantaludum.shared.generated.resources.profile_my_quizzes_empty
+import plantaludum.shared.generated.resources.profile_my_quizzes_error
+import plantaludum.shared.generated.resources.profile_my_quizzes_loading
 import plantaludum.shared.generated.resources.profile_cd_back
 import plantaludum.shared.generated.resources.profile_cd_settings
 import plantaludum.shared.generated.resources.profile_day_activity_light
@@ -65,7 +112,9 @@ import plantaludum.shared.generated.resources.profile_week_title
 import plantaludum.shared.generated.resources.sign_out
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 /** The texts of the screen in the language of the simulator, read in the composition under test. */
 private class ProfileTexts {
@@ -94,6 +143,26 @@ private class ProfileTexts {
     var retry = ""
     var errorNetwork = ""
     var error = ""
+    var myQuizzesFour = ""
+    var myQuizzesZero = ""
+    var noQuiz = ""
+    var createQuiz = ""
+    var quizzesLoading = ""
+    var quizzesError = ""
+    var gameHistory = ""
+    var noGamePlayed = ""
+    var explore = ""
+    var gamesLoading = ""
+    var gamesError = ""
+    var unavailable = ""
+    var sevenPlants = ""
+    var public = ""
+    var private = ""
+    var today = ""
+    var yesterday = ""
+    var expert = ""
+    var sevenOutOfEight = ""
+    var credits = ""
 
     @Composable
     fun Read() {
@@ -122,6 +191,40 @@ private class ProfileTexts {
         retry = stringResource(Res.string.profile_retry)
         errorNetwork = stringResource(Res.string.profile_error_network)
         error = stringResource(Res.string.profile_error)
+        myQuizzesFour = stringResource(Res.string.profile_my_quizzes_count, 4)
+        myQuizzesZero = stringResource(Res.string.profile_my_quizzes_count, 0)
+        noQuiz = stringResource(Res.string.profile_my_quizzes_empty)
+        createQuiz = stringResource(Res.string.create_menu_quiz)
+        quizzesLoading = stringResource(Res.string.profile_my_quizzes_loading)
+        quizzesError = stringResource(Res.string.profile_my_quizzes_error)
+        gameHistory = stringResource(Res.string.profile_game_history)
+        noGamePlayed = stringResource(Res.string.profile_game_history_empty)
+        explore = stringResource(Res.string.games_explore)
+        gamesLoading = stringResource(Res.string.profile_game_history_loading)
+        gamesError = stringResource(Res.string.profile_game_history_error)
+        unavailable = stringResource(Res.string.history_quiz_unavailable)
+        sevenPlants = pluralStringResource(Res.plurals.play_summary_plants, 7, 7)
+        public = stringResource(Res.string.my_quizzes_visibility_public)
+        private = stringResource(Res.string.my_quizzes_visibility_private)
+        today = stringResource(Res.string.games_day_today)
+        yesterday = stringResource(Res.string.games_day_yesterday)
+        expert = stringResource(Res.string.play_level_expert)
+        sevenOutOfEight = pluralStringResource(Res.plurals.history_cd_score, 7, 7, 8)
+        credits = stringResource(Res.string.play_result_credits)
+    }
+}
+
+/** Days chosen by the test through the end of a game: 0 today, 1 yesterday, else a date. */
+private object ScriptedDays : LocaleFormatter {
+    override fun countryName(isoCode: String): String? = null
+    override fun formatDate(isoDate: String): String = isoDate
+    override fun formatTime(isoTime: String): String? = null
+    override fun monthYear(epochMillis: Long): String = ""
+    override fun monthName(month: Int): String = ""
+    override fun relativeDay(epochMillis: Long, nowEpochMillis: Long): RelativeDay = when (epochMillis) {
+        0L -> RelativeDay.Today
+        1L -> RelativeDay.Yesterday
+        else -> RelativeDay.Date("3 mars 2026")
     }
 }
 
@@ -137,7 +240,7 @@ class ProfileScreenUiTest {
         val actions = mutableListOf<ProfileAction>()
         setContent {
             texts.Read()
-            PlantaludumTheme { ProfileScreen(state, onAction = { actions += it }) }
+            PlantaludumTheme { ProfileScreen(state, onAction = { actions += it }, formatter = ScriptedDays) }
         }
         check(texts, actions)
     }
@@ -227,7 +330,7 @@ class ProfileScreenUiTest {
             // The initials of the avatar are decorative.
             onNodeWithText("AM").assertDoesNotExist()
             onNodeWithText(texts.invitation).assertDoesNotExist()
-            onNodeWithText(texts.myQuizzes).assertDoesNotExist()
+            onNodeWithText(texts.reserved).assertDoesNotExist()
             onNodeWithTag(PROFILE_CREATE_ACCOUNT_TAG).assertDoesNotExist()
             onNodeWithText(texts.signOut).assertDoesNotExist()
 
@@ -318,5 +421,155 @@ class ProfileScreenUiTest {
                 assertEquals(listOf<ProfileAction>(ProfileAction.OnSettingsClick), actions)
             }
         }
+    }
+
+    // ---- The two sections of an account ----
+
+    private fun quiz(id: String, visibility: QuizVisibility = QuizVisibility.PUBLIC, hasPhoto: Boolean = true) = MyQuiz(
+        id = id,
+        name = "Quiz $id",
+        plantCount = 7,
+        photo = if (hasPhoto) MyQuizPhoto("https://example.org/$id.jpg", "Alex — CC_BY", "CC_BY") else null,
+        visibility = visibility,
+        updatedAt = null,
+    )
+
+    private fun game(id: String, day: Long, quizName: String? = "Quiz of $id") = PastGame(
+        gameId = id,
+        quizId = "quiz-$id",
+        quizName = quizName,
+        photo = quizName?.let { PlantPhoto(0, "https://example.org/$id.jpg", "Sam — CC_BY_NC", "CC_BY_NC") },
+        endedAt = Instant.fromEpochMilliseconds(day),
+        settings = GameSettings.Level(GameLevel.EXPERT),
+        plantCount = 4,
+        rightCount = 7,
+        questionCount = 8,
+    )
+
+    private fun sections(
+        myQuizzes: ProfileSection<MyQuizzesPreview> = ProfileSection.Loaded(MyQuizzesPreview(4, listOf(quiz("a"), quiz("b", QuizVisibility.PRIVATE, hasPhoto = false)))),
+        lastGames: ProfileSection<List<PastGame>> = ProfileSection.Loaded(listOf(game("g1", 0), game("g2", 1, quizName = null))),
+        content: AccountContent = AccountContent.Loaded(accountFigures),
+    ) = account(content).copy(myQuizzes = myQuizzes, lastGames = lastGames)
+
+    private fun SemanticsNodeInteraction.isButton() = fetchSemanticsNode().config.getOrNull(SemanticsProperties.Role) == Role.Button
+
+    @Test
+    fun theTitlesOfTheSectionsAreHeadingsAndButtonsThatOpenTheirScreens() = profileTest(sections()) { texts, actions ->
+        val quizzes = onNodeWithTag(PROFILE_MY_QUIZZES_TITLE_TAG).performScrollTo().assertHasClickAction()
+        assertEquals(listOf(texts.myQuizzesFour), quizzes.spoken())
+        assertTrue(quizzes.isHeading() && quizzes.isButton())
+        quizzes.performClick()
+
+        val history = onNodeWithTag(PROFILE_GAME_HISTORY_TITLE_TAG).performScrollTo().assertHasClickAction()
+        assertEquals(listOf(texts.gameHistory), history.spoken())
+        assertTrue(history.isHeading() && history.isButton())
+        history.performClick()
+
+        assertEquals(listOf(ProfileAction.OnMyQuizzesClick, ProfileAction.OnGameHistoryClick), actions)
+    }
+
+    @Test
+    fun aQuizOfTheCarouselIsOneButtonWithItsNameItsPlantsAndItsVisibility() = profileTest(sections()) { texts, actions ->
+        val card = onNodeWithTag(profileQuizTag("a")).performScrollTo().assertHasClickAction()
+        assertTrue(card.isButton())
+        assertEquals(listOf("Quiz a", texts.sevenPlants + " · " + texts.public), card.spoken())
+        // A quiz without a photo has the same card, with a placeholder.
+        assertEquals(listOf("Quiz b", texts.sevenPlants + " · " + texts.private), onNodeWithTag(profileQuizTag("b")).spoken())
+
+        card.performClick()
+        assertEquals(listOf<ProfileAction>(ProfileAction.OnQuizClick("a")), actions)
+    }
+
+    @Test
+    fun aPastGameIsReadInOneGoWithItsRightAnswersInWordsAndOpensItsQuiz() = profileTest(sections()) { texts, actions ->
+        val row = onNodeWithTag(pastGameTag("g1")).performScrollTo().assertHasClickAction()
+        assertTrue(row.isButton())
+        // The profile does not show the number of plants.
+        assertEquals(listOf("Quiz of g1", texts.today + " · " + texts.expert, texts.sevenOutOfEight), row.spoken())
+        onNodeWithText("7/8", useUnmergedTree = true).assertDoesNotExist()
+
+        row.performClick()
+        assertEquals(listOf<ProfileAction>(ProfileAction.OnQuizClick("quiz-g1")), actions)
+    }
+
+    @Test
+    fun anUnavailableQuizIsReadInOneGoButIsNotAButtonAndOpensNothing() = profileTest(sections()) { texts, actions ->
+        val row = onNodeWithTag(pastGameTag("g2")).performScrollTo()
+
+        assertEquals(listOf(texts.unavailable, texts.yesterday + " · " + texts.expert, texts.sevenOutOfEight), row.spoken())
+        assertFalse(row.isButton())
+        assertFalse(SemanticsActions.OnClick in row.fetchSemanticsNode().config)
+        row.performTouchInput { click() }
+        assertEquals(emptyList(), actions)
+    }
+
+    @Test
+    fun withoutAnyQuizTheSectionCountsZeroAndOffersToCreateOne() =
+        profileTest(sections(myQuizzes = ProfileSection.Loaded(MyQuizzesPreview(0, emptyList())))) { texts, actions ->
+            assertEquals(listOf(texts.myQuizzesZero), onNodeWithTag(PROFILE_MY_QUIZZES_TITLE_TAG).performScrollTo().spoken())
+            onNodeWithText(texts.noQuiz).performScrollTo().assertIsDisplayed()
+
+            val create = onNodeWithTag(PROFILE_CREATE_QUIZ_TAG).performScrollTo().assertHasClickAction()
+            assertEquals(listOf(texts.createQuiz), create.spoken())
+            create.performClick()
+            assertEquals(listOf<ProfileAction>(ProfileAction.OnCreateQuizClick), actions)
+        }
+
+    @Test
+    fun withoutAnyFinishedGameTheSectionOffersToExplore() = profileTest(sections(lastGames = ProfileSection.Loaded(emptyList()))) { texts, actions ->
+        onNodeWithText(texts.noGamePlayed).performScrollTo().assertIsDisplayed()
+
+        val explore = onNodeWithTag(PROFILE_EXPLORE_TAG).performScrollTo().assertHasClickAction()
+        assertEquals(listOf(texts.explore), explore.spoken())
+        explore.performClick()
+        assertEquals(listOf<ProfileAction>(ProfileAction.OnExploreClick), actions)
+    }
+
+    @Test
+    fun aSectionThatLoadsIsAnnouncedAndItsTitleHasNoNumber() =
+        profileTest(sections(myQuizzes = ProfileSection.Loading, lastGames = ProfileSection.Loading)) { texts, _ ->
+            assertEquals(listOf(texts.myQuizzes), onNodeWithTag(PROFILE_MY_QUIZZES_TITLE_TAG).performScrollTo().spoken())
+            assertEquals(listOf(texts.quizzesLoading), onNodeWithTag(PROFILE_MY_QUIZZES_LOADING_TAG).performScrollTo().spoken())
+            assertEquals(listOf(texts.gamesLoading), onNodeWithTag(PROFILE_GAME_HISTORY_LOADING_TAG).performScrollTo().spoken())
+            // The figures do not wait for the sections.
+            onNodeWithTag(PROFILE_FINISHED_GAMES_TAG).assertExists()
+            onNodeWithText(texts.credits).assertDoesNotExist()
+        }
+
+    @Test
+    fun aSectionThatFailedSaysSoAndHasItsOwnRetry() =
+        profileTest(sections(myQuizzes = ProfileSection.Failed, lastGames = ProfileSection.Failed)) { texts, actions ->
+            assertEquals(listOf(texts.myQuizzes), onNodeWithTag(PROFILE_MY_QUIZZES_TITLE_TAG).performScrollTo().spoken())
+            onNodeWithText(texts.quizzesError).performScrollTo().assertIsDisplayed()
+            onNodeWithText(texts.gamesError).performScrollTo().assertIsDisplayed()
+
+            onNodeWithTag(PROFILE_MY_QUIZZES_RETRY_TAG).performScrollTo().performClick()
+            onNodeWithTag(PROFILE_GAME_HISTORY_RETRY_TAG).performScrollTo().performClick()
+            assertEquals(listOf(ProfileAction.OnRetryMyQuizzesClick, ProfileAction.OnRetryLastGamesClick), actions)
+        }
+
+    @Test
+    fun theSectionsAreShownWhileTheFiguresFailedOrLoad() {
+        listOf(AccountContent.Error(AccountErrorKind.NO_CONNECTION), AccountContent.Loading).forEach { content ->
+            profileTest(sections(content = content)) { _, _ ->
+                onNodeWithTag(PROFILE_FINISHED_GAMES_TAG).assertDoesNotExist()
+                onNodeWithTag(profileQuizTag("a")).performScrollTo().assertIsDisplayed()
+                onNodeWithTag(pastGameTag("g1")).performScrollTo().assertIsDisplayed()
+            }
+        }
+    }
+
+    @Test
+    fun thePhotoCreditsListThePhotosOfBothSectionsUnderTheNameOfTheirQuiz() = profileTest(sections()) { texts, _ ->
+        onNodeWithTag(PHOTO_CREDITS_BUTTON_TAG).performScrollTo().performClick()
+        waitForIdle()
+
+        onNodeWithTag(PHOTO_CREDITS_SHEET_TAG).assertIsDisplayed()
+        onNodeWithText("Alex — CC BY").assertExists()
+        onNodeWithText("Sam — CC BY-NC").assertExists()
+        // Neither the quiz without a photo nor the unavailable quiz has a credit.
+        onAllNodesWithText("Quiz b").assertCountEquals(1)
+        onAllNodesWithText(texts.unavailable).assertCountEquals(1)
     }
 }

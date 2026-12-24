@@ -15,7 +15,9 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.plantaludum.mobileapp.core.data.ApiClient
+import org.plantaludum.mobileapp.core.domain.DataError
 import org.plantaludum.mobileapp.core.domain.Result
+import org.plantaludum.mobileapp.features.`quiz-play`.data.network.GameHistoryStatus
 import org.plantaludum.mobileapp.features.`quiz-play`.data.network.PlantaludumGameRemoteDataSource
 import org.plantaludum.mobileapp.features.`quiz-play`.data.network.RecordOutcome
 import org.plantaludum.mobileapp.features.`quiz-play`.data.network.toRecordDtoOrNull
@@ -100,21 +102,37 @@ class GameRemoteDataSourceTest {
             """.trimIndent(),
         )
 
-        val page = (source(engine).history(page = 2, size = 100) as Result.Success).data
+        val page = (source(engine).history(page = 2, size = 100, status = null) as Result.Success).data
 
         val url = engine.requestHistory.single().url
         assertEquals("/api/v1/quiz-games", url.encodedPath)
         assertEquals("2", url.parameters["page"])
         assertEquals("100", url.parameters["size"])
         assertEquals(null, url.parameters["quizId"])
+        assertEquals(null, url.parameters["status"])
         assertEquals(3, page.totalPages)
         assertEquals(null, page.items.single().quizName)
         assertEquals("2026-07-06T20:00:00Z", page.items.single().finishedAt)
     }
 
     @Test
+    fun theStatusOfTheHistoryIsSentByItsName() = runTest {
+        val engine = engine(HttpStatusCode.OK, """{"items":[],"page":0,"size":3,"totalElements":0,"totalPages":0}""")
+
+        source(engine).history(page = 0, size = 3, status = GameHistoryStatus.COMPLETED)
+
+        val url = engine.requestHistory.single().url
+        assertEquals("COMPLETED", url.parameters["status"])
+        assertEquals("3", url.parameters["size"])
+    }
+
+    @Test
     fun aHistoryThatCannotBeReadIsAnError() = runTest {
-        assertIs<Result.Error<*>>(source(MockEngine { throw IllegalStateException("offline") }).history(0, 100))
-        assertIs<Result.Error<*>>(source(engine(HttpStatusCode.Unauthorized)).history(0, 100))
+        assertEquals(
+            Result.Error(DataError.Remote.NO_INTERNET),
+            source(MockEngine { throw IllegalStateException("offline") }).history(0, 100, status = null),
+        )
+        assertIs<Result.Error<*>>(source(engine(HttpStatusCode.Unauthorized)).history(0, 100, status = null))
+        assertEquals(Result.Error(DataError.Remote.SERVER), source(engine(HttpStatusCode.InternalServerError)).history(0, 100, status = null))
     }
 }

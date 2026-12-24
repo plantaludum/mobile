@@ -116,6 +116,7 @@ private object ScriptedDays : LocaleFormatter {
     override fun formatDate(isoDate: String): String = isoDate
     override fun formatTime(isoTime: String): String? = null
     override fun monthYear(epochMillis: Long): String = ""
+    override fun monthName(month: Int): String = ""
     override fun relativeDay(epochMillis: Long, nowEpochMillis: Long): RelativeDay = when (epochMillis) {
         0L -> RelativeDay.Today
         1L -> RelativeDay.Yesterday

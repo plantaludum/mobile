@@ -58,6 +58,11 @@ actual object PlatformLocaleFormatter : LocaleFormatter {
             setLocalizedDateFormatFromTemplate("MMMMy")
         }.stringFromDate(NSDate.dateWithTimeIntervalSince1970(epochMillis / 1000.0))
 
+    actual override fun monthName(month: Int): String = monthName(month, NSLocale.currentLocale)
+
+    internal fun monthName(month: Int, locale: NSLocale): String =
+        NSDateFormatter().apply { this.locale = locale }.standaloneMonthSymbols.getOrNull(month - 1) as? String ?: ""
+
     internal fun countryName(isoCode: String, locale: NSLocale): String? {
         val code = normalizedCountryCode(isoCode) ?: return null
         if (code !in NSLocale.ISOCountryCodes) return null

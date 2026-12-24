@@ -57,6 +57,16 @@ class LocaleFormatterIosTest {
         PlatformLocaleFormatter.relativeDay(at(event), at(now), locale, TimeZoneContext.System.get("Europe/Paris"))
 
     @Test
+    fun aMonthIsNamedAloneAndInFullInTheLanguage() {
+        assertEquals("décembre", PlatformLocaleFormatter.monthName(12, french))
+        assertEquals("December", PlatformLocaleFormatter.monthName(12, english))
+        assertEquals("janvier", PlatformLocaleFormatter.monthName(1, french))
+        assertEquals("August", PlatformLocaleFormatter.monthName(8, english))
+        assertEquals(12, (1..12).map { PlatformLocaleFormatter.monthName(it, french) }.toSet().size)
+        listOf(0, 13, -1).forEach { assertEquals("", PlatformLocaleFormatter.monthName(it, french)) }
+    }
+
+    @Test
     fun theMonthAndTheYearAreWrittenInTheLanguageAndTheZone() {
         val zone = TimeZoneContext.System.get("Europe/Paris")
         assertEquals("mars 2026", PlatformLocaleFormatter.monthYear(at("2026-03-14 10:30"), french, zone))

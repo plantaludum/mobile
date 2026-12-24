@@ -119,7 +119,7 @@ internal fun UserQuizGameHistoryItemDtoOut.toRestoredEntityOrNull(subject: Strin
 }
 
 /** A level that this version does not know is read as custom settings, which carry the same values. */
-private fun GameSettingsDto.toGameSettings(): GameSettings = when (level) {
+internal fun GameSettingsDto.toGameSettings(): GameSettings = when (level) {
     GameSettingsDto.Level.DISCOVERY -> GameSettings.Level(GameLevel.DISCOVERY)
     GameSettingsDto.Level.INTERMEDIATE -> GameSettings.Level(GameLevel.INTERMEDIATE)
     GameSettingsDto.Level.EXPERT -> GameSettings.Level(GameLevel.EXPERT)

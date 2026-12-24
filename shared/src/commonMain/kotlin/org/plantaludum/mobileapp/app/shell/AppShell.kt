@@ -26,7 +26,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.DraftSpecies
 import org.plantaludum.mobileapp.features.`quiz-create`.presentation.CreateQuizScreenRoot
+import org.plantaludum.mobileapp.features.`my-quizzes`.presentation.MyQuizzesScreenRoot
+import org.plantaludum.mobileapp.features.`my-quizzes`.presentation.QuizCreatedResult
 import org.plantaludum.mobileapp.features.`quiz-create`.presentation.SpeciesSelectionResult
+import org.plantaludum.mobileapp.features.`quiz-play`.presentation.history.GameHistoryScreenRoot
 import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesCandidate
 import org.plantaludum.mobileapp.features.`species-select`.presentation.SpeciesSelectScreenRoot
 import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.QuizDetailScreenRoot
@@ -135,6 +138,8 @@ fun AppShell(
                     speciesResult = entry.savedStateHandle,
                     // The form leaves the stack, so going back from the new quiz returns to the screen before it.
                     onCreated = { quizId ->
+                        // The screen under the form reads it once it is shown again, to list the new quiz.
+                        nestedNav.previousBackStackEntry?.savedStateHandle?.set(QuizCreatedResult.KEY, true)
                         nestedNav.navigate(QuizDetailRoute(quizId, origin)) {
                             popUpTo<CreateQuizRoute> { inclusive = true }
                         }
@@ -258,6 +263,30 @@ fun AppShell(
                     onSignedIn = { onSignedInFromProfile(origin) },
                     onOpenSettings = { nestedNav.navigate(SettingsRoute(origin)) { launchSingleTop = true } },
                     onOpenAccount = { nestedNav.navigate(AccountRoute(origin)) { launchSingleTop = true } },
+                    onOpenMyQuizzes = { nestedNav.navigate(MyQuizzesRoute(origin)) { launchSingleTop = true } },
+                    onOpenGameHistory = { nestedNav.navigate(GameHistoryRoute(origin)) { launchSingleTop = true } },
+                    onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, origin)) },
+                    onCreateQuizClick = { nestedNav.navigate(CreateQuizRoute(origin)) },
+                    onExploreClick = { nestedNav.navigateToTab(ExploreRoute) },
+                )
+            }
+            composable<MyQuizzesRoute>(typeMap = RouteArgumentTypes) { entry ->
+                val origin = entry.toRoute<MyQuizzesRoute>().origin
+                MyQuizzesScreenRoot(
+                    contentPadding = innerPadding,
+                    onBack = { nestedNav.popBackStack() },
+                    onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, origin)) },
+                    onCreateQuizClick = { nestedNav.navigate(CreateQuizRoute(origin)) },
+                    createdResult = entry.savedStateHandle,
+                )
+            }
+            composable<GameHistoryRoute>(typeMap = RouteArgumentTypes) { entry ->
+                val origin = entry.toRoute<GameHistoryRoute>().origin
+                GameHistoryScreenRoot(
+                    contentPadding = innerPadding,
+                    onBack = { nestedNav.popBackStack() },
+                    onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, origin)) },
+                    onExploreClick = { nestedNav.navigateToTab(ExploreRoute) },
                 )
             }
             composable<SettingsRoute>(typeMap = RouteArgumentTypes) { entry ->

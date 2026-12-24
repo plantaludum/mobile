@@ -12,6 +12,7 @@ import org.plantaludum.mobileapp.core.database.game.QuizGameSyncStatus
 import org.plantaludum.mobileapp.core.domain.DataError
 import org.plantaludum.mobileapp.core.domain.Result
 import org.plantaludum.mobileapp.features.`quiz-play`.data.local.toEntity
+import org.plantaludum.mobileapp.features.`quiz-play`.data.network.GameHistoryStatus
 import org.plantaludum.mobileapp.features.`quiz-play`.data.network.GameRemoteDataSource
 import org.plantaludum.mobileapp.features.`quiz-play`.data.network.RecordOutcome
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameLevel
@@ -54,6 +55,7 @@ internal class FakeGameRemote : GameRemoteDataSource {
     var beforeRecord: suspend (gameId: String) -> Unit = {}
     var pages: List<Result<UserQuizGameHistoryPageDtoOut, DataError.Remote>> = listOf(Result.Success(historyPage()))
     val historyCalls = mutableListOf<Pair<Int, Int>>()
+    val historyStatuses = mutableListOf<GameHistoryStatus?>()
     var beforeHistory: () -> Unit = {}
 
     val recordedIds: List<String> get() = recorded.map { it.id }
@@ -64,9 +66,10 @@ internal class FakeGameRemote : GameRemoteDataSource {
         return outcomes[game.id] ?: RecordOutcome.RECORDED
     }
 
-    override suspend fun history(page: Int, size: Int): Result<UserQuizGameHistoryPageDtoOut, DataError.Remote> {
+    override suspend fun history(page: Int, size: Int, status: GameHistoryStatus?): Result<UserQuizGameHistoryPageDtoOut, DataError.Remote> {
         beforeHistory()
         historyCalls += page to size
+        historyStatuses += status
         return pages.getOrElse(page) { Result.Error(DataError.Remote.NO_INTERNET) }
     }
 }

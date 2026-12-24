@@ -35,6 +35,23 @@ class StringResourcesTest {
     }
 
     @Test
+    fun theQuizzesAndTheGameHistoryReadAsTheSpecSaysInFrenchAndInEnglish() {
+        val french = file("values-fr")
+        listOf(
+            ">Mes quiz<", ">Mes quiz · %1\$d<", ">Historique des parties<", ">Quiz indisponible<", ">Cette semaine<", ">Plus tôt en %1\$s<",
+            ">Tous<", ">Tous · %1\$d<", ">Publics<", ">Privés<", ">Non listés<", ">Public<", ">Privé<", ">Non listé<", ">Amis<",
+            ">Créer un quiz<", ">Explorer les quiz<",
+        ).forEach { assertTrue(it in french, "values-fr: $it") }
+        listOf("values", "values-en").forEach { directory ->
+            val english = file(directory)
+            listOf(
+                ">My quizzes<", ">My quizzes · %1\$d<", ">Game history<", ">Quiz unavailable<", ">This week<", ">Earlier in %1\$s<",
+                ">All<", ">All · %1\$d<", ">Public<", ">Private<", ">Unlisted<", ">Friends<", ">Create a quiz<", ">Explore quizzes<",
+            ).forEach { assertTrue(it in english, "$directory: $it") }
+        }
+    }
+
+    @Test
     fun theProfileReadsAsTheSpecSaysInFrenchAndInEnglish() {
         val french = file("values-fr")
         listOf(

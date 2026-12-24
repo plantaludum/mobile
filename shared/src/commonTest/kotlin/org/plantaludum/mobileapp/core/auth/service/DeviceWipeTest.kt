@@ -30,6 +30,7 @@ private class FakeDeviceMaintenanceDao(private val failing: Boolean = false) : D
     override suspend fun clearGames() = Unit
     override suspend fun clearSeenPhotos() = Unit
     override suspend fun clearAccountProfiles() = Unit
+    override suspend fun clearAccountProfileSections() = Unit
     override suspend fun clearEverything() {
         if (failing) throw IOException("database locked")
         cleared++

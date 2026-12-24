@@ -7,6 +7,8 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.plantaludum.mobileapp.core.database.profile.AccountProfileEntity
+import org.plantaludum.mobileapp.core.database.profile.AccountProfileSection
+import org.plantaludum.mobileapp.core.database.profile.AccountProfileSectionEntity
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -55,5 +57,19 @@ class DeviceWipeStoreTest {
         database.cacheMaintenanceDao().clearCache()
 
         assertNull(dao.observe("user-a").first())
+    }
+
+    @Test
+    fun theSignOutPurgeErasesTheProfileSectionsKept() = runBlocking {
+        val dao = database.accountProfileSectionDao()
+        AccountProfileSection.entries.forEach { section ->
+            dao.upsert(AccountProfileSectionEntity("user-a", section.name, contentJson = "{}", fetchedAt = 2))
+        }
+        assertEquals(2L, database.rowCount("account_profile_section"))
+
+        database.cacheMaintenanceDao().clearCache()
+
+        assertEquals(0L, database.rowCount("account_profile_section"))
+        AccountProfileSection.entries.forEach { assertNull(dao.observe("user-a", it.name).first()) }
     }
 }

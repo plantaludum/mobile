@@ -14,6 +14,7 @@ private object FakeFormatter : LocaleFormatter {
     override fun formatDate(isoDate: String): String = "date($isoDate)"
     override fun formatTime(isoTime: String): String? = isoTime.take(5).takeIf { it.length == 5 }
     override fun monthYear(epochMillis: Long): String = ""
+    override fun monthName(month: Int): String = ""
     override fun relativeDay(epochMillis: Long, nowEpochMillis: Long): RelativeDay = RelativeDay.Today
 }
 

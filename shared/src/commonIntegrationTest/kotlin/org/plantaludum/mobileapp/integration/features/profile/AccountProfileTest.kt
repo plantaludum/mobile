@@ -21,6 +21,8 @@ import org.plantaludum.mobileapp.features.profile.presentation.components.profil
 import org.plantaludum.mobileapp.integration.harness.IntegrationTestScope
 import org.plantaludum.mobileapp.integration.harness.accountProfileOffline
 import org.plantaludum.mobileapp.integration.harness.accountProfileReplies
+import org.plantaludum.mobileapp.integration.harness.profileSectionReplies
+import org.plantaludum.mobileapp.integration.harness.profileSectionsOffline
 import org.plantaludum.mobileapp.integration.harness.integrationTest
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.profile_day_activity_light
@@ -39,12 +41,16 @@ import kotlin.test.assertEquals
 class AccountProfileTest {
 
     // The account registered 22 days before the day of the scenario.
-    private val figures = accountProfileReplies("user-a", "alex", completedGameCount = 12, week = listOf(1, 0, 0, 2, 0, 0, 0))
+    private val figures =
+        accountProfileReplies("user-a", "alex", completedGameCount = 12, week = listOf(1, 0, 0, 2, 0, 0, 0)) + profileSectionReplies("user-a")
+    private val offline = accountProfileOffline() + profileSectionsOffline("user-a")
 
     @Test
     fun aSignedInUserSeesTheFiguresOfTheAccountThenTheContentKeptWithoutNetwork() {
         var opening by mutableIntStateOf(0)
-        integrationTest(*(figures + accountProfileOffline() + accountProfileReplies("user-a", "alex", completedGameCount = 13)).toTypedArray()) {
+        integrationTest(
+            *(figures + offline + accountProfileReplies("user-a", "alex", completedGameCount = 13) + profileSectionReplies("user-a")).toTypedArray(),
+        ) {
             app.signIn("user-a", username = "alex")
             setScreen {
                 // A new key gives a new ViewModel, as after a relaunch of the app.
@@ -55,24 +61,24 @@ class AccountProfileTest {
             awaitAccountFigures()
             awaitNoText(label(Res.string.profile_stale))
             onNodeWithTag(PROFILE_EDIT_TAG).assertIsDisplayed()
-            awaitCalls(2)
+            awaitCalls(4)
 
             // The network is lost and the app is opened again: what was received stays.
             opening++
             awaitText(Res.string.profile_stale)
             awaitAccountFigures()
-            awaitCalls(4)
+            awaitCalls(8)
 
             onNodeWithTag(PROFILE_RETRY_TAG).performScrollTo().performClick()
             awaitNoText(label(Res.string.profile_stale))
             awaitFigure(PROFILE_FINISHED_GAMES_TAG, "13")
-            awaitCalls(6)
+            awaitCalls(12)
         }
     }
 
     @Test
     fun withoutNetworkAndNothingKeptTheUsernameIsShownWithRetryWhichLoadsTheFigures() =
-        integrationTest(*(accountProfileOffline() + figures).toTypedArray()) {
+        integrationTest(*(offline + figures).toTypedArray()) {
             app.signIn("user-a", username = "alex")
             setScreen { ProfileScreenRoot() }
 
@@ -84,7 +90,7 @@ class AccountProfileTest {
 
             awaitAccountFigures()
             awaitNoText(label(Res.string.profile_error_network))
-            awaitCalls(4)
+            awaitCalls(8)
         }
 
     private fun IntegrationTestScope.awaitAccountFigures() {

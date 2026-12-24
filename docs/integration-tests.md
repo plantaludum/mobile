@@ -41,6 +41,7 @@ Under `shared/src/commonIntegrationTest/kotlin/org/plantaludum/mobileapp/integra
 | `harness/ScriptedApi.kt` | `Reply` and the scripted HTTP engine. |
 | `harness/TestImages.kt` | The fake image loader. |
 | `harness/AccountProfileReplies.kt` | The replies of the two endpoints that a screen of a signed-in user asks for. |
+| `harness/ProfileSectionReplies.kt` | The replies of the two sections of the profile of a signed-in user, and the JSON of a quiz, a game and a page. |
 | `harness/*Test.kt` | Tests of the harness itself. |
 
 `androidDeviceTest` and `iosTest` only hold the `actual` Room builders, under the same
@@ -105,7 +106,9 @@ Write an integration scenario for a user action that crosses layers.
   `app.signIn("subject", username = ...)`, before or after `setScreen`. The profile screen and the
   Account screen of a signed-in user ask for the profile of the account when they open: give them
   `accountProfileReplies(subject, ...)` or `accountProfileOffline()` (`harness/AccountProfileReplies.kt`),
-  whose week is the one of time 0 in UTC. The browser is out of
+  whose week is the one of time 0 in UTC. The profile screen also asks for its two sections: add
+  `profileSectionReplies(subject, ...)` or `profileSectionsOffline(subject)`
+  (`harness/ProfileSectionReplies.kt`), once per opening and per return to the screen. The browser is out of
   reach, so say what it brings back: `app.session.signsInAs` for the login page (null closes it
   without signing in), `app.session.accountAction` for an account page (by default the browser is
   closed without an answer), `app.session.refusesRenewal` for a session that the server refuses,
@@ -115,7 +118,7 @@ Write an integration scenario for a user action that crosses layers.
 - **Images**: every URL loads a blank image without network. Pass
   `integrationTest(failingImages = setOf(url))` for a download failure.
 - **Koin**: never call `startKoin`. `TestApp` already loads the onboarding, explore, search,
-  favorites, quiz-detail, quiz-play, quiz-create, species-select, profile and settings modules. To show a screen
+  favorites, quiz-detail, quiz-play, quiz-create, species-select, profile, my-quizzes and settings modules. To show a screen
   again with a new ViewModel, as after a relaunch, pass `koinViewModel(key = ...)` with a new
   key, as `WelcomePhotosTest` does. Scenarios run one after the
   other; do not run two `TestApp` at once.

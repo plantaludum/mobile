@@ -1,13 +1,11 @@
 package org.plantaludum.mobileapp.features.profile.domain
 
 import kotlinx.datetime.DatePeriod
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.isoDayNumber
-import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
+import org.plantaludum.mobileapp.core.domain.mondayOfWeek
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.FinishedGame
 import kotlin.time.Instant
 
@@ -39,9 +37,6 @@ data class GuestFigures(
 ) {
     val activeDays: Int get() = week.count { it > 0 }
 }
-
-/** The Monday of the week of this date, the week running from Monday to Sunday. */
-fun LocalDate.mondayOfWeek(): LocalDate = minus(dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
 
 /**
  * The figures of [games] as seen at [now] in [zone]. A game counts on the local date it ended.

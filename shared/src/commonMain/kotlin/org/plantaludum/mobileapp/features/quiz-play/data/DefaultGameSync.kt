@@ -14,6 +14,7 @@ import org.plantaludum.mobileapp.core.database.game.QuizGameEntity
 import org.plantaludum.mobileapp.core.database.game.QuizGameSyncDao
 import org.plantaludum.mobileapp.core.database.game.QuizGameSyncStatus
 import org.plantaludum.mobileapp.core.domain.Result
+import org.plantaludum.mobileapp.features.`quiz-play`.data.network.GameHistoryStatus
 import org.plantaludum.mobileapp.features.`quiz-play`.data.network.GameRemoteDataSource
 import org.plantaludum.mobileapp.features.`quiz-play`.data.network.RecordOutcome
 import org.plantaludum.mobileapp.features.`quiz-play`.data.network.toRecordDtoOrNull
@@ -106,7 +107,7 @@ class DefaultGameSync(
         val lastGameByQuiz = LinkedHashMap<String, QuizGameEntity>()
         var page = 0
         while (lastGameByQuiz.size < RECENT_QUIZ_LIMIT) {
-            val history = when (val answer = remote.history(page, HISTORY_PAGE_SIZE)) {
+            val history = when (val answer = remote.history(page, HISTORY_PAGE_SIZE, GameHistoryStatus.COMPLETED)) {
                 is Result.Error -> {
                     Logger.w { "History of the games not read (${answer.error}); retried at the next trigger" }
                     return false
@@ -114,6 +115,7 @@ class DefaultGameSync(
                 is Result.Success -> answer.data
             }
             // The history gives the latest game first, so the first game met on a quiz is its last one.
+            // Only completed games are asked for, so that abandoned ones do not fill the pages.
             for (item in history.items) {
                 if (lastGameByQuiz.size == RECENT_QUIZ_LIMIT) break
                 if (item.quizId in lastGameByQuiz) continue

@@ -46,10 +46,19 @@ import plantaludum.shared.generated.resources.feed_tab_search
 /** Account of the signed-in user, pushed without the bottom bar from the settings or from the profile, whose [origin] it takes. */
 @Serializable data class AccountRoute(val origin: TopLevelDestination = TopLevelDestination.Explore)
 
+/**
+ * Quizzes of the signed-in user, pushed from the profile, whose [origin] it takes and passes on
+ * to the detail and the creation form it opens.
+ */
+@Serializable data class MyQuizzesRoute(val origin: TopLevelDestination = TopLevelDestination.Explore)
+
+/** Finished games of the signed-in user, pushed from the profile, whose [origin] it takes and passes on to the detail it opens. */
+@Serializable data class GameHistoryRoute(val origin: TopLevelDestination = TopLevelDestination.Explore)
+
 /** Favorite quizzes, pushed from Explore or Games. It passes its [origin] on to the detail and the profile it opens. */
 @Serializable data class FavoritesRoute(val origin: TopLevelDestination = TopLevelDestination.Explore)
 
-/** Quiz creation form, pushed from Explore or Games. The detail of the quiz created takes its [origin]. */
+/** Quiz creation form, pushed from Explore, Games, the profile or the My quizzes screen. The detail of the quiz created takes its [origin]. */
 @Serializable data class CreateQuizRoute(val origin: TopLevelDestination = TopLevelDestination.Explore)
 
 /**
@@ -67,6 +76,8 @@ internal fun originOf(route: Any?): TopLevelDestination? = when (route) {
     is QuizDetailRoute -> route.origin
     is FavoritesRoute -> route.origin
     is ProfileRoute -> route.origin
+    is MyQuizzesRoute -> route.origin
+    is GameHistoryRoute -> route.origin
     is SettingsRoute -> route.origin
     is AccountRoute -> route.origin
     is CreateQuizRoute -> route.origin

@@ -17,7 +17,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,7 +45,11 @@ import org.plantaludum.mobileapp.core.domain.TimeProvider
 import org.plantaludum.mobileapp.core.i18n.LocaleFormatter
 import org.plantaludum.mobileapp.core.i18n.PlatformLocaleFormatter
 import org.plantaludum.mobileapp.core.i18n.RelativeDay
+import org.plantaludum.mobileapp.core.ui.components.PhotoCredit
+import org.plantaludum.mobileapp.core.ui.components.PhotoCreditsButton
+import org.plantaludum.mobileapp.core.ui.components.PhotoCreditsSheet
 import org.plantaludum.mobileapp.core.ui.components.SectionTitle
+import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.components.photoCredit
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameInProgress
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameLevel
@@ -57,7 +60,6 @@ import org.plantaludum.mobileapp.features.`quiz-play`.domain.PlantPhoto
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.RecentQuiz
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.games.components.FavoritesSection
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.games.components.FirstQuizInvitation
-import org.plantaludum.mobileapp.features.`quiz-play`.presentation.games.components.QuizPhotoCredits
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.games.components.RecentQuizRow
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.games.components.ResumeCard
 import plantaludum.shared.generated.resources.Res
@@ -67,7 +69,6 @@ import plantaludum.shared.generated.resources.detail_play_needs_connection
 import plantaludum.shared.generated.resources.games_message_retry
 import plantaludum.shared.generated.resources.games_recent_title
 import plantaludum.shared.generated.resources.games_title
-import plantaludum.shared.generated.resources.play_result_credits
 
 internal const val GAMES_AVATAR_TAG = "games-avatar"
 internal const val GAMES_CREATE_TAG = "games-create"
@@ -238,15 +239,16 @@ fun GamesScreen(
                 }
             }
             if (state.photoCredits.isNotEmpty()) {
-                item(key = "credits") {
-                    TextButton(onClick = { showCredits = true }, modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
-                        Text(stringResource(Res.string.play_result_credits))
-                    }
-                }
+                item(key = "credits") { PhotoCreditsButton(onClick = { showCredits = true }) }
             }
         }
     }
-    if (showCredits) QuizPhotoCredits(state.photoCredits, onDismiss = { showCredits = false })
+    if (showCredits) {
+        PhotoCreditsSheet(
+            credits = state.photoCredits.map { PhotoCredit(it.quizName, photoCredit(it.photo)) },
+            onDismiss = { showCredits = false },
+        )
+    }
 }
 
 /** Height of the creation button and of its margins, kept free under the last item. */
@@ -261,6 +263,7 @@ private val previewFormatter = object : LocaleFormatter {
     override fun formatDate(isoDate: String): String = isoDate
     override fun formatTime(isoTime: String): String? = null
     override fun monthYear(epochMillis: Long): String = ""
+    override fun monthName(month: Int): String = ""
     override fun relativeDay(epochMillis: Long, nowEpochMillis: Long): RelativeDay = when (epochMillis) {
         0L -> RelativeDay.Today
         1L -> RelativeDay.Yesterday

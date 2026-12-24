@@ -48,6 +48,7 @@ import org.plantaludum.mobileapp.features.`quiz-detail`.di.quizDetailModule
 import org.plantaludum.mobileapp.features.`quiz-play`.FakeUserPreferences
 import org.plantaludum.mobileapp.features.`quiz-play`.di.quizPlayModule
 import org.plantaludum.mobileapp.features.onboarding.di.onboardingModule
+import org.plantaludum.mobileapp.features.`my-quizzes`.di.myQuizzesModule
 import org.plantaludum.mobileapp.features.profile.di.profileModule
 import org.plantaludum.mobileapp.features.settings.di.settingsModule
 import org.plantaludum.mobileapp.features.search.di.searchModule
@@ -115,6 +116,7 @@ internal class TestApp(
             speciesSelectModule,
             onboardingModule,
             profileModule,
+            myQuizzesModule,
             settingsModule,
             boundaries,
         )

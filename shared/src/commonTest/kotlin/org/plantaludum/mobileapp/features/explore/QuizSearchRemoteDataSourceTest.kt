@@ -151,4 +151,34 @@ class QuizSearchRemoteDataSourceTest {
         assertNull(url.parameters["sort"], "0.3.0 has no sort default: relevance comes from the server")
         assertEquals("DESC", url.parameters["direction"], "direction alone is ignored by the server")
     }
+
+    private suspend fun ofAuthor(visibility: String?): MockEngine {
+        val engine = engine()
+        val client = ApiClient(engine) { null }
+        val result = PlantaludumQuizSearchRemoteDataSource(client).quizzesOfAuthor("subject-1", visibility, page = 2, size = 10)
+        assertTrue(result is Result.Success)
+        assertEquals(1, result.data.totalElements)
+        client.close()
+        return engine
+    }
+
+    @Test
+    fun theQuizzesOfAnAuthorAreAskedWithoutTermSortTypeNorVisibility() = runTest {
+        val url = params(ofAuthor(visibility = null))
+
+        assertEquals("/api/v1/quizzes/search", url.encodedPath)
+        assertEquals("subject-1", url.parameters["author"])
+        assertEquals("2", url.parameters["page"])
+        assertEquals("10", url.parameters["size"])
+        // Without a term nor a sort, the server orders by creation date, latest first.
+        listOf("name", "sort", "type", "visibility").forEach { assertNull(url.parameters[it], it) }
+        // The photo of a quiz is the preview of one of its plants.
+        assertEquals("true", url.parameters["includeTaxon"])
+        assertEquals("true", url.parameters["includeTaxonPreview"])
+    }
+
+    @Test
+    fun aVisibilityNarrowsTheQuizzesOfAnAuthor() = runTest {
+        assertEquals("PRIVATE", params(ofAuthor(visibility = "PRIVATE")).parameters["visibility"])
+    }
 }

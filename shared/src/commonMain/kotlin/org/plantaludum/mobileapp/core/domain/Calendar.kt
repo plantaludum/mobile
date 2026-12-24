@@ -1,8 +1,11 @@
 package org.plantaludum.mobileapp.core.domain
 
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.minus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -19,6 +22,9 @@ interface Calendar {
 }
 
 fun Calendar.today(): LocalDate = now().toLocalDateTime(timeZone).date
+
+/** The Monday of the week of this date, the week running from Monday to Sunday. */
+fun LocalDate.mondayOfWeek(): LocalDate = minus(dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
 
 object SystemCalendar : Calendar {
     override val timeZone: TimeZone get() = TimeZoneContext.System.currentTimeZone()

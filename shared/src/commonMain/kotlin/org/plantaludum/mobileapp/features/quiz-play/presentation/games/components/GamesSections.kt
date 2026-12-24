@@ -1,6 +1,5 @@
 package org.plantaludum.mobileapp.features.`quiz-play`.presentation.games.components
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,34 +11,26 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -50,18 +41,16 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImagePainter
-import coil3.compose.rememberAsyncImagePainter
 import com.composables.icons.lucide.Binoculars
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Flower
-import com.composables.icons.lucide.ImageOff
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RotateCw
 import com.composables.icons.lucide.Trees
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.plantaludum.mobileapp.core.i18n.RelativeDay
+import org.plantaludum.mobileapp.core.ui.components.PhotoThumbnail
 import org.plantaludum.mobileapp.core.ui.components.SectionTitle
 import org.plantaludum.mobileapp.features.explore.domain.displayImageUrl
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameInProgress
@@ -70,7 +59,6 @@ import org.plantaludum.mobileapp.features.`quiz-play`.domain.PlantPhoto
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.RecentQuiz
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.components.photoCredit
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.games.FavoriteCard
-import org.plantaludum.mobileapp.features.`quiz-play`.presentation.games.QuizPhotoCredit
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.settings.label
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.favorites_title
@@ -84,7 +72,6 @@ import plantaludum.shared.generated.resources.games_loading
 import plantaludum.shared.generated.resources.games_resume_caption
 import plantaludum.shared.generated.resources.games_resume_progress
 import plantaludum.shared.generated.resources.play_level_custom
-import plantaludum.shared.generated.resources.play_result_credits
 import plantaludum.shared.generated.resources.play_summary_plants
 
 internal const val GAMES_RESUME_TAG = "games-resume"
@@ -98,30 +85,15 @@ internal fun recentLoadingTag(quizId: String) = "games-loading-$quizId"
 
 /** The name of a level, or "Custom" for advanced settings. */
 @Composable
-private fun GameSettings.levelName(): String = when (this) {
+internal fun GameSettings.levelName(): String = when (this) {
     is GameSettings.Level -> stringResource(level.label)
     is GameSettings.Custom -> stringResource(Res.string.play_level_custom)
 }
 
-/**
- * A photo of a quiz, or a placeholder when there is none or when it cannot be loaded. It says
- * nothing to a screen reader: the photo of a question must never name its plant, and elsewhere the
- * name of the quiz is next to it.
- */
+/** The photo of a quiz at the size the lists show it, or the placeholder of [PhotoThumbnail]. */
 @Composable
 private fun QuizPhoto(photo: PlantPhoto?, modifier: Modifier = Modifier) {
-    Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
-        if (photo == null) {
-            Icon(Lucide.ImageOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
-            return@Box
-        }
-        val painter = rememberAsyncImagePainter(model = displayImageUrl(photo.url))
-        val painterState by painter.state.collectAsState()
-        Image(painter = painter, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        if (painterState is AsyncImagePainter.State.Error) {
-            Icon(Lucide.ImageOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
-        }
-    }
+    PhotoThumbnail(url = photo?.let { displayImageUrl(it.url) }, modifier = modifier)
 }
 
 /**
@@ -191,7 +163,7 @@ fun ResumeCard(game: GameInProgress, isChecking: Boolean, onClick: () -> Unit, m
 private fun quizCardColors() = CardDefaults.cardColors().let { it.copy(disabledContainerColor = it.containerColor, disabledContentColor = it.contentColor) }
 
 private val RESUME_PHOTO_HEIGHT = 120.dp
-private const val SEPARATOR = " · "
+internal const val SEPARATOR = " · "
 
 /** The latest favorites in a row of Material cards. The title is a heading and a button that opens the favorites screen. */
 @Composable
@@ -241,7 +213,7 @@ fun FavoritesSection(
 
 /** The day of a recent game in words. */
 @Composable
-private fun RelativeDay.text(): String = when (this) {
+internal fun RelativeDay.text(): String = when (this) {
     RelativeDay.Today -> stringResource(Res.string.games_day_today)
     RelativeDay.Yesterday -> stringResource(Res.string.games_day_yesterday)
     is RelativeDay.Weekday -> name
@@ -325,38 +297,6 @@ fun FirstQuizInvitation(onExplore: () -> Unit, modifier: Modifier = Modifier) {
             )
             Button(onClick = onExplore, modifier = Modifier.padding(top = 16.dp)) {
                 Text(stringResource(Res.string.games_explore))
-            }
-        }
-    }
-}
-
-/** The author and the licence of each small photo of the screen, under the name of its quiz. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun QuizPhotoCredits(credits: List<QuizPhotoCredit>, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = stringResource(Res.string.play_result_credits),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() },
-            )
-            credits.forEach { credit ->
-                Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }) {
-                    Text(credit.quizName, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                    Text(
-                        text = photoCredit(credit.photo),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
             }
         }
     }

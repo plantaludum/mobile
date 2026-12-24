@@ -14,6 +14,7 @@ import org.plantaludum.mobileapp.core.domain.Result
 import org.plantaludum.mobileapp.features.favorites.FakeProfileSource
 import org.plantaludum.mobileapp.features.`quiz-play`.data.DefaultGameSync
 import org.plantaludum.mobileapp.features.`quiz-play`.data.local.toRecentQuizOrNull
+import org.plantaludum.mobileapp.features.`quiz-play`.data.network.GameHistoryStatus
 import org.plantaludum.mobileapp.features.`quiz-play`.data.local.toSavedGameOrNull
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameLevel
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameRules
@@ -73,6 +74,19 @@ class GameRestoreTest {
         assertEquals(GameSettings.Level(GameLevel.DISCOVERY), line.settings)
         assertEquals(PlantPhoto(0, "https://example.org/q1.jpg", "Alex", "CC_BY"), line.photo)
         assertEquals(listOf(0 to 100), remote.historyCalls)
+    }
+
+    @Test
+    fun theRestoreAsksForTheCompletedGamesOnly() = runTest {
+        remote.pages = listOf(
+            Result.Success(historyPage(*games(100, perQuiz = 50), totalPages = 2)),
+            Result.Success(historyPage(*games(10, perQuiz = 50, first = 100), page = 1, totalPages = 2)),
+        )
+
+        gameSync().sync()
+
+        assertEquals(listOf(0 to 100, 1 to 100), remote.historyCalls)
+        assertEquals(listOf<GameHistoryStatus?>(GameHistoryStatus.COMPLETED, GameHistoryStatus.COMPLETED), remote.historyStatuses)
     }
 
     @Test

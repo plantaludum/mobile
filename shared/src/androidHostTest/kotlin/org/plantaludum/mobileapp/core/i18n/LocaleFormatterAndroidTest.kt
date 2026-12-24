@@ -89,6 +89,16 @@ class LocaleFormatterAndroidTest {
     }
 
     @Test
+    fun aMonthIsNamedAloneAndInFullInTheLanguage() {
+        assertEquals("décembre", PlatformLocaleFormatter.monthName(12, Locale.FRENCH))
+        assertEquals("December", PlatformLocaleFormatter.monthName(12, Locale.ENGLISH))
+        assertEquals("janvier", PlatformLocaleFormatter.monthName(1, Locale.FRENCH))
+        assertEquals("August", PlatformLocaleFormatter.monthName(8, Locale.ENGLISH))
+        assertEquals(12, (1..12).map { PlatformLocaleFormatter.monthName(it, Locale.FRENCH) }.toSet().size)
+        listOf(0, 13, -1).forEach { assertEquals("", PlatformLocaleFormatter.monthName(it, Locale.FRENCH)) }
+    }
+
+    @Test
     fun theMonthAndTheYearAreWrittenInTheLanguageAndTheZone() {
         val zone = TimeZoneContext.System.get(paris.id)
         assertEquals("mars 2026", PlatformLocaleFormatter.monthYear(at("2026-03-14 10:30"), Locale.FRENCH, zone))

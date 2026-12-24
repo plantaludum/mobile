@@ -140,6 +140,22 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
     }
 }
 
+/**
+ * v9 -> v10: a cache table keeps the last content received for each section of the profile of an
+ * account. It is listed in `CacheMaintenanceDao`, so a sign-out erases it.
+ *
+ * Additive only: no existing table changes. The DDL is copied from `schemas/.../10.json`; Room
+ * validates it against the entity at startup.
+ */
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.exec(
+            "CREATE TABLE IF NOT EXISTS `account_profile_section` (`subject` TEXT NOT NULL, `section` TEXT NOT NULL, " +
+                "`contentJson` TEXT NOT NULL, `fetchedAt` INTEGER NOT NULL, PRIMARY KEY(`subject`, `section`))",
+        )
+    }
+}
+
 private const val QUIZ_GAME_V7_DDL =
     "CREATE TABLE IF NOT EXISTS `quiz_game` (`id` TEXT NOT NULL, `quizId` TEXT NOT NULL, `quizName` TEXT NOT NULL, " +
         "`ownerSubject` TEXT, `status` TEXT NOT NULL, `settings` TEXT NOT NULL, `questionCount` INTEGER NOT NULL, " +

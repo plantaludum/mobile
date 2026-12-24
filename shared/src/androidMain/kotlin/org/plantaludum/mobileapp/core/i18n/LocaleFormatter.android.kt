@@ -36,6 +36,19 @@ actual object PlatformLocaleFormatter : LocaleFormatter {
     internal fun monthYear(epochMillis: Long, locale: Locale, zone: CalendarTimeZone): String =
         SimpleDateFormat("LLLL yyyy", locale).apply { timeZone = TimeZone.getTimeZone(zone.id) }.format(Date(epochMillis))
 
+    actual override fun monthName(month: Int): String = monthName(month, Locale.getDefault())
+
+    internal fun monthName(month: Int, locale: Locale): String {
+        if (month !in 1..12) return ""
+        // Any day of the month in UTC, read back in UTC: no zone can move it to another month.
+        val utc = TimeZone.getTimeZone("UTC")
+        val midMonth = java.util.Calendar.getInstance(utc, Locale.ROOT).apply {
+            clear()
+            set(2001, month - 1, 15)
+        }.time
+        return SimpleDateFormat("LLLL", locale).apply { timeZone = utc }.format(midMonth)
+    }
+
     internal fun countryName(isoCode: String, locale: Locale): String? {
         val code = normalizedCountryCode(isoCode) ?: return null
         if (code !in Locale.getISOCountries()) return null

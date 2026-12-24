@@ -17,6 +17,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -26,6 +30,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.plantaludum.mobileapp.core.i18n.LocaleFormatter
+import org.plantaludum.mobileapp.core.ui.components.PhotoCreditsButton
+import org.plantaludum.mobileapp.core.ui.components.PhotoCreditsSheet
 import org.plantaludum.mobileapp.features.profile.domain.MemberSince
 import org.plantaludum.mobileapp.features.profile.presentation.AccountContent
 import org.plantaludum.mobileapp.features.profile.presentation.AccountErrorKind
@@ -51,15 +58,21 @@ internal const val PROFILE_RETRY_TAG = "profile-retry"
 
 /**
  * Profile of the signed-in user: who is signed in, the way to the Account screen, and what the
- * server knows of the account. The hero and the button need no answer of the server.
+ * server knows of the account: the figures, then the "My quizzes" and "Game history" sections.
+ * The hero and the button need no answer of the server, and each of the three other parts has
+ * its own states.
  */
 @Composable
 internal fun AccountProfileContent(
     state: ProfileState.Account,
     onAction: (ProfileAction) -> Unit,
+    nowEpochMillis: Long,
+    formatter: LocaleFormatter,
     modifier: Modifier = Modifier,
 ) {
     val content = state.content
+    var showCredits by rememberSaveable { mutableStateOf(false) }
+    val credits = state.photoCredits
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -91,7 +104,28 @@ internal fun AccountProfileContent(
             is AccountContent.Error -> LoadError(content.kind, onRetry = { onAction(ProfileAction.OnRetryClick) })
             is AccountContent.Loaded -> Figures(content.figures, content.isStale, onRetry = { onAction(ProfileAction.OnRetryClick) })
         }
+        MyQuizzesSection(
+            section = state.myQuizzes,
+            onTitleClick = { onAction(ProfileAction.OnMyQuizzesClick) },
+            onQuizClick = { onAction(ProfileAction.OnQuizClick(it)) },
+            onCreateClick = { onAction(ProfileAction.OnCreateQuizClick) },
+            onRetry = { onAction(ProfileAction.OnRetryMyQuizzesClick) },
+        )
+        LastGamesSection(
+            section = state.lastGames,
+            nowEpochMillis = nowEpochMillis,
+            formatter = formatter,
+            onTitleClick = { onAction(ProfileAction.OnGameHistoryClick) },
+            onQuizClick = { onAction(ProfileAction.OnQuizClick(it)) },
+            onExploreClick = { onAction(ProfileAction.OnExploreClick) },
+            onRetry = { onAction(ProfileAction.OnRetryLastGamesClick) },
+        )
+        // The photos of the two sections are too small for a credit, so one entry lists them all.
+        if (credits.isNotEmpty()) {
+            PhotoCreditsButton(onClick = { showCredits = true }, modifier = Modifier.align(Alignment.Start))
+        }
     }
+    if (showCredits) PhotoCreditsSheet(credits, onDismiss = { showCredits = false })
 }
 
 @Composable

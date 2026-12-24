@@ -28,17 +28,23 @@ import org.plantaludum.mobileapp.core.domain.FixedCalendar
 import org.plantaludum.mobileapp.core.domain.DataError
 import org.plantaludum.mobileapp.core.domain.EmptyResult
 import org.plantaludum.mobileapp.core.domain.Result
+import org.plantaludum.mobileapp.features.`my-quizzes`.FakeMyQuizzesRepository
+import org.plantaludum.mobileapp.features.`my-quizzes`.domain.MyQuizzesPreview
+import org.plantaludum.mobileapp.features.`my-quizzes`.myQuiz
 import org.plantaludum.mobileapp.features.profile.domain.GuestFigures
+import org.plantaludum.mobileapp.features.`quiz-play`.FakeGameHistoryRepository
 import org.plantaludum.mobileapp.features.profile.domain.MemberSince
 import org.plantaludum.mobileapp.features.profile.presentation.AccountContent
 import org.plantaludum.mobileapp.features.profile.presentation.AccountErrorKind
 import org.plantaludum.mobileapp.features.profile.presentation.AccountFigures
 import org.plantaludum.mobileapp.features.profile.presentation.ProfileAction
 import org.plantaludum.mobileapp.features.profile.presentation.ProfileEvent
+import org.plantaludum.mobileapp.features.profile.presentation.ProfileSection
 import org.plantaludum.mobileapp.features.profile.presentation.ProfileState
 import org.plantaludum.mobileapp.features.profile.presentation.ProfileViewModel
 import org.plantaludum.mobileapp.features.`quiz-play`.FakeQuizGameRepository
 import org.plantaludum.mobileapp.features.`quiz-play`.RecordingGameSync
+import org.plantaludum.mobileapp.features.`quiz-play`.pastGame
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -73,6 +79,8 @@ class ProfileViewModelTest {
     private val games = FakeQuizGameRepository()
     private val calendar = FixedCalendar(localTime(WED), paris)
     private val accountProfiles = FakeAccountProfileRepository()
+    private val myQuizzes = FakeMyQuizzesRepository()
+    private val gameHistory = FakeGameHistoryRepository()
     private val gameSync = RecordingGameSync()
     private val events = mutableListOf<ProfileEvent>()
 
@@ -86,7 +94,7 @@ class ProfileViewModelTest {
 
     private fun TestScope.viewModel(): ProfileViewModel {
         val session = testSessionRepository(auth, backgroundScope)
-        val viewModel = ProfileViewModel(profile, session, games, accountProfiles, gameSync, calendar)
+        val viewModel = ProfileViewModel(profile, session, games, accountProfiles, myQuizzes, gameHistory, gameSync, calendar)
         backgroundScope.launch { viewModel.state.collect {} }
         backgroundScope.launch { viewModel.events.collect { events += it } }
         settle()
@@ -453,5 +461,173 @@ class ProfileViewModelTest {
         settle()
 
         assertEquals(ProfileState.Account("flora", "AM", AccountContent.Loaded(figures)), viewModel.state.value)
+    }
+
+    // ---- The two sections of an account ----
+
+    private val quizzesPreview = MyQuizzesPreview(total = 4, quizzes = listOf(myQuiz("q1"), myQuiz("q2")))
+    private val lastGames = listOf(pastGame("g1"), pastGame("g2", quizName = null))
+
+    @Test
+    fun aSectionShowsALoadingStateUntilItsOwnAnswerArrivesWhileTheFiguresAreShown() = runTest(dispatcher) {
+        accountProfiles.kept.value = accountProfile()
+        val quizzesAnswer = CompletableDeferred<EmptyResult<DataError>>()
+        myQuizzes.onRefresh = { quizzesAnswer.await() }
+        gameHistory.onRefresh = {
+            gameHistory.kept.value = lastGames
+            Result.Success(Unit)
+        }
+
+        val viewModel = accountViewModel()
+
+        assertEquals(AccountContent.Loaded(figures), viewModel.account.content)
+        assertEquals(ProfileSection.Loading, viewModel.account.myQuizzes)
+        assertEquals(ProfileSection.Loaded(lastGames), viewModel.account.lastGames)
+
+        myQuizzes.kept.value = quizzesPreview
+        quizzesAnswer.complete(Result.Success(Unit))
+        settle()
+
+        assertEquals(ProfileSection.Loaded(quizzesPreview), viewModel.account.myQuizzes)
+    }
+
+    @Test
+    fun theSectionsKeptAreShownAtOnceAndMarkedAsMaybeOutOfDateWhenTheirRequestFails() = runTest(dispatcher) {
+        myQuizzes.kept.value = quizzesPreview
+        gameHistory.kept.value = lastGames
+        myQuizzes.onRefresh = fails(DataError.Remote.NO_INTERNET)
+
+        val viewModel = accountViewModel()
+
+        assertEquals(ProfileSection.Loaded(quizzesPreview, isStale = true), viewModel.account.myQuizzes)
+        assertEquals(ProfileSection.Loaded(lastGames), viewModel.account.lastGames)
+    }
+
+    @Test
+    fun aSectionThatFailsWithNothingKeptIsFailedAndItsRetryAsksForItAlone() = runTest(dispatcher) {
+        myQuizzes.onRefresh = fails(DataError.Remote.NO_INTERNET)
+        gameHistory.onRefresh = fails(DataError.Remote.SERVER)
+        val viewModel = accountViewModel()
+
+        assertEquals(ProfileSection.Failed, viewModel.account.myQuizzes)
+        assertEquals(ProfileSection.Failed, viewModel.account.lastGames)
+
+        myQuizzes.onRefresh = {
+            myQuizzes.kept.value = quizzesPreview
+            Result.Success(Unit)
+        }
+        viewModel.onAction(ProfileAction.OnRetryMyQuizzesClick)
+        settle()
+
+        assertEquals(ProfileSection.Loaded(quizzesPreview), viewModel.account.myQuizzes)
+        assertEquals(ProfileSection.Failed, viewModel.account.lastGames)
+        assertEquals(listOf(1, 2, 1), listOf(accountProfiles.refreshCalls, myQuizzes.refreshCalls, gameHistory.refreshCalls))
+
+        gameHistory.onRefresh = {
+            gameHistory.kept.value = lastGames
+            Result.Success(Unit)
+        }
+        viewModel.onAction(ProfileAction.OnRetryLastGamesClick)
+        settle()
+
+        assertEquals(ProfileSection.Loaded(lastGames), viewModel.account.lastGames)
+        assertEquals(listOf(1, 2, 2), listOf(accountProfiles.refreshCalls, myQuizzes.refreshCalls, gameHistory.refreshCalls))
+    }
+
+    @Test
+    fun theSectionsAreLoadedWhileTheFiguresFailed() = runTest(dispatcher) {
+        accountProfiles.onRefresh = fails(DataError.Remote.NO_INTERNET)
+        myQuizzes.kept.value = quizzesPreview
+        gameHistory.kept.value = emptyList()
+
+        val account = accountViewModel().account
+
+        assertEquals(AccountContent.Error(AccountErrorKind.NO_CONNECTION), account.content)
+        assertEquals(ProfileSection.Loaded(quizzesPreview), account.myQuizzes)
+        assertEquals(ProfileSection.Loaded(emptyList()), account.lastGames)
+    }
+
+    @Test
+    fun theRetryOfTheFiguresAsksForTheTwoSectionsAgain() = runTest(dispatcher) {
+        accountProfiles.onRefresh = fails(DataError.Remote.NO_INTERNET)
+        myQuizzes.onRefresh = fails(DataError.Remote.NO_INTERNET)
+        gameHistory.onRefresh = fails(DataError.Remote.NO_INTERNET)
+        val viewModel = accountViewModel()
+        accountProfiles.onRefresh = {
+            accountProfiles.kept.value = accountProfile()
+            Result.Success(Unit)
+        }
+        myQuizzes.onRefresh = {
+            myQuizzes.kept.value = quizzesPreview
+            Result.Success(Unit)
+        }
+        gameHistory.onRefresh = {
+            gameHistory.kept.value = lastGames
+            Result.Success(Unit)
+        }
+
+        viewModel.onAction(ProfileAction.OnRetryClick)
+        settle()
+
+        assertEquals(
+            ProfileState.Account("alex", "AM", AccountContent.Loaded(figures), ProfileSection.Loaded(quizzesPreview), ProfileSection.Loaded(lastGames)),
+            viewModel.state.value,
+        )
+    }
+
+    @Test
+    fun theSectionsAreAskedAgainAtEachReturnAndOnceTheGamesOfTheDeviceWereSent() = runTest(dispatcher) {
+        gameHistory.kept.value = emptyList()
+        val viewModel = accountViewModel()
+        assertEquals(listOf(1, 1), listOf(myQuizzes.refreshCalls, gameHistory.refreshCalls))
+
+        viewModel.onAction(ProfileAction.OnResume)
+        settle()
+        assertEquals(listOf(2, 2), listOf(myQuizzes.refreshCalls, gameHistory.refreshCalls))
+
+        gameHistory.onRefresh = {
+            gameHistory.kept.value = lastGames
+            Result.Success(Unit)
+        }
+        gameSync.gamesSent.emit(Unit)
+        settle()
+
+        assertEquals(listOf(3, 3), listOf(myQuizzes.refreshCalls, gameHistory.refreshCalls))
+        assertEquals(ProfileSection.Loaded(lastGames), viewModel.account.lastGames)
+    }
+
+    @Test
+    fun aGuestNeverAsksForASection() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        viewModel.onAction(ProfileAction.OnResume)
+        viewModel.onAction(ProfileAction.OnRetryMyQuizzesClick)
+        viewModel.onAction(ProfileAction.OnRetryLastGamesClick)
+        settle()
+
+        assertEquals(listOf(0, 0), listOf(myQuizzes.refreshCalls, gameHistory.refreshCalls))
+    }
+
+    @Test
+    fun theFailureOfASectionIsNotCarriedOverToAnotherAccount() = runTest(dispatcher) {
+        myQuizzes.onRefresh = fails(DataError.Remote.NO_INTERNET)
+        val viewModel = accountViewModel()
+        assertEquals(ProfileSection.Failed, viewModel.account.myQuizzes)
+
+        val answer = CompletableDeferred<EmptyResult<DataError>>()
+        myQuizzes.onRefresh = { answer.await() }
+        profile.current.value = alex.copy(subject = "user-b")
+        settle()
+
+        assertEquals(ProfileSection.Loading, viewModel.account.myQuizzes)
+        answer.complete(Result.Success(Unit))
+    }
+
+    @Test
+    fun theCreditsOfTheProfileListThePhotosOfBothSections() = runTest(dispatcher) {
+        myQuizzes.kept.value = quizzesPreview.copy(quizzes = listOf(myQuiz("q1"), myQuiz("q2", photo = null)))
+        gameHistory.kept.value = lastGames
+
+        // The quiz without a photo and the unavailable quiz have no credit.
+        assertEquals(listOf("Quiz q1", "Quiz g1"), accountViewModel().account.photoCredits.map { it.title })
     }
 }

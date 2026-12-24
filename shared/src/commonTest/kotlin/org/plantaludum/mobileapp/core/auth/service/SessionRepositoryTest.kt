@@ -40,6 +40,7 @@ private class FakeCacheMaintenanceDao : CacheMaintenanceDao {
     override suspend fun clearQuizzes() { clears++ }
     override suspend fun clearTaxons() = Unit
     override suspend fun clearAccountProfiles() = Unit
+    override suspend fun clearAccountProfileSections() = Unit
 }
 
 @OptIn(ExperimentalTime::class)

@@ -157,6 +157,10 @@ private class FakeCacheMaintenanceDao : CacheMaintenanceDao {
     override suspend fun clearAccountProfiles() {
         clearedTables += "account_profile"
     }
+
+    override suspend fun clearAccountProfileSections() {
+        clearedTables += "account_profile_section"
+    }
 }
 
 private class FixedTime(private val now: Long) : TimeProvider {
@@ -500,7 +504,7 @@ class QuizCacheTest {
 
         dao.clearCache()
 
-        assertEquals(listOf("quiz", "taxon", "account_profile"), dao.clearedTables)
+        assertEquals(listOf("quiz", "taxon", "account_profile", "account_profile_section"), dao.clearedTables)
     }
 
     // --- Vernacular fallback ---

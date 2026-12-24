@@ -1,9 +1,10 @@
 package org.plantaludum.mobileapp.features.`quiz-play`.data.network
 
 import co.touchlab.kermit.Logger
-import com.plcoding.bookpedia.core.data.safeCall
+import com.plcoding.bookpedia.core.data.answeredCall
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import org.plantaludum.api.sdk.api.QuizGamesApi
 import org.plantaludum.api.sdk.model.RecordUserQuizGameDtoIn
 import org.plantaludum.api.sdk.model.UserQuizGameHistoryPageDtoOut
 import org.plantaludum.mobileapp.core.data.ApiClient
@@ -28,9 +29,20 @@ enum class RecordOutcome {
     FAILED,
 }
 
+/** The status that the history of the API can be restricted to. */
+typealias GameHistoryStatus = QuizGamesApi.StatusGetQuizGameHistory
+
 interface GameRemoteDataSource {
     suspend fun record(game: RecordUserQuizGameDtoIn): RecordOutcome
-    suspend fun history(page: Int, size: Int): Result<UserQuizGameHistoryPageDtoOut, DataError.Remote>
+
+    /**
+     * A page of the games of the account, the latest end time first. [status] restricts the page
+     * and its totals to the games that ended in this status; null lists every game.
+     *
+     * A request that got no answer is [DataError.Remote.NO_INTERNET], because the game history
+     * tells a missing connection from an answer of the server.
+     */
+    suspend fun history(page: Int, size: Int, status: GameHistoryStatus?): Result<UserQuizGameHistoryPageDtoOut, DataError.Remote>
 }
 
 class PlantaludumGameRemoteDataSource(
@@ -55,6 +67,8 @@ class PlantaludumGameRemoteDataSource(
         }
     }
 
-    override suspend fun history(page: Int, size: Int): Result<UserQuizGameHistoryPageDtoOut, DataError.Remote> =
-        safeCall<UserQuizGameHistoryPageDtoOut> { apiClient.quizGames.getQuizGameHistory(page = page, size = size).response }
+    override suspend fun history(page: Int, size: Int, status: GameHistoryStatus?): Result<UserQuizGameHistoryPageDtoOut, DataError.Remote> =
+        answeredCall<UserQuizGameHistoryPageDtoOut> {
+            apiClient.quizGames.getQuizGameHistory(status = status, page = page, size = size).response
+        }
 }

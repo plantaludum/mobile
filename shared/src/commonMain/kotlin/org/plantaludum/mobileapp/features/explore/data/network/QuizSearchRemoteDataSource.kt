@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.features.explore.data.network
 
+import com.plcoding.bookpedia.core.data.answeredCall
 import com.plcoding.bookpedia.core.data.safeCall
 import org.plantaludum.api.sdk.api.QuizzesApi
 import org.plantaludum.api.sdk.model.QuizSearchPageDtoOut
@@ -29,6 +30,21 @@ interface QuizSearchRemoteDataSource {
         page: Int,
         size: Int,
     ): Result<QuizPageDto, DataError.Remote>
+
+    /**
+     * The quizzes created by [authorId], the latest created first: without a term and without a
+     * sort, the server orders by creation date. For the author themselves, the server returns
+     * their quizzes of every visibility; [visibility] restricts them to one, by its API name.
+     *
+     * A request that got no answer is [DataError.Remote.NO_INTERNET], because the callers tell a
+     * missing connection from an answer of the server.
+     */
+    suspend fun quizzesOfAuthor(
+        authorId: String,
+        visibility: String?,
+        page: Int,
+        size: Int,
+    ): Result<QuizPageDto, DataError.Remote>
 }
 
 class PlantaludumQuizSearchRemoteDataSource(
@@ -55,16 +71,33 @@ class PlantaludumQuizSearchRemoteDataSource(
                 includeTaxonPreview = true,
                 includeAuthor = true,
             ).response
-        }.map { envelope ->
-            QuizPageDto(
-                items = envelope.items,
-                page = envelope.page,
-                size = envelope.propertySize,
-                totalElements = envelope.totalElements,
-                totalPages = envelope.totalPages,
-            )
-        }
+        }.map { it.toQuizPageDto() }
+
+    override suspend fun quizzesOfAuthor(
+        authorId: String,
+        visibility: String?,
+        page: Int,
+        size: Int,
+    ): Result<QuizPageDto, DataError.Remote> =
+        answeredCall<QuizSearchPageDtoOut> {
+            apiClient.quizzes.searchQuizzes(
+                visibility = visibility,
+                author = authorId,
+                page = page,
+                size = size,
+                includeTaxon = true,
+                includeTaxonPreview = true,
+            ).response
+        }.map { it.toQuizPageDto() }
 }
+
+private fun QuizSearchPageDtoOut.toQuizPageDto() = QuizPageDto(
+    items = items,
+    page = page,
+    size = propertySize,
+    totalElements = totalElements,
+    totalPages = totalPages,
+)
 
 private fun QuizOrigin.toSearchType(): QuizzesApi.TypeSearchQuizzes? = when (this) {
     QuizOrigin.ALL -> null

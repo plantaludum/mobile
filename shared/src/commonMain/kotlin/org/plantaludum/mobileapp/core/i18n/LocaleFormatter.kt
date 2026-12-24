@@ -27,6 +27,12 @@ interface LocaleFormatter {
 
     /** Month in full and year of the instant [epochMillis], in the device language and time zone: "March 2026". */
     fun monthYear(epochMillis: Long): String
+
+    /**
+     * The month number [month], from 1 to 12, named alone and in full in the device language:
+     * "December", "décembre". The case is the one of the language; an out-of-range number gives "".
+     */
+    fun monthName(month: Int): String
 }
 
 /** The day of a past event, as a list of recent items names it. */
@@ -68,6 +74,7 @@ expect object PlatformLocaleFormatter : LocaleFormatter {
     override fun formatTime(isoTime: String): String?
     override fun relativeDay(epochMillis: Long, nowEpochMillis: Long): RelativeDay
     override fun monthYear(epochMillis: Long): String
+    override fun monthName(month: Int): String
 }
 
 private val ISO_COUNTRY = Regex("^[A-Z]{2}$")

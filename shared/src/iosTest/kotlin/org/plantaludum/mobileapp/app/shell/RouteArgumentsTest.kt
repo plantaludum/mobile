@@ -31,6 +31,8 @@ class RouteArgumentsTest {
                 composable<SettingsRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<SettingsRoute>() }
                 composable<AccountRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<AccountRoute>() }
                 composable<FavoritesRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<FavoritesRoute>() }
+                composable<MyQuizzesRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<MyQuizzesRoute>() }
+                composable<GameHistoryRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<GameHistoryRoute>() }
                 composable<CreateQuizRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<CreateQuizRoute>() }
                 composable<QuizDetailRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<QuizDetailRoute>() }
                 composable<GameRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<GameRoute>() }
@@ -39,6 +41,7 @@ class RouteArgumentsTest {
         val origin = TopLevelDestination.Games
         val routes = listOf(
             ProfileRoute(origin), SettingsRoute(origin), AccountRoute(origin), FavoritesRoute(origin),
+            MyQuizzesRoute(origin), GameHistoryRoute(origin),
             CreateQuizRoute(origin), QuizDetailRoute("q1", origin), GameSettings.Level(GameLevel.entries.first()).toGameRoute("q1"),
         )
 
