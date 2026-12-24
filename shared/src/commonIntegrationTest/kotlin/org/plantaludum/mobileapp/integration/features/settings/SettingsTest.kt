@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.plantaludum.mobileapp.core.analytics.AnalyticsCall
 import org.plantaludum.mobileapp.core.auth.model.AccountAction
 import org.plantaludum.mobileapp.core.auth.model.SessionState
 import org.plantaludum.mobileapp.core.auth.service.SessionRepository
@@ -24,6 +25,7 @@ import org.plantaludum.mobileapp.features.settings.presentation.account.ACCOUNT_
 import org.plantaludum.mobileapp.features.settings.presentation.account.AccountScreenRoot
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_ACCOUNT_CARD_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_SIGN_OUT_TAG
+import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_USAGE_STATISTICS_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SettingsScreenRoot
 import org.plantaludum.mobileapp.integration.harness.IntegrationTestScope
 import org.plantaludum.mobileapp.integration.harness.TestApp
@@ -35,10 +37,12 @@ import plantaludum.shared.generated.resources.settings_about_title
 import plantaludum.shared.generated.resources.settings_account_line
 import plantaludum.shared.generated.resources.settings_guest_line
 import plantaludum.shared.generated.resources.settings_guest_name
+import plantaludum.shared.generated.resources.settings_usage_statistics
 import plantaludum.shared.generated.resources.settings_version
 import plantaludum.shared.generated.resources.sign_out_dialog_title
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -60,6 +64,30 @@ class SettingsTest {
         awaitText(label(Res.string.settings_version).replace("%1\$s", TestApp.VERSION))
         assertTrue(onAllNodesWithTag(SETTINGS_SIGN_OUT_TAG).fetchSemanticsNodes().isEmpty())
         // The screen is built from the device only.
+        awaitCalls(0)
+    }
+
+    @Test
+    fun theUsageStatisticsSwitchEnablesTheAnalyticsThenDisablesThemAndResetsTheIdentity() = integrationTest {
+        app.awaitConsentDecided()
+        setScreen { SettingsScreenRoot() }
+        awaitText(Res.string.settings_usage_statistics)
+        assertFalse(app.analytics.enabled)
+
+        onNodeWithTag(SETTINGS_USAGE_STATISTICS_TAG).performScrollTo().performClick()
+        waitUntil { app.analytics.enabled }
+
+        onNodeWithTag(SETTINGS_USAGE_STATISTICS_TAG).performScrollTo().performClick()
+        waitUntil { !app.analytics.enabled }
+        waitUntil { app.analytics.calls.lastOrNull() == AnalyticsCall.Reset }
+        assertEquals(
+            listOf(AnalyticsCall.SetEnabled(true), AnalyticsCall.SetEnabled(false), AnalyticsCall.Reset),
+            app.analytics.calls,
+        )
+
+        onNodeWithTag(SETTINGS_USAGE_STATISTICS_TAG).performScrollTo().performClick()
+        waitUntil { app.analytics.enabled }
+        // A guest: the answer stays on the device.
         awaitCalls(0)
     }
 

@@ -1,6 +1,7 @@
 package org.plantaludum.mobileapp.core.di
 
 import coil3.PlatformContext
+import com.posthog.kmp.PostHogContext
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.darwin.Darwin
 import org.koin.core.module.Module
@@ -27,6 +28,8 @@ actual val platformModule: Module
         single<ConnectivityObserver> { IosConnectivityObserver() }
 
         single<AppVersion> { installedAppVersion() }
+
+        single { PostHogContext() }
 
         // On Android this type is the Context, which Koin already provides.
         single<PlatformContext> { PlatformContext.INSTANCE }

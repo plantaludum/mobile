@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.core.auth.service
 
+import org.plantaludum.mobileapp.core.analytics.AuthOrigin
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
@@ -61,7 +62,7 @@ class AppEntryTest {
     fun aSessionRefusedAtLaunchOpensTheWelcomeScreenForAFormerGuest() = runTest {
         val choice = FakeGuestChoiceStore(initial = true)
         val signIn = TestAuthenticator(login = { tokens(5.minutes) })
-        testSessionRepository(signIn, backgroundScope, choice = choice).login()
+        testSessionRepository(signIn, backgroundScope, choice = choice).login(AuthOrigin.Welcome)
 
         val relaunch = TestAuthenticator(
             stored = tokens((-1).minutes),

@@ -1,5 +1,11 @@
 package org.plantaludum.mobileapp.core.auth.service
 
+import org.plantaludum.mobileapp.core.analytics.AnalyticsCall
+import org.plantaludum.mobileapp.core.analytics.AnalyticsEvent
+import org.plantaludum.mobileapp.core.analytics.AuthOrigin
+import org.plantaludum.mobileapp.core.analytics.NoOpAnalytics
+import org.plantaludum.mobileapp.core.analytics.RecordingAnalytics
+import org.plantaludum.mobileapp.core.analytics.SessionEvents
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
@@ -60,8 +66,10 @@ class SessionRepositoryTest {
         choice: GuestChoiceStore = FakeGuestChoiceStore(),
         deletion: AccountDeletionStore = FakeAccountDeletionStore(),
         wipe: DeviceWipe = FakeDeviceWipe(),
+        events: SessionEvents = SessionEvents(NoOpAnalytics),
+        beforeSignOut: suspend () -> Unit = {},
     ) =
-        SessionRepository(auth, dao, choice, deletion, wipe, backgroundScope, clock).also { repo ->
+        SessionRepository(auth, dao, choice, deletion, wipe, backgroundScope, clock, events, beforeSignOut).also { repo ->
             repo.state.first { it !is SessionState.Loading }
             advanceUntilIdle()
         }
@@ -191,7 +199,7 @@ class SessionRepositoryTest {
 
     @Test
     fun aSignInAndASignUpForgetTheGuestChoiceBeforeTheSessionOpens() = runTest {
-        listOf<suspend (SessionRepository) -> Result<Unit>>({ it.login() }, { it.register() }).forEach { signIn ->
+        listOf<suspend (SessionRepository) -> Result<Unit>>({ it.login(AuthOrigin.Welcome) }, { it.register(AuthOrigin.Welcome) }).forEach { signIn ->
             val choice = FakeGuestChoiceStore(initial = true)
             val auth = signedOut().apply {
                 login = { tokens(5.minutes) }
@@ -215,7 +223,7 @@ class SessionRepositoryTest {
             val choice = FakeGuestChoiceStore(initial = true)
             val repo = session(signedOut().apply { login = { throw failure } }, choice = choice)
 
-            assertEquals(failure, repo.login().exceptionOrNull())
+            assertEquals(failure, repo.login(AuthOrigin.Welcome).exceptionOrNull())
 
             assertEquals(true, choice.remembered.value)
             assertEquals(SessionState.Unauthenticated, repo.state.value)
@@ -227,7 +235,7 @@ class SessionRepositoryTest {
         val choice = FakeGuestChoiceStore(initial = true)
         val repo = session(signedOut().apply { login = { tokens(5.minutes) } }, choice = choice)
 
-        repo.login()
+        repo.login(AuthOrigin.Welcome)
         repo.logout()
 
         assertEquals(SessionState.Unauthenticated, repo.state.value)
@@ -238,7 +246,7 @@ class SessionRepositoryTest {
     fun noGuestChoiceIsLeftAfterARenewalRefusedAtLaunchThatFollowsASignIn() = runTest {
         val choice = FakeGuestChoiceStore(initial = true)
         val auth = signedOut().apply { login = { tokens((-1).minutes) } }
-        session(auth, choice = choice).login()
+        session(auth, choice = choice).login(AuthOrigin.Welcome)
 
         auth.engine = tokenEndpoint(HttpStatusCode.BadRequest)
         val relaunched = session(auth, choice = choice)
@@ -264,9 +272,107 @@ class SessionRepositoryTest {
         val repo = session(signedOut().apply { login = { tokens(5.minutes) } }, choice = choice)
 
         repo.continueAsGuest()
-        assertTrue(repo.login().isSuccess)
+        assertTrue(repo.login(AuthOrigin.Welcome).isSuccess)
 
         assertIs<SessionState.Authenticated>(repo.state.value)
+    }
+
+    @Test
+    fun aSignInAndASignUpReportTheEntryOfTheAccountWithItsOrigin() = runTest {
+        val analytics = RecordingAnalytics()
+        val events = SessionEvents(analytics)
+        val auth = signedOut().apply {
+            login = { tokens(5.minutes) }
+            register = { tokens(5.minutes) }
+        }
+        val repo = session(auth, events = events)
+
+        repo.login(AuthOrigin.Profile)
+        assertEquals(SessionEvents.Entry(AnalyticsEvent.LoggedIn(AuthOrigin.Profile), "user-123"), events.entry.value)
+
+        repo.register(AuthOrigin.Settings)
+        assertEquals(SessionEvents.Entry(AnalyticsEvent.SignedUp(AuthOrigin.Settings), "user-123"), events.entry.value)
+
+        // An entry waits for the consent: the session itself sends nothing.
+        assertTrue(analytics.calls.isEmpty())
+    }
+
+    @Test
+    fun continuingAsGuestReportsTheEntryOfAGuest() = runTest {
+        val events = SessionEvents(RecordingAnalytics())
+        val repo = session(signedOut(), events = events)
+
+        repo.continueAsGuest()
+
+        assertEquals(SessionEvents.Entry(AnalyticsEvent.GuestEntered, subject = null), events.entry.value)
+    }
+
+    @Test
+    fun aCancelledOrFailedAuthenticationReportsNothing() = runTest {
+        listOf(AuthException.Cancelled(), AuthException.Failed("server error")).forEach { failure ->
+            val analytics = RecordingAnalytics()
+            val events = SessionEvents(analytics)
+            val repo = session(signedOut().apply { login = { throw failure }; register = { throw failure } }, events = events)
+
+            repo.login(AuthOrigin.Welcome)
+            repo.register(AuthOrigin.Welcome)
+
+            assertNull(events.entry.value)
+            assertTrue(analytics.calls.isEmpty())
+        }
+    }
+
+    @Test
+    fun aRestoredSessionReportsNothing() = runTest {
+        val analytics = RecordingAnalytics()
+        val events = SessionEvents(analytics)
+
+        val repo = session(TestAuthenticator().apply { stored = tokens(5.minutes) }, events = events)
+
+        assertIs<SessionState.Authenticated>(repo.state.value)
+        assertNull(events.entry.value)
+        assertTrue(analytics.calls.isEmpty())
+    }
+
+    @Test
+    fun aSignOutReportsItWhileTheSessionIsStillOpenAndAfterTheLastStep() = runTest {
+        val analytics = RecordingAnalytics()
+        val events = SessionEvents(analytics)
+        val auth = TestAuthenticator().apply { stored = tokens(5.minutes) }
+        val order = mutableListOf<String>()
+        lateinit var repo: SessionRepository
+        repo = session(auth, events = events, beforeSignOut = { order += "before sign-out, ${repo.state.value::class.simpleName}" })
+        events.entered(AnalyticsEvent.LoggedIn(AuthOrigin.Welcome), "user-123")
+
+        repo.logout()
+
+        assertEquals(listOf("before sign-out, Authenticated"), order)
+        assertEquals(listOf<AnalyticsCall>(AnalyticsCall.Capture(AnalyticsEvent.LoggedOut)), analytics.calls)
+        // The entry that still waited belongs to a session that is over.
+        assertNull(events.entry.value)
+        assertEquals(SessionState.Unauthenticated, repo.state.value)
+    }
+
+    @Test
+    fun aFailingStepBeforeTheSignOutDoesNotKeepTheUserSignedIn() = runTest {
+        val auth = TestAuthenticator().apply { stored = tokens(5.minutes) }
+        val repo = session(auth, beforeSignOut = { error("the consent could not be sent") })
+
+        repo.logout()
+
+        assertEquals(SessionState.Unauthenticated, repo.state.value)
+        assertEquals(1, auth.logoutCalls)
+    }
+
+    @Test
+    fun aSessionRefusedByTheServerReportsNoSignOut() = runTest {
+        val analytics = RecordingAnalytics()
+        val auth = TestAuthenticator(engine = tokenEndpoint(HttpStatusCode.BadRequest)).apply { stored = tokens((-1).minutes) }
+
+        val repo = session(auth, events = SessionEvents(analytics))
+
+        assertEquals(SessionState.Unauthenticated, repo.state.value)
+        assertTrue(analytics.calls.isEmpty())
     }
 
     private fun signedIn(engine: MockEngine = tokenEndpoint(HttpStatusCode.OK)) =
@@ -511,7 +617,7 @@ class SessionRepositoryTest {
         assertEquals(false, deletion.started)
 
         deletion.started = true
-        repo.login()
+        repo.login(AuthOrigin.Welcome)
         assertEquals(false, deletion.started)
     }
 

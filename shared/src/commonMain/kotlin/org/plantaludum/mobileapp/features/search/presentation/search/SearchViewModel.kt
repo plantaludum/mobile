@@ -13,6 +13,9 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.plantaludum.mobileapp.core.analytics.Analytics
+import org.plantaludum.mobileapp.core.analytics.AnalyticsEvent
+import org.plantaludum.mobileapp.core.analytics.NoOpAnalytics
 import org.plantaludum.mobileapp.core.auth.service.ProfileSource
 import org.plantaludum.mobileapp.core.domain.DataError
 import org.plantaludum.mobileapp.core.domain.onError
@@ -42,6 +45,7 @@ class SearchViewModel(
     private val searchQuizRepository: SearchQuizRepository,
     private val profileSource: ProfileSource,
     private val favoriteRepository: FavoriteRepository,
+    private val analytics: Analytics = NoOpAnalytics,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SearchState())
@@ -68,6 +72,12 @@ class SearchViewModel(
 
     /** Current signed-in subject, the only profile field Search needs (`MINE`). */
     private var profileSubject: String? = null
+
+    /**
+     * The term of the last search reported to the analytics, so that a filter change, a retry or
+     * a next page of the same term is not counted as another search. The term itself is never sent.
+     */
+    private var reportedTerm: String? = null
 
     init {
         observeProfile()
@@ -137,6 +147,7 @@ class SearchViewModel(
         if (term.length < SearchState.MIN_TERM_LENGTH) {
             // Empty (invitation) or one character (too short): drop results, no request.
             // Filters are deliberately untouched.
+            reportedTerm = null
             _state.update {
                 it.copy(
                     query = query,
@@ -194,7 +205,13 @@ class SearchViewModel(
             // Only the latest query may write state: an old answer is ignored.
             if (token != requestToken) return@launch
             result
-                .onSuccess { page -> applyFirstPage(page) }
+                .onSuccess { page ->
+                    applyFirstPage(page)
+                    if (term != reportedTerm) {
+                        reportedTerm = term
+                        analytics.capture(AnalyticsEvent.SearchPerformed)
+                    }
+                }
                 .onError { error ->
                     Logger.e { "Quiz search failed for \"$term\": $error" }
                     _state.update {

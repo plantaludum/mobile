@@ -24,6 +24,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import org.plantaludum.mobileapp.app.ReportScreenViews
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.DraftSpecies
 import org.plantaludum.mobileapp.features.`quiz-create`.presentation.CreateQuizScreenRoot
 import org.plantaludum.mobileapp.features.`my-quizzes`.presentation.MyQuizzesScreenRoot
@@ -83,6 +84,7 @@ fun AppShell(
     onSignedInFromProfile: (origin: TopLevelDestination) -> Unit = {},
 ) {
     val nestedNav = rememberNavController()
+    ReportScreenViews(nestedNav)
     // A shell rebuilt after a sign-in from the guest profile shows that profile again, over the
     // tab it was opened from. Saved, so that a rotation does not push it a second time.
     var profileOpened by rememberSaveable { mutableStateOf(false) }

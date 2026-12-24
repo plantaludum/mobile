@@ -73,6 +73,14 @@ Repositories return `core/domain/Result`, not exceptions. Errors implement `core
   again.
 - **Configuration**: `BuildKonfig` supplies Keycloak and API URLs. Never hardcode one. The flavor
   is `dev` by default; use `-Pbuildkonfig.flavor=prod` for production.
+- **Usage statistics**: `BuildKonfig.ANALYTICS_KEY` is empty unless the build passes
+  `-Pplantaludum.analytics.key=<PostHog project key>`, in every flavor. Without a key, nothing
+  is sent: the app binds an `Analytics` that does nothing. Never commit a key. Add
+  `-Pplantaludum.analytics.debug=true` to make the SDK log what it queues and sends. Every event
+  carries `environment`: `dev`, or `prod` with `-Pbuildkonfig.flavor=prod`. Send events only
+  through `core/analytics/Analytics`, never through the PostHog SDK directly. Read
+  [the usage statistics guide](docs/analytics.md) before adding or renaming an event or a
+  screen, and keep its tables up to date.
 - **Persistence**: one Room database. Network first, then cache as a best-effort fallback. Do not
   turn it into an offline sync engine without a dedicated spec. Any entity change needs a
   migration, its test, and the exported schema in `shared/schemas`.

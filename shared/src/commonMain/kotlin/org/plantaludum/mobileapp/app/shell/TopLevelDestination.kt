@@ -20,12 +20,18 @@ import plantaludum.shared.generated.resources.feed_tab_games
 import plantaludum.shared.generated.resources.feed_tab_ranking
 import plantaludum.shared.generated.resources.feed_tab_search
 
+/**
+ * Every destination of the shell's nested NavHost. Sealed, so that `screenName` must name each
+ * one: a destination added without a name does not compile.
+ */
+sealed interface ShellRoute
+
 /** Type-safe routes for the shell's nested NavHost — one per bottom-bar tab. */
-@Serializable data object ExploreRoute
-@Serializable data object RankingRoute
-@Serializable data object SearchRoute
-@Serializable data object GamesRoute
-@Serializable data object BiodexRoute
+@Serializable data object ExploreRoute : ShellRoute
+@Serializable data object RankingRoute : ShellRoute
+@Serializable data object SearchRoute : ShellRoute
+@Serializable data object GamesRoute : ShellRoute
+@Serializable data object BiodexRoute : ShellRoute
 
 /**
  * Profile of the guest or of the signed-in user, pushed from an avatar. It is not a tab: [origin] is the tab the
@@ -35,41 +41,41 @@ import plantaludum.shared.generated.resources.feed_tab_search
  * The origin of every pushed route has a default value, so that a route saved by a version
  * without it can still be read.
  */
-@Serializable data class ProfileRoute(val origin: TopLevelDestination = TopLevelDestination.Explore)
+@Serializable data class ProfileRoute(val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
 
 /**
  * Settings, pushed from the profile without the bottom bar. [origin] is the one of the profile,
  * which the bar shows again once the settings are closed.
  */
-@Serializable data class SettingsRoute(val origin: TopLevelDestination = TopLevelDestination.Explore)
+@Serializable data class SettingsRoute(val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
 
 /** Account of the signed-in user, pushed without the bottom bar from the settings or from the profile, whose [origin] it takes. */
-@Serializable data class AccountRoute(val origin: TopLevelDestination = TopLevelDestination.Explore)
+@Serializable data class AccountRoute(val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
 
 /**
  * Quizzes of the signed-in user, pushed from the profile, whose [origin] it takes and passes on
  * to the detail and the creation form it opens.
  */
-@Serializable data class MyQuizzesRoute(val origin: TopLevelDestination = TopLevelDestination.Explore)
+@Serializable data class MyQuizzesRoute(val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
 
 /** Finished games of the signed-in user, pushed from the profile, whose [origin] it takes and passes on to the detail it opens. */
-@Serializable data class GameHistoryRoute(val origin: TopLevelDestination = TopLevelDestination.Explore)
+@Serializable data class GameHistoryRoute(val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
 
 /** Favorite quizzes, pushed from Explore or Games. It passes its [origin] on to the detail and the profile it opens. */
-@Serializable data class FavoritesRoute(val origin: TopLevelDestination = TopLevelDestination.Explore)
+@Serializable data class FavoritesRoute(val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
 
 /** Quiz creation form, pushed from Explore, Games, the profile or the My quizzes screen. The detail of the quiz created takes its [origin]. */
-@Serializable data class CreateQuizRoute(val origin: TopLevelDestination = TopLevelDestination.Explore)
+@Serializable data class CreateQuizRoute(val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
 
 /**
  * Species-adding screen, pushed from the creation form, so it keeps Explore selected.
  * [excludedTaxonIds] are the draft's species, which the search leaves out; [remainingSlots] caps
  * the selection.
  */
-@Serializable data class SpeciesSelectRoute(val excludedTaxonIds: List<String>, val remainingSlots: Int)
+@Serializable data class SpeciesSelectRoute(val excludedTaxonIds: List<String>, val remainingSlots: Int) : ShellRoute
 
 /** Quiz detail, pushed from a tab or from the favorites, whose [origin] it then takes. */
-@Serializable data class QuizDetailRoute(val quizId: String, val origin: TopLevelDestination = TopLevelDestination.Explore)
+@Serializable data class QuizDetailRoute(val quizId: String, val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
 
 /** The tab a pushed [route] was opened from, or null for a route that carries no origin. */
 internal fun originOf(route: Any?): TopLevelDestination? = when (route) {
@@ -102,7 +108,7 @@ internal fun originOf(route: Any?): TopLevelDestination? = when (route) {
     val timeLimited: Boolean,
     val resumedGameId: String? = null,
     val announcedPlants: Int = 0,
-)
+) : ShellRoute
 
 fun GameSettings.toGameRoute(quizId: String, resumedGameId: String? = null, announcedPlants: Int = 0) = GameRoute(
     quizId = quizId,

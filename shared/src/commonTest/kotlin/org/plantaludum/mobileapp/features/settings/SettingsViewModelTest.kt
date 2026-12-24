@@ -1,5 +1,13 @@
 package org.plantaludum.mobileapp.features.settings
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.plantaludum.mobileapp.core.analytics.Consent
+import org.plantaludum.mobileapp.core.analytics.ConsentController
+import org.plantaludum.mobileapp.core.analytics.ConsentSync
+import org.plantaludum.mobileapp.core.analytics.FakeConsentRepository
+import org.plantaludum.mobileapp.core.analytics.FakeConsentStore
+import org.plantaludum.mobileapp.core.analytics.RecordingAnalytics
+import org.plantaludum.mobileapp.core.analytics.SessionEvents
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -51,6 +59,8 @@ class SettingsViewModelTest {
     private val auth = TestAuthenticator()
     private val events = mutableListOf<SettingsEvent>()
     private lateinit var session: SessionRepository
+    private val consentStore = FakeConsentStore()
+    private val analytics = RecordingAnalytics()
 
     // The collector of the events is background work, which advanceUntilIdle alone leaves waiting.
     private fun TestScope.settle() {
@@ -62,7 +72,17 @@ class SettingsViewModelTest {
         if (signedIn) auth.stored = tokens
         session = testSessionRepository(auth, backgroundScope)
         settle()
-        val viewModel = SettingsViewModel(session, session, AppVersion { "1.2.0" })
+        val consent = ConsentController(
+            store = consentStore,
+            analytics = analytics,
+            sync = ConsentSync(consentStore, FakeConsentRepository()),
+            sessionEvents = SessionEvents(analytics),
+            session = session.state,
+            guestRemembered = MutableStateFlow(true),
+            scope = backgroundScope,
+        )
+        settle()
+        val viewModel = SettingsViewModel(session, session, AppVersion { "1.2.0" }, consent)
         backgroundScope.launch { viewModel.state.collect {} }
         backgroundScope.launch { viewModel.events.collect { events += it } }
         settle()
@@ -206,5 +226,47 @@ class SettingsViewModelTest {
 
         assertFalse(viewModel.state.value.isSignOutDialogOpen)
         assertNull(viewModel.state.value.account)
+    }
+
+    @Test
+    fun theSwitchShowsTheStoredAnswer() = runTest(dispatcher) {
+        assertFalse(viewModel().state.value.usageStatistics)
+
+        consentStore.stored.value = Consent.Refused
+        assertFalse(viewModel().state.value.usageStatistics)
+
+        consentStore.stored.value = Consent.Accepted
+        assertTrue(viewModel().state.value.usageStatistics)
+    }
+
+    @Test
+    fun turningTheSwitchOnThenOffStoresEachAnswerAndAppliesIt() = runTest(dispatcher) {
+        consentStore.stored.value = Consent.Refused
+        val viewModel = viewModel()
+
+        viewModel.onAction(SettingsAction.OnUsageStatisticsChange(true))
+        settle()
+        assertTrue(viewModel.state.value.usageStatistics)
+        assertEquals(Consent.Accepted, consentStore.stored.value)
+        assertTrue(analytics.enabled)
+
+        viewModel.onAction(SettingsAction.OnUsageStatisticsChange(false))
+        settle()
+        assertFalse(viewModel.state.value.usageStatistics)
+        assertEquals(Consent.Refused, consentStore.stored.value)
+        assertFalse(analytics.enabled)
+    }
+
+    @Test
+    fun aChangeThatCannotBeStoredShowsTheStoredValue() = runTest(dispatcher) {
+        consentStore.stored.value = Consent.Refused
+        val viewModel = viewModel()
+        consentStore.failing = true
+
+        viewModel.onAction(SettingsAction.OnUsageStatisticsChange(true))
+        settle()
+
+        assertFalse(viewModel.state.value.usageStatistics)
+        assertFalse(analytics.enabled)
     }
 }

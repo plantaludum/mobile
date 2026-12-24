@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.features.onboarding.presentation.welcome
 
+import org.plantaludum.mobileapp.core.analytics.AuthOrigin
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
@@ -43,8 +44,8 @@ class WelcomeViewModel(
     fun onAction(action: WelcomeAction) {
         when (action) {
             // The session state opens the main area after a success, in observeSession().
-            WelcomeAction.OnLoginClick -> viewModelScope.launch { authentication.run { sessionRepository.login() } }
-            WelcomeAction.OnSignUpClick -> viewModelScope.launch { authentication.run { sessionRepository.register() } }
+            WelcomeAction.OnLoginClick -> viewModelScope.launch { authentication.run { sessionRepository.login(AuthOrigin.Welcome) } }
+            WelcomeAction.OnSignUpClick -> viewModelScope.launch { authentication.run { sessionRepository.register(AuthOrigin.Welcome) } }
             WelcomeAction.OnContinueWithoutAccountClick -> continueAsGuest()
         }
     }

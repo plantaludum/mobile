@@ -12,12 +12,15 @@ import kotlinx.coroutines.test.runTest
 import okio.FileSystem
 import okio.IOException
 import okio.SYSTEM
+import org.plantaludum.mobileapp.core.analytics.Consent
+import org.plantaludum.mobileapp.core.analytics.DataStoreConsentStore
 import org.plantaludum.mobileapp.core.database.maintenance.DeviceMaintenanceDao
 import org.plantaludum.mobileapp.core.preferences.createPreferencesDataStore
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private class FakeDeviceMaintenanceDao(private val failing: Boolean = false) : DeviceMaintenanceDao {
@@ -50,10 +53,15 @@ class DeviceWipeTest {
 
     @Test
     fun theWipeErasesTheTokensTheDatabaseTheWholePreferencesFileAndTheImages() = runTest {
-        // Three writers share the file: the session, the preferences of the device and a feature.
+        // Four writers share the file: the session, the preferences of the device, a feature
+        // and the consent to usage statistics.
         DataStoreGuestChoiceStore(preferences).remember()
         val deletion = DataStoreAccountDeletionStore(preferences).apply { markStarted() }
         preferences.edit { it[stringPreferencesKey("last_game_settings")] = "level=EASY" }
+        val consent = DataStoreConsentStore(preferences).apply {
+            write(accepted = true)
+            setPending("user-a", accepted = true)
+        }
         var tokensCleared = 0
         var imagesCleared = 0
         val database = FakeDeviceMaintenanceDao()
@@ -65,6 +73,8 @@ class DeviceWipeTest {
         assertEquals(1, imagesCleared)
         assertTrue(preferences.data.first().asMap().isEmpty())
         assertEquals(false, deletion.isStarted())
+        assertEquals(Consent.NotAsked, consent.consent.first())
+        assertNull(consent.pending("user-a"))
         scope.coroutineContext.job.cancelAndJoin()
     }
 

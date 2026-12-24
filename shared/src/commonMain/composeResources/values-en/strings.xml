@@ -421,4 +421,14 @@
     <string name="my_quizzes_none_private">None of your quizzes is private.</string>
     <string name="my_quizzes_none_unlisted">None of your quizzes is unlisted.</string>
     <string name="my_quizzes_error">Your quizzes could not be loaded. Please try again.</string>
+    <string name="consent_title">Help improve Plantaludum</string>
+    <string name="consent_intro">The app can send anonymous usage statistics to help us improve it.</string>
+    <string name="consent_holds">They hold the screens you visit and the actions you do.</string>
+    <string name="consent_never_holds">They never hold your name, your email or the text you type.</string>
+    <string name="consent_change_later">You can change your answer at any time in the settings.</string>
+    <string name="consent_accept">Accept</string>
+    <string name="consent_refuse">No thanks</string>
+    <string name="settings_preferences_title">Preferences</string>
+    <string name="settings_usage_statistics">Usage statistics</string>
+    <string name="settings_usage_statistics_line">Send anonymous usage statistics</string>
 </resources>

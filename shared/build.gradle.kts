@@ -1,3 +1,4 @@
+import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.BOOLEAN
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -106,6 +107,8 @@ kotlin {
 
             implementation(libs.kermit)
 
+            implementation(libs.posthog.kmp)
+
             implementation(project.dependencies.platform("org.kotlincrypto.hash:bom:0.8.0"))
             implementation(libs.kotlincrypto.sha2)
 
@@ -169,6 +172,13 @@ room {
 // `-Pplantaludum.api.baseUrl=…` still overrides the dev root for any other setup.
 val devApiBaseUrlOverride = providers.gradleProperty("plantaludum.api.baseUrl").orNull
 
+// Empty unless the build passes it, in every flavor, so that a build from the sources alone
+// sends no usage statistics. It is a public project key, not a secret.
+val analyticsKey = providers.gradleProperty("plantaludum.analytics.key").orNull.orEmpty()
+
+// Makes the SDK log what it queues and sends, to check on a device what leaves it.
+val analyticsDebug = providers.gradleProperty("plantaludum.analytics.debug").orNull.toBoolean()
+
 buildkonfig {
     packageName = "org.plantaludum.mobileapp.config"
 
@@ -178,6 +188,11 @@ buildkonfig {
         buildConfigField(STRING, "KEYCLOAK_REALM", "plantaludum")
         buildConfigField(STRING, "KEYCLOAK_CLIENT_ID", "plantaludum-mobile")
         buildConfigField(STRING, "API_BASE_URL", "http://localhost:8081")
+        buildConfigField(STRING, "ANALYTICS_KEY", analyticsKey)
+        buildConfigField(STRING, "ANALYTICS_HOST", "https://eu.i.posthog.com")
+        buildConfigField(BOOLEAN, "ANALYTICS_DEBUG", analyticsDebug.toString())
+        // Sent with every event, so that the figures of the development builds can be set apart.
+        buildConfigField(STRING, "ANALYTICS_ENVIRONMENT", "dev")
     }
 
     defaultConfigs("dev") {
@@ -188,6 +203,7 @@ buildkonfig {
     defaultConfigs("prod") {
         buildConfigField(STRING, "KEYCLOAK_BASE_URL", "https://auth.plantaludum.org")
         buildConfigField(STRING, "API_BASE_URL", "https://api.plantaludum.org")
+        buildConfigField(STRING, "ANALYTICS_ENVIRONMENT", "prod")
     }
 
     // Android emulator reaches the host machine at 10.0.2.2 (Keycloak stays on

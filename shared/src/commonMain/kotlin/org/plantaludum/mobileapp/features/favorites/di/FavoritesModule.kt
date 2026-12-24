@@ -24,6 +24,7 @@ val favoritesModule = module {
             timeProvider = get(),
             accountGate = get(),
             taxonCachePolicy = get(),
+            analytics = get(),
         )
     }
     // Resolved by the app shell rather than at Koin start, so that the auth stack is only built

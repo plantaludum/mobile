@@ -1,5 +1,8 @@
 package org.plantaludum.mobileapp.features.`quiz-create`
 
+import org.plantaludum.mobileapp.core.analytics.AnalyticsCall
+import org.plantaludum.mobileapp.core.analytics.AnalyticsEvent
+import org.plantaludum.mobileapp.core.analytics.RecordingAnalytics
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -312,5 +315,30 @@ class CreateQuizViewModelTest {
         advanceUntilIdle()
 
         assertEquals(order, repository.calls.single().taxonIds)
+    }
+
+    @Test
+    fun aCreatedQuizIsReportedOnceWithItsNumberOfSpeciesAndWithoutItsName() = runTest(dispatcher) {
+        val analytics = RecordingAnalytics().apply { setEnabled(true) }
+        val viewModel = CreateQuizViewModel(FakeQuizCreateRepository(), analytics)
+        viewModel.fill(name = "Spring flowers", taxonIds = (1..8).map { it.toString() })
+
+        viewModel.onAction(CreateQuizAction.OnSubmit)
+        viewModel.onAction(CreateQuizAction.OnSubmit)
+        advanceUntilIdle()
+
+        assertEquals(listOf<AnalyticsEvent>(AnalyticsEvent.QuizCreated(speciesCount = 8)), analytics.events)
+    }
+
+    @Test
+    fun aRefusedCreationIsNotReported() = runTest(dispatcher) {
+        val analytics = RecordingAnalytics().apply { setEnabled(true) }
+        val viewModel = CreateQuizViewModel(FakeQuizCreateRepository(Result.Error(QuizCreateError.Validation)), analytics)
+        viewModel.fill()
+
+        viewModel.onAction(CreateQuizAction.OnSubmit)
+        advanceUntilIdle()
+
+        assertTrue(analytics.calls.none { it is AnalyticsCall.Capture })
     }
 }

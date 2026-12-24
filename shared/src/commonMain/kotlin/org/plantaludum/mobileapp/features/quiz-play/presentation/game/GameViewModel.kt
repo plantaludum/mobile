@@ -14,6 +14,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import org.plantaludum.mobileapp.core.analytics.Analytics
+import org.plantaludum.mobileapp.core.analytics.AnalyticsEvent
+import org.plantaludum.mobileapp.core.analytics.NoOpAnalytics
 import org.plantaludum.mobileapp.core.domain.Result
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GamePreparation
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GamePreparer
@@ -93,6 +96,7 @@ class GameViewModel(
     private val appScope: CoroutineScope,
     private val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
     private val newGameId: () -> String = { Uuid.random().toString() },
+    private val analytics: Analytics = NoOpAnalytics,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<GameUiState>(GameUiState.Loading)
@@ -290,6 +294,8 @@ class GameViewModel(
         // The game in progress, if any, is abandoned here and not earlier: a game that could not
         // be prepared, or whose preparation was left, must leave it untouched.
         snapshot(game)?.let { started -> write { games.start(started) } }
+        // Here and not in show(): a game that is resumed already started once.
+        analytics.capture(AnalyticsEvent.GameStarted(quizId, questionCount = game.questions.size))
         syncClock()
     }
 
@@ -411,6 +417,9 @@ class GameViewModel(
                 finishedGame = next
                 stopLoadingPhotos()
                 _state.value = GameUiState.Finished(playing.quizName, next.toResult(settings, clock.elapsed))
+                analytics.capture(
+                    AnalyticsEvent.GameFinished(quizId, questionCount = next.questions.size, correctCount = next.rightCount),
+                )
             }
             else -> {
                 val isNewQuestion = next.index != playing.game.index

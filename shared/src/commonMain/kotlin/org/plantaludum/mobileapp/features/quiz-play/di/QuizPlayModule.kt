@@ -54,6 +54,7 @@ val quizPlayModule = module {
             seenPhotos = get(),
             gameSync = get(),
             appScope = get(),
+            analytics = get(),
         )
     }
 }

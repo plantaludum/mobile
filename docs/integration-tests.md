@@ -2,7 +2,7 @@
 
 A scenario drives a production screen root through the real ViewModel, repositories, generated
 SDK and Room database. Only the edges are replaced: the HTTP engine, the image loader, the
-session, the preferences and the clock. The same source runs on an Android emulator and on an
+session, the preferences, the clock and the analytics service. The same source runs on an Android emulator and on an
 iOS simulator.
 
 ## Run
@@ -87,7 +87,18 @@ Write an integration scenario for a user action that crosses layers.
   status to 200. `offline = true` gives no answer at all, as without network. Answers of one route are served in the order given. Different routes are
   independent, so a screen may send them in any order. A request without a reply and a reply
   without a request both fail the scenario at the end, even when the data layer maps the
-  exception to a domain error.
+  exception to a domain error. `api.bodies` gives the body of each request of `api.calls`, in
+  the same order.
+- **Consent**: the production consent to usage statistics runs in every scenario, over the
+  preferences file and the scripted API. A scenario starts on a device that was never asked.
+  The app reads the consent of the account at every sign-in: that read
+  (`GET TestApp.CONSENT_PATH`) is answered "not answered" by the harness and left out of
+  `api.calls`, so that a scenario about another screen does not script it. Give it a `Reply` to
+  choose the answer of the account; it is then counted like any request. A `PUT` is never
+  answered by the harness. Call `app.storeConsent(accepted)` for an answer given at an earlier
+  launch, and `app.awaitConsentDecided()` before acting on a screen that changes the consent
+  without going through the gate. To test the gate itself, pass `ConsentGate { ... }` to
+  `setScreen`, as `ConsentTest` does.
 - **Fixtures**: keep synthetic JSON as `private const` next to the scenario, and move it to a
   `<Feature>Fixtures.kt` of the same directory once a second class needs it. Check it against
   the DTO of the current SDK. Never paste a real token or account.
@@ -115,6 +126,11 @@ Write an integration scenario for a user action that crosses layers.
   as after an account deletion. A sign-out and a device wipe are the production ones, over the
   database and the preferences file of the scenario: check their effect with `tablesWithRows()`
   after `fillEveryTable()` (`core/database/DatabaseTables.kt` of `commonTest`).
+- **Analytics**: `app.analytics` is a `RecordingAnalytics` (`core/analytics` of `commonTest`)
+  bound in place of the PostHog SDK. `calls` lists everything the app asked, in order.
+  `events` and `screens` list what would have left the device: like the SDK, it starts
+  disabled, and only what is asked while it is enabled counts as sent. Check a consent rule on
+  `app.analytics.enabled` and on these lists, never on a request.
 - **Images**: every URL loads a blank image without network. Pass
   `integrationTest(failingImages = setOf(url))` for a download failure.
 - **Koin**: never call `startKoin`. `TestApp` already loads the onboarding, explore, search,

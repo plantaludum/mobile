@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -32,6 +33,7 @@ import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTING
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_PRIVACY_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_SIGN_OUT_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_SUPPORT_TAG
+import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_USAGE_STATISTICS_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SettingsAccount
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SettingsAction
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SettingsScreen
@@ -45,6 +47,9 @@ import plantaludum.shared.generated.resources.settings_create_account
 import plantaludum.shared.generated.resources.settings_credits
 import plantaludum.shared.generated.resources.settings_credits_line
 import plantaludum.shared.generated.resources.settings_guest_line
+import plantaludum.shared.generated.resources.settings_preferences_title
+import plantaludum.shared.generated.resources.settings_usage_statistics
+import plantaludum.shared.generated.resources.settings_usage_statistics_line
 import plantaludum.shared.generated.resources.settings_guest_name
 import plantaludum.shared.generated.resources.settings_log_in
 import plantaludum.shared.generated.resources.settings_privacy
@@ -72,6 +77,9 @@ private class SettingsTexts {
     var guestLine = ""
     var createAccount = ""
     var logIn = ""
+    var preferencesTitle = ""
+    var usageStatistics = ""
+    var usageStatisticsLine = ""
     var aboutTitle = ""
     var credits = ""
     var creditsLine = ""
@@ -103,6 +111,9 @@ private class SettingsTexts {
         privacyLine = stringResource(Res.string.settings_privacy_line)
         support = stringResource(Res.string.settings_support)
         supportLine = stringResource(Res.string.settings_support_line)
+        preferencesTitle = stringResource(Res.string.settings_preferences_title)
+        usageStatistics = stringResource(Res.string.settings_usage_statistics)
+        usageStatisticsLine = stringResource(Res.string.settings_usage_statistics_line)
         about = stringResource(Res.string.settings_about)
         version = stringResource(Res.string.settings_version, "1.2.0")
         signOut = stringResource(Res.string.sign_out)
@@ -165,6 +176,45 @@ class SettingsScreenUiTest {
 
         card.performClick()
         assertEquals(listOf<SettingsAction>(SettingsAction.OnGuestCardClick), actions)
+    }
+
+    @Test
+    fun thePreferencesGroupIsAHeadingBetweenTheAccountCardAndTheAboutGroupForGuestsAndAccounts() {
+        listOf(guest, account).forEach { state ->
+            settingsTest(state) { texts, _ ->
+                val title = onNodeWithText(texts.preferencesTitle).performScrollTo()
+                assertTrue(title.has(SemanticsProperties.Heading))
+                val tops = listOf(
+                    onNodeWithTag(SETTINGS_ACCOUNT_CARD_TAG),
+                    title,
+                    onNodeWithTag(SETTINGS_USAGE_STATISTICS_TAG),
+                    onNodeWithTag(SETTINGS_CREDITS_TAG),
+                ).map { it.fetchSemanticsNode().positionInRoot.y }
+                assertEquals(tops.sorted(), tops)
+                assertEquals(tops.size, tops.toSet().size)
+            }
+        }
+    }
+
+    @Test
+    fun theUsageStatisticsEntryIsReadAsOneSwitchWithItsLineAndItsState() {
+        settingsTest(guest) { texts, actions ->
+            val entry = onNodeWithTag(SETTINGS_USAGE_STATISTICS_TAG).performScrollTo().assertIsEnabled()
+            assertEquals(listOf(texts.usageStatistics, texts.usageStatisticsLine), entry.spoken())
+            val config = entry.fetchSemanticsNode().config
+            assertEquals(Role.Switch, config.getOrNull(SemanticsProperties.Role))
+            assertEquals(ToggleableState.Off, config.getOrNull(SemanticsProperties.ToggleableState))
+
+            entry.performClick()
+            assertEquals(listOf<SettingsAction>(SettingsAction.OnUsageStatisticsChange(true)), actions)
+        }
+        settingsTest(account.copy(usageStatistics = true)) { _, actions ->
+            val entry = onNodeWithTag(SETTINGS_USAGE_STATISTICS_TAG).performScrollTo()
+            assertEquals(ToggleableState.On, entry.fetchSemanticsNode().config.getOrNull(SemanticsProperties.ToggleableState))
+
+            entry.performClick()
+            assertEquals(listOf<SettingsAction>(SettingsAction.OnUsageStatisticsChange(false)), actions)
+        }
     }
 
     @Test
@@ -254,11 +304,11 @@ class SettingsScreenUiTest {
     }
 
     @Test
-    fun noPreferencesGroupIsShownAndTheOnlyHeadingIsAbout() = settingsTest(account) { texts, _ ->
+    fun theHeadingsAreThePreferencesGroupThenTheAboutGroup() = settingsTest(account) { texts, _ ->
         val headings = onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
             .fetchSemanticsNodes()
             .map { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString { it.text } }
         // The title of the top bar is a heading of the screen too on some versions of the toolkit.
-        assertEquals(listOf(texts.aboutTitle), headings - texts.title)
+        assertEquals(listOf(texts.preferencesTitle, texts.aboutTitle), headings - texts.title)
     }
 }

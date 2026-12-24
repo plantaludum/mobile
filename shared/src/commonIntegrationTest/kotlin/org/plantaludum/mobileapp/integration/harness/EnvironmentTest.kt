@@ -9,6 +9,9 @@ import okio.FileSystem
 import okio.SYSTEM
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.job
+import org.plantaludum.mobileapp.core.analytics.Analytics
+import org.plantaludum.mobileapp.core.analytics.AnalyticsCall
+import org.plantaludum.mobileapp.core.analytics.AnalyticsEvent
 import org.plantaludum.mobileapp.core.data.ApiClient
 import kotlinx.coroutines.test.runTest
 import org.plantaludum.mobileapp.core.auth.service.ProfileSource
@@ -48,6 +51,32 @@ class EnvironmentTest {
         assertFalse(FileSystem.SYSTEM.exists(first.preferencesPath))
         TestApp().use { app ->
             assertNull(app.get<DataStore<Preferences>>().data.first()[key])
+        }
+    }
+
+    @Test
+    fun analyticsAreRecordedAndBelongToOneEnvironment() = runTest {
+        TestApp().use { app ->
+            val analytics = app.get<Analytics>()
+            analytics.screen("search")
+            analytics.setEnabled(true)
+            analytics.capture(AnalyticsEvent.SearchPerformed)
+
+            assertEquals(
+                listOf(
+                    AnalyticsCall.Screen("search"),
+                    AnalyticsCall.SetEnabled(true),
+                    AnalyticsCall.Capture(AnalyticsEvent.SearchPerformed),
+                ),
+                app.analytics.calls,
+            )
+            // What was asked before the analytics were enabled would not have left the device.
+            assertEquals(listOf(AnalyticsEvent.SearchPerformed), app.analytics.events)
+            assertTrue(app.analytics.screens.isEmpty())
+        }
+        TestApp().use { app ->
+            assertTrue(app.analytics.calls.isEmpty())
+            assertFalse(app.analytics.enabled)
         }
     }
 

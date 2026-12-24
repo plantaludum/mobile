@@ -11,6 +11,8 @@ data class SettingsState(
     val isAuthenticating: Boolean = false,
     val isSignOutDialogOpen: Boolean = false,
     val isSigningOut: Boolean = false,
+    /** The stored answer to the consent to usage statistics: on only when it was accepted. */
+    val usageStatistics: Boolean = false,
 )
 
 data class SettingsAccount(
@@ -33,6 +35,7 @@ sealed interface SettingsAction {
     data object OnSignOutClick : SettingsAction
     data object OnSignOutDismiss : SettingsAction
     data object OnSignOutConfirm : SettingsAction
+    data class OnUsageStatisticsChange(val enabled: Boolean) : SettingsAction
 }
 
 sealed interface SettingsEvent {

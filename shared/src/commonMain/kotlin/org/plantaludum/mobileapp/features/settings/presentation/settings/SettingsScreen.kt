@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.composables.icons.lucide.ChartColumn
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.FileText
 import com.composables.icons.lucide.Heart
@@ -61,6 +62,7 @@ import org.plantaludum.mobileapp.features.settings.presentation.components.Setti
 import org.plantaludum.mobileapp.features.settings.presentation.components.SettingsGroup
 import org.plantaludum.mobileapp.features.settings.presentation.components.SettingsGroupShape
 import org.plantaludum.mobileapp.features.settings.presentation.components.SettingsGroupTitle
+import org.plantaludum.mobileapp.features.settings.presentation.components.SettingsSwitchEntry
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.settings_about
 import plantaludum.shared.generated.resources.settings_about_title
@@ -72,11 +74,14 @@ import plantaludum.shared.generated.resources.settings_credits_line
 import plantaludum.shared.generated.resources.settings_guest_line
 import plantaludum.shared.generated.resources.settings_guest_name
 import plantaludum.shared.generated.resources.settings_log_in
+import plantaludum.shared.generated.resources.settings_preferences_title
 import plantaludum.shared.generated.resources.settings_privacy
 import plantaludum.shared.generated.resources.settings_privacy_line
 import plantaludum.shared.generated.resources.settings_support
 import plantaludum.shared.generated.resources.settings_support_line
 import plantaludum.shared.generated.resources.settings_title
+import plantaludum.shared.generated.resources.settings_usage_statistics
+import plantaludum.shared.generated.resources.settings_usage_statistics_line
 import plantaludum.shared.generated.resources.settings_version
 import plantaludum.shared.generated.resources.sign_out
 import plantaludum.shared.generated.resources.sign_out_line
@@ -86,6 +91,7 @@ internal const val SETTINGS_CREDITS_TAG = "settings-credits"
 internal const val SETTINGS_PRIVACY_TAG = "settings-privacy"
 internal const val SETTINGS_SUPPORT_TAG = "settings-support"
 internal const val SETTINGS_ABOUT_TAG = "settings-about"
+internal const val SETTINGS_USAGE_STATISTICS_TAG = "settings-usage-statistics"
 internal const val SETTINGS_SIGN_OUT_TAG = "settings-sign-out"
 internal const val SETTINGS_CREATE_ACCOUNT_TAG = "settings-create-account"
 internal const val SETTINGS_LOG_IN_TAG = "settings-log-in"
@@ -142,7 +148,7 @@ fun SettingsScreenRoot(
 
 /**
  * Settings screen (Figma `1220:6983` for an account, `1220:7278` for a guest). The "Preferences"
- * group of the mockup is not drawn: it has no entry yet.
+ * group holds the "Usage statistics" switch only, for a guest and for an account alike.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -177,6 +183,19 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             AccountCard(state, onAction)
+            Column {
+                SettingsGroupTitle(stringResource(Res.string.settings_preferences_title))
+                SettingsGroup {
+                    SettingsSwitchEntry(
+                        icon = Lucide.ChartColumn,
+                        title = stringResource(Res.string.settings_usage_statistics),
+                        line = stringResource(Res.string.settings_usage_statistics_line),
+                        checked = state.usageStatistics,
+                        onCheckedChange = { onAction(SettingsAction.OnUsageStatisticsChange(it)) },
+                        modifier = Modifier.testTag(SETTINGS_USAGE_STATISTICS_TAG),
+                    )
+                }
+            }
             Column {
                 SettingsGroupTitle(stringResource(Res.string.settings_about_title))
                 SettingsGroup {

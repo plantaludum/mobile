@@ -1,5 +1,9 @@
 package org.plantaludum.mobileapp.features.search
 
+import org.plantaludum.mobileapp.core.analytics.AnalyticsCall
+import org.plantaludum.mobileapp.core.analytics.AnalyticsEvent
+import org.plantaludum.mobileapp.core.analytics.RecordingAnalytics
+import org.plantaludum.mobileapp.features.explore.domain.QuizSort
 import org.plantaludum.mobileapp.features.favorites.FakeFavoriteRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -529,5 +533,53 @@ class SearchViewModelTest {
         assertEquals(0, returningScreen.size, "coming back must keep the restored scroll position")
         assertEquals(listOf("a", "b", "c"), viewModel.state.value.quizzes.map { it.id })
     }
-}
 
+    @Test
+    fun typingSeveralCharactersBeforeTheResultsReportsOneSearchWithoutItsTerm() = runTest(dispatcher) {
+        val analytics = RecordingAnalytics().apply { setEnabled(true) }
+        val repo = FakeSearchRepository().apply { succeed("orchid", 0, "q1") }
+        val viewModel = SearchViewModel(repo, FakeProfileSource(), FakeFavoriteRepository(), analytics)
+
+        "orchid".indices.forEach { end ->
+            viewModel.onAction(SearchAction.OnQueryChange("orchid".take(end + 1)))
+            advanceTimeBy(SearchState.DEBOUNCE_MILLIS / 2)
+        }
+        advanceUntilIdle()
+
+        assertEquals(listOf(AnalyticsCall.Capture(AnalyticsEvent.SearchPerformed)), analytics.calls.drop(1))
+        assertEquals(1, repo.requests.size)
+    }
+
+    @Test
+    fun aFilterChangeOnTheSameTermIsNotAnotherSearchAndANewTermIs() = runTest(dispatcher) {
+        val analytics = RecordingAnalytics().apply { setEnabled(true) }
+        val repo = FakeSearchRepository().apply {
+            succeed("orchid", 0, "q1")
+            succeed("fern", 0, "q2")
+        }
+        val viewModel = SearchViewModel(repo, FakeProfileSource(), FakeFavoriteRepository(), analytics)
+        viewModel.onAction(SearchAction.OnQueryChange("orchid"))
+        advanceUntilIdle()
+
+        viewModel.onAction(SearchAction.OnSortChange(QuizSort.POPULAR))
+        advanceUntilIdle()
+        assertEquals(2, repo.requests.size)
+        assertEquals(1, analytics.events.size)
+
+        viewModel.onAction(SearchAction.OnQueryChange("fern"))
+        advanceUntilIdle()
+        assertEquals(2, analytics.events.size)
+    }
+
+    @Test
+    fun aSearchThatFailsIsNotReported() = runTest(dispatcher) {
+        val analytics = RecordingAnalytics().apply { setEnabled(true) }
+        val repo = FakeSearchRepository().apply { fail("orchid", 0) }
+        val viewModel = SearchViewModel(repo, FakeProfileSource(), FakeFavoriteRepository(), analytics)
+
+        viewModel.onAction(SearchAction.OnQueryChange("orchid"))
+        advanceUntilIdle()
+
+        assertTrue(analytics.events.isEmpty())
+    }
+}

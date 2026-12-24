@@ -10,6 +10,7 @@ import org.plantaludum.mobileapp.features.onboarding.data.network.RemoteWelcomeP
 import org.plantaludum.mobileapp.features.onboarding.data.network.WelcomePhotoDataSource
 import org.plantaludum.mobileapp.features.onboarding.data.repository.DefaultWelcomePhotoRepository
 import org.plantaludum.mobileapp.features.onboarding.domain.WelcomePhotoRepository
+import org.plantaludum.mobileapp.features.onboarding.presentation.consent.ConsentViewModel
 import org.plantaludum.mobileapp.features.onboarding.presentation.welcome.WelcomeViewModel
 
 var onboardingModule = module {
@@ -17,4 +18,5 @@ var onboardingModule = module {
     singleOf(::DataStoreWelcomePhotoCache).bind<WelcomePhotoCache>()
     singleOf(::DefaultWelcomePhotoRepository).bind<WelcomePhotoRepository>()
     viewModelOf(::WelcomeViewModel)
+    viewModelOf(::ConsentViewModel)
 }

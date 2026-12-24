@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.features.profile.presentation
 
+import org.plantaludum.mobileapp.core.analytics.AuthOrigin
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -92,8 +93,8 @@ class ProfileViewModel(
 
     fun onAction(action: ProfileAction) {
         when (action) {
-            ProfileAction.OnCreateAccountClick -> authenticate { session.register() }
-            ProfileAction.OnLogInClick -> authenticate { session.login() }
+            ProfileAction.OnCreateAccountClick -> authenticate { session.register(AuthOrigin.Profile) }
+            ProfileAction.OnLogInClick -> authenticate { session.login(AuthOrigin.Profile) }
             ProfileAction.OnResume -> {
                 now.value = calendar.now()
                 refreshers.forEach { it.requestUnlessRunning() }

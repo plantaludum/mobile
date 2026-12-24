@@ -17,8 +17,16 @@ import okio.FileSystem
 import okio.SYSTEM
 import kotlin.random.Random
 import org.koin.compose.KoinIsolatedContext
+import org.koin.core.Koin
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
+import org.plantaludum.mobileapp.core.analytics.Analytics
+import org.plantaludum.mobileapp.core.analytics.AuthOrigin
+import org.plantaludum.mobileapp.core.analytics.ConsentController
+import org.plantaludum.mobileapp.core.analytics.ConsentGateState
+import org.plantaludum.mobileapp.core.analytics.ConsentStore
+import org.plantaludum.mobileapp.core.analytics.RecordingAnalytics
+import org.plantaludum.mobileapp.core.analytics.di.consentModule
 import org.plantaludum.mobileapp.core.auth.model.SessionState
 import org.plantaludum.mobileapp.core.auth.service.AccountDeletionStore
 import org.plantaludum.mobileapp.core.auth.service.AccountGate
@@ -58,8 +66,10 @@ internal expect fun testDatabaseBuilder(): RoomDatabase.Builder<PlantaludumDatab
 
 /**
  * One isolated application: the production feature modules over a scripted API, an in-memory
- * Room database, a preferences file deleted on close, fake images and the production session
- * over a [TestSession], which starts signed out.
+ * Room database, a preferences file deleted on close, fake images, recorded analytics and the
+ * production session over a [TestSession], which starts signed out. The production consent to
+ * usage statistics runs over them; the account of every session has no answer unless a scenario
+ * scripts the read of its consent.
  * Scenarios reach it through [integrationTest]; build it directly only for a test without UI.
  */
 internal class TestApp(
@@ -68,7 +78,11 @@ internal class TestApp(
 ) : AutoCloseable {
     /** The authentication server and the browser. Starts signed out; [signIn] opens a session. */
     val session = TestSession()
-    val api = ScriptedApi(replies)
+    // The app reads the consent of the account at every sign-in, whatever the screen under test.
+    val api = ScriptedApi(replies, ambient = listOf(Reply(CONSENT_PATH, """{"status":"NOT_ANSWERED"}""")))
+
+    /** What the app asked the analytics service, which no scenario reaches. */
+    val analytics = RecordingAnalytics()
 
     private val images = TestImages(failingImages)
     private val database = testDatabaseBuilder()
@@ -99,10 +113,18 @@ internal class TestApp(
         single<GuestChoiceStore> { DataStoreGuestChoiceStore(get()) }
         single<AccountDeletionStore> { DataStoreAccountDeletionStore(get()) }
         single<ImageCache> { ImageCache { } }
+        single<Analytics> { analytics }
         // The production wipe over the real database and the real preferences file, so that a
         // scenario can check what an account deletion leaves on the device.
         single<DeviceWipe> { DefaultDeviceWipe({ session.tokens = null }, get(), get(), get()) }
-        single { SessionRepository(session, get(), get(), get(), get(), scope) }
+        single {
+            val koin = getKoin()
+            SessionRepository(
+                session, get(), get(), get(), get(), scope,
+                sessionEvents = get(),
+                beforeSignOut = { koin.get<ConsentController>().beforeSignOut() },
+            )
+        }
     }
     private val application = koinApplication {
         modules(
@@ -119,9 +141,10 @@ internal class TestApp(
             myQuizzesModule,
             settingsModule,
             boundaries,
+            consentModule,
         )
     }
-    val koin get() = application.koin
+    val koin: Koin get() = application.koin
 
     inline fun <reified T : Any> get(): T = koin.get()
 
@@ -132,14 +155,34 @@ internal class TestApp(
      * Signs in through the production session, as the login page would, and returns once the
      * session is open. The access token of the account never expires.
      */
-    fun signIn(subject: String, username: String = subject, email: String? = null, emailVerified: Boolean? = null) = runBlocking {
+    fun signIn(
+        subject: String,
+        username: String = subject,
+        email: String? = null,
+        emailVerified: Boolean? = null,
+        origin: AuthOrigin = AuthOrigin.Welcome,
+    ) = runBlocking {
         val repository = get<SessionRepository>()
         // The session restores the stored tokens when it is created. A sign-in that ends
         // before that would be overwritten by the restored state.
         repository.state.first { it !is SessionState.Loading }
         session.signsInAs = session.account(subject, username, email, emailVerified)
-        repository.login().getOrThrow()
+        repository.login(origin).getOrThrow()
         session.signsInAs = null
+    }
+
+    /** Returns once the consent that applies at launch is known, as it is before any screen of the main area. */
+    fun awaitConsentDecided() = runBlocking<Unit> {
+        get<ConsentController>().gate.first { it != ConsentGateState.Waiting }
+    }
+
+    /**
+     * Stores an answer as an earlier launch did. After the launch is settled: a device without
+     * session and without guest choice forgets its answer at launch.
+     */
+    fun storeConsent(accepted: Boolean) {
+        awaitConsentDecided()
+        runBlocking { get<ConsentStore>().write(accepted) }
     }
 
     @Composable
@@ -162,6 +205,8 @@ internal class TestApp(
     companion object {
         /** Language sent to the API. The labels on screen follow the locale of the device. */
         const val API_LANGUAGE = "fr"
+
+        const val CONSENT_PATH = "/api/v1/usage-statistics-consent"
 
         /** The version name that the Settings screen shows. */
         const val VERSION = "9.8.7"

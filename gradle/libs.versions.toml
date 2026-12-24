@@ -35,12 +35,14 @@ coil3 = "3.4.0"
 lucide = "1.1.0"
 kotlincrypto = "0.8.0"
 buildkonfig = "0.21.2"
+posthog-kmp = "1.4.0"
 
 [libraries]
 android-desugarJdkLibs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "android-desugarJdkLibs" }
 androidx-testRunner = { module = "androidx.test:runner", version.ref = "androidx-testRunner" }
 androidx-compose-uiTestManifest = { module = "androidx.compose.ui:ui-test-manifest", version.ref = "androidx-compose" }
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
+posthog-kmp = { module = "com.posthog:posthog-kmp", version.ref = "posthog-kmp" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 kotlin-testJunit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
 junit = { module = "junit:junit", version.ref = "junit" }

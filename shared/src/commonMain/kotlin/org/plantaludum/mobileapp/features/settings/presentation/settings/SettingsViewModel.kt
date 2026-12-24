@@ -1,5 +1,8 @@
 package org.plantaludum.mobileapp.features.settings.presentation.settings
 
+import org.plantaludum.mobileapp.core.analytics.AuthOrigin
+import org.plantaludum.mobileapp.core.analytics.Consent
+import org.plantaludum.mobileapp.core.analytics.ConsentController
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.channels.Channel
@@ -21,6 +24,7 @@ class SettingsViewModel(
     private val profileSource: ProfileSource,
     private val session: SessionRepository,
     appVersion: AppVersion,
+    private val consent: ConsentController,
 ) : ViewModel() {
 
     private val version = appVersion.name()
@@ -53,21 +57,31 @@ class SettingsViewModel(
             isSignOutDialogOpen = signOut.isDialogOpen,
             isSigningOut = signOut.isSigningOut,
         )
+    }.combine(consent.consent) { state, consent ->
+        // The stored answer, so that a change that could not be saved shows as not made.
+        state.copy(usageStatistics = consent == Consent.Accepted)
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000L),
-        SettingsState(account = profileSource.profile.value?.toAccount(), version = version),
+        SettingsState(
+            account = profileSource.profile.value?.toAccount(),
+            version = version,
+            usageStatistics = consent.consent.value == Consent.Accepted,
+        ),
     )
 
     fun onAction(action: SettingsAction) {
         when (action) {
             SettingsAction.OnGuestCardClick -> guestChoiceOpen.value = true
             SettingsAction.OnGuestChoiceDismiss -> guestChoiceOpen.value = false
-            SettingsAction.OnCreateAccountClick -> authenticate { session.register() }
-            SettingsAction.OnLogInClick -> authenticate { session.login() }
+            SettingsAction.OnCreateAccountClick -> authenticate { session.register(AuthOrigin.Settings) }
+            SettingsAction.OnLogInClick -> authenticate { session.login(AuthOrigin.Settings) }
             SettingsAction.OnSignOutClick -> if (profileSource.profile.value != null) signOut.ask()
             SettingsAction.OnSignOutDismiss -> signOut.dismiss()
             SettingsAction.OnSignOutConfirm -> confirmSignOut()
+            is SettingsAction.OnUsageStatisticsChange -> viewModelScope.launch {
+                if (action.enabled) consent.accept() else consent.refuse()
+            }
             // Navigation, handled by the screen root.
             SettingsAction.OnCloseClick, SettingsAction.OnAccountClick -> Unit
         }

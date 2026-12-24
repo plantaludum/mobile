@@ -21,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.koin.dsl.module
 import org.plantaludum.mobileapp.config.BuildKonfig
+import org.plantaludum.mobileapp.core.analytics.ConsentController
 import org.plantaludum.mobileapp.core.data.ApiClient
 import org.plantaludum.mobileapp.core.ui.CoilImageCache
 import org.plantaludum.mobileapp.core.ui.ImageCache
@@ -57,6 +58,7 @@ val authModule = module {
         DefaultDeviceWipe(clearTokens = tokenStore::clear, database = get(), preferences = get(), images = get())
     }
     single {
+        val koin = getKoin()
         SessionRepository(
             authService = get<AuthService>(),
             cacheMaintenanceDao = get(),
@@ -64,6 +66,9 @@ val authModule = module {
             accountDeletion = get(),
             deviceWipe = get(),
             scope = get(),
+            sessionEvents = get(),
+            // Resolved at the sign-out: the controller is built over this repository.
+            beforeSignOut = { koin.get<ConsentController>().beforeSignOut() },
         )
     }
     single { AppEntry(session = get(), guestChoice = get()) }

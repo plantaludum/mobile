@@ -1,5 +1,8 @@
 package org.plantaludum.mobileapp.features.`quiz-play`
 
+import org.plantaludum.mobileapp.core.analytics.AnalyticsCall
+import org.plantaludum.mobileapp.core.analytics.AnalyticsEvent
+import org.plantaludum.mobileapp.core.analytics.RecordingAnalytics
 import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -53,6 +56,7 @@ class GameViewModelTest {
     private val created = mutableListOf<GameViewModel>()
     private val games = FakeQuizGameRepository()
     private var nextGameId = 1
+    private val analytics = RecordingAnalytics().apply { setEnabled(true) }
 
     /**
      * runTest runs the pending tasks of the scheduler before it returns, so a game whose time still
@@ -94,6 +98,7 @@ class GameViewModelTest {
         resumedGameId = resumedGameId,
         savedState = savedState,
         newGameId = { "game-${nextGameId++}" },
+        analytics = analytics,
     ).also { created += it }
 
     private val GameViewModel.playing get() = state.value as GameUiState.Playing
@@ -544,5 +549,65 @@ class GameViewModelTest {
 
         assertEquals(30, elapsed.inWholeSeconds)
         assertEquals(elapsed, (viewModel.state.value as GameUiState.Finished).result.elapsed)
+    }
+
+    @Test
+    fun aGamePlayedToItsEndReportsItsStartThenItsResult() = gameTest {
+        val viewModel = viewModel()
+        assertEquals(listOf<AnalyticsEvent>(AnalyticsEvent.GameStarted("q1", questionCount = 10)), analytics.events)
+
+        repeat(7) {
+            viewModel.validate(viewModel.rightAnswer)
+            viewModel.perform(GameAction.OnContinue)
+        }
+        repeat(3) {
+            viewModel.perform(GameAction.OnSkip)
+            viewModel.perform(GameAction.OnContinue)
+        }
+
+        assertIs<GameUiState.Finished>(viewModel.state.value)
+        assertEquals(
+            listOf(
+                AnalyticsEvent.GameStarted("q1", questionCount = 10),
+                AnalyticsEvent.GameFinished("q1", questionCount = 10, correctCount = 7),
+            ),
+            analytics.events,
+        )
+    }
+
+    @Test
+    fun aGameLeftBeforeItsEndReportsItsStartOnly() = gameTest {
+        val viewModel = viewModel()
+        repeat(2) {
+            viewModel.perform(GameAction.OnSkip)
+            viewModel.perform(GameAction.OnContinue)
+        }
+
+        viewModel.perform(GameAction.OnLeaveClick)
+        viewModel.perform(GameAction.OnConfirmLeave)
+        runCurrent()
+
+        assertEquals(listOf<AnalyticsEvent>(AnalyticsEvent.GameStarted("q1", questionCount = 10)), analytics.events)
+    }
+
+    @Test
+    fun aGameThatCannotBePreparedReportsNothing() = gameTest {
+        viewModel(FakeQuizDetailRepository(QuizDetailResult.Loaded(quizDetailWithPhotos(3, 3, 3))))
+
+        assertTrue(analytics.events.isEmpty())
+    }
+
+    @Test
+    fun aReplayReportsANewStart() = gameTest {
+        val viewModel = finishedGame()
+        val before = analytics.events.size
+
+        viewModel.perform(GameAction.OnReplay)
+        runCurrent()
+        viewModel.showPhoto()
+
+        assertIs<GameUiState.Playing>(viewModel.state.value)
+        assertIs<AnalyticsEvent.GameStarted>(analytics.events[before])
+        assertEquals(before + 1, analytics.events.size)
     }
 }

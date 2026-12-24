@@ -1,5 +1,8 @@
 package org.plantaludum.mobileapp.features.favorites
 
+import org.plantaludum.mobileapp.core.analytics.AnalyticsCall
+import org.plantaludum.mobileapp.core.analytics.AnalyticsEvent
+import org.plantaludum.mobileapp.core.analytics.RecordingAnalytics
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -38,6 +41,7 @@ class FavoriteRepositoryTest {
     private var deviceTag = "fr-FR"
     private var local: QuizLocalDataSource = EmptyQuizLocalDataSource()
     private val accountChanges = mutableListOf<String?>()
+    private val analytics = RecordingAnalytics().apply { setEnabled(true) }
 
     private fun TestScope.repository() = DefaultFavoriteRepository(
         favoriteDao = dao,
@@ -50,6 +54,7 @@ class FavoriteRepositoryTest {
         appScope = this,
         timeProvider = TimeProvider { now++ },
         accountGate = AccountGate(profile) { accountChanges += profile.profile.value?.subject },
+        analytics = analytics,
     )
 
     @Test
@@ -346,5 +351,31 @@ class FavoriteRepositoryTest {
         assertEquals(setOf("q1"), dao.favorites.value.keys)
         assertEquals(setOf("q1"), dao.ops.keys)
     }
-}
 
+    @Test
+    fun aFavoriteAddedThenRemovedIsReportedOnceEachWhateverTheServerWrites() = runTest {
+        profile.signIn(USER)
+        val repo = repository()
+
+        repo.toggle(quiz("q1"))
+        advanceUntilIdle()
+        repo.toggle(quiz("q1"))
+        advanceUntilIdle()
+        // The queue was sent and the likes of the server were read: none of it is an action of the user.
+        repo.sync()
+
+        assertTrue(remote.calls.isNotEmpty())
+        assertEquals(
+            listOf(AnalyticsEvent.FavoriteAdded("q1"), AnalyticsEvent.FavoriteRemoved("q1")),
+            analytics.events,
+        )
+    }
+
+    @Test
+    fun theFavoriteOfAGuestIsReportedToo() = runTest {
+        repository().toggle(quiz("q1"))
+        advanceUntilIdle()
+
+        assertEquals(listOf<AnalyticsEvent>(AnalyticsEvent.FavoriteAdded("q1")), analytics.events)
+    }
+}

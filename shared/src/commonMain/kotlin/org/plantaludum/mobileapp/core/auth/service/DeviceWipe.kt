@@ -18,7 +18,8 @@ fun interface DeviceWipe {
 
 /**
  * The preferences file is emptied as a whole: the guest choice, the game settings, the photo
- * preference, the welcome photos and the "deletion started" flag all live in it.
+ * preference, the welcome photos, the consent to usage statistics and the "deletion started"
+ * flag all live in it.
  */
 class DefaultDeviceWipe(
     private val clearTokens: suspend () -> Unit,

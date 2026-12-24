@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.plantaludum.mobileapp.core.analytics.Analytics
+import org.plantaludum.mobileapp.core.analytics.AnalyticsEvent
+import org.plantaludum.mobileapp.core.analytics.NoOpAnalytics
 import org.plantaludum.mobileapp.core.domain.Result
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.DraftSpecies
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.MAX_SPECIES
@@ -21,6 +24,7 @@ import org.plantaludum.mobileapp.features.`quiz-create`.domain.QuizCreateReposit
  */
 class CreateQuizViewModel(
     private val repository: QuizCreateRepository,
+    private val analytics: Analytics = NoOpAnalytics,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(CreateQuizState())
@@ -80,7 +84,10 @@ class CreateQuizViewModel(
             when (val result = repository.create(form.name.trim(), form.visibility, form.taxonIds)) {
                 // isSubmitting stays true so that the form cannot create a second quiz before the
                 // screen navigates away.
-                is Result.Success -> _events.send(CreateQuizEvent.Created(result.data))
+                is Result.Success -> {
+                    analytics.capture(AnalyticsEvent.QuizCreated(speciesCount = form.taxonIds.size))
+                    _events.send(CreateQuizEvent.Created(result.data))
+                }
                 is Result.Error -> _state.update { it.copy(isSubmitting = false, error = result.error) }
             }
         }

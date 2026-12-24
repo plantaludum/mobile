@@ -1,0 +1,142 @@
+package org.plantaludum.mobileapp.app
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.navigation.NavController
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
+import org.koin.compose.koinInject
+import org.plantaludum.mobileapp.app.shell.AccountRoute
+import org.plantaludum.mobileapp.app.shell.BiodexRoute
+import org.plantaludum.mobileapp.app.shell.CreateQuizRoute
+import org.plantaludum.mobileapp.app.shell.ExploreRoute
+import org.plantaludum.mobileapp.app.shell.FavoritesRoute
+import org.plantaludum.mobileapp.app.shell.GameHistoryRoute
+import org.plantaludum.mobileapp.app.shell.GameRoute
+import org.plantaludum.mobileapp.app.shell.GamesRoute
+import org.plantaludum.mobileapp.app.shell.MyQuizzesRoute
+import org.plantaludum.mobileapp.app.shell.ProfileRoute
+import org.plantaludum.mobileapp.app.shell.QuizDetailRoute
+import org.plantaludum.mobileapp.app.shell.RankingRoute
+import org.plantaludum.mobileapp.app.shell.SearchRoute
+import org.plantaludum.mobileapp.app.shell.SettingsRoute
+import org.plantaludum.mobileapp.app.shell.ShellRoute
+import org.plantaludum.mobileapp.app.shell.SpeciesSelectRoute
+import org.plantaludum.mobileapp.core.analytics.Analytics
+import org.plantaludum.mobileapp.core.analytics.Consent
+import org.plantaludum.mobileapp.core.analytics.ConsentController
+import kotlin.reflect.KClass
+
+/**
+ * The name of each screen in the usage statistics: a fixed English identifier, the same in every
+ * language, that carries no identifier of a quiz, of a species or of a user. The figures already
+ * collected are read by these names, so renaming one splits its history in two.
+ */
+internal val ShellRoute.screenName: String
+    get() = when (this) {
+        ExploreRoute -> "explore"
+        RankingRoute -> "ranking"
+        SearchRoute -> "search"
+        GamesRoute -> "games"
+        BiodexRoute -> "biodex"
+        is ProfileRoute -> "profile"
+        is SettingsRoute -> "settings"
+        is AccountRoute -> "account"
+        is MyQuizzesRoute -> "my_quizzes"
+        is GameHistoryRoute -> "game_history"
+        is FavoritesRoute -> "favorites"
+        is QuizDetailRoute -> "quiz_detail"
+        is CreateQuizRoute -> "quiz_create"
+        is SpeciesSelectRoute -> "species_select"
+        // The question, the comparison and the result are steps of this one destination.
+        is GameRoute -> "game"
+    }
+
+/**
+ * `Route.Main` has no name: it only hosts the shell, which reports its own screens. The
+ * onboarding graph is not a screen either.
+ */
+internal val Route.screenName: String?
+    get() = when (this) {
+        Route.Welcome -> "welcome"
+        Route.OnboardingGraph, is Route.Main -> null
+    }
+
+/**
+ * The navigation library gives a destination and not a route, so the names are also listed by
+ * class. `ScreenNamesTest` checks this list against the two properties above.
+ */
+internal val SCREEN_NAMES: List<Pair<KClass<*>, String>> = listOf(
+    Route.Welcome::class to "welcome",
+    ExploreRoute::class to "explore",
+    RankingRoute::class to "ranking",
+    SearchRoute::class to "search",
+    GamesRoute::class to "games",
+    BiodexRoute::class to "biodex",
+    ProfileRoute::class to "profile",
+    SettingsRoute::class to "settings",
+    AccountRoute::class to "account",
+    MyQuizzesRoute::class to "my_quizzes",
+    GameHistoryRoute::class to "game_history",
+    FavoritesRoute::class to "favorites",
+    QuizDetailRoute::class to "quiz_detail",
+    CreateQuizRoute::class to "quiz_create",
+    SpeciesSelectRoute::class to "species_select",
+    GameRoute::class to "game",
+)
+
+/** [isCurrent] tells whether the screen shown belongs to the given route. */
+internal fun screenNameOf(isCurrent: (KClass<*>) -> Boolean): String? =
+    SCREEN_NAMES.firstOrNull { (route, _) -> isCurrent(route) }?.second
+
+/**
+ * Reports each screen of one navigation host once.
+ *
+ * The analytics are enabled a moment after the main area opens, and for a signed-in user only
+ * once the answer of the account is read. The screen shown meanwhile is reported when they are
+ * enabled, but only if the person had already agreed when it was shown: a screen seen before
+ * the consent is never sent.
+ */
+internal class ScreenViews(
+    private val analytics: Analytics,
+    private val isSending: () -> Boolean,
+    private val hasConsent: () -> Boolean,
+) {
+    private var waiting: String? = null
+
+    /** [name] is null for a destination that is not a screen. */
+    fun shown(name: String?) {
+        waiting = null
+        if (name == null) return
+        if (isSending()) analytics.screen(name) else if (hasConsent()) waiting = name
+    }
+
+    fun sendingStarted() {
+        waiting?.let(analytics::screen)
+        waiting = null
+    }
+}
+
+/** Sends a screen view for each destination that [navController] shows. */
+@Composable
+internal fun ReportScreenViews(
+    navController: NavController,
+    analytics: Analytics = koinInject(),
+    consent: ConsentController = koinInject(),
+) {
+    val screenViews = remember(analytics, consent) {
+        ScreenViews(analytics, { consent.sending.value }, { consent.consent.value == Consent.Accepted })
+    }
+    DisposableEffect(navController, screenViews) {
+        val listener = NavController.OnDestinationChangedListener { _, destination: NavDestination, _ ->
+            screenViews.shown(screenNameOf { route -> destination.hasRoute(route) })
+        }
+        navController.addOnDestinationChangedListener(listener)
+        onDispose { navController.removeOnDestinationChangedListener(listener) }
+    }
+    LaunchedEffect(consent, screenViews) {
+        consent.sending.collect { sending -> if (sending) screenViews.sendingStarted() }
+    }
+}

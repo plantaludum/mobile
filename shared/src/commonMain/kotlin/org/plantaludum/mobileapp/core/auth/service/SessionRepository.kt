@@ -1,5 +1,9 @@
 package org.plantaludum.mobileapp.core.auth.service
 
+import org.plantaludum.mobileapp.core.analytics.AnalyticsEvent
+import org.plantaludum.mobileapp.core.analytics.AuthOrigin
+import org.plantaludum.mobileapp.core.analytics.NoOpAnalytics
+import org.plantaludum.mobileapp.core.analytics.SessionEvents
 import org.plantaludum.mobileapp.core.auth.model.AccountAction
 import org.plantaludum.mobileapp.core.auth.model.AccountActionOutcome
 import org.plantaludum.mobileapp.core.auth.model.AccountActionResult
@@ -43,6 +47,10 @@ import kotlin.time.Instant
  * nothing proved since that the account still exists ([accountDeletion]): the account is then
  * gone and [deviceWipe] erases the device. This class is the only one that ends a session,
  * erases data or writes that flag.
+ *
+ * It reports to [sessionEvents] who entered and who signed out, because it is where a sign-in
+ * is known to have succeeded: a cancelled or failed authentication and a restored session
+ * report nothing. [beforeSignOut] runs while the session of a sign-out is still open.
  */
 @OptIn(ExperimentalTime::class)
 class SessionRepository(
@@ -53,6 +61,8 @@ class SessionRepository(
     private val deviceWipe: DeviceWipe,
     scope: CoroutineScope,
     private val clock: Clock = Clock.System,
+    private val sessionEvents: SessionEvents = SessionEvents(NoOpAnalytics),
+    private val beforeSignOut: suspend () -> Unit = {},
 ) : ProfileSource, AccessTokenSource {
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state.asStateFlow()
@@ -77,8 +87,12 @@ class SessionRepository(
         }
     }
 
-    suspend fun login(): Result<Unit> = authenticate { authService.login() }
-    suspend fun register(): Result<Unit> = authenticate { authService.register() }
+    /** [origin] is the screen where the user started the authentication. */
+    suspend fun login(origin: AuthOrigin): Result<Unit> =
+        authenticate(AnalyticsEvent.LoggedIn(origin)) { authService.login() }
+
+    suspend fun register(origin: AuthOrigin): Result<Unit> =
+        authenticate(AnalyticsEvent.SignedUp(origin)) { authService.register() }
 
     /**
      * Remembers that the user uses the app without an account. A storage failure does not keep
@@ -92,9 +106,19 @@ class SessionRepository(
         } catch (e: Throwable) {
             Logger.w(e) { "The guest choice was not saved" }
         }
+        sessionEvents.entered(AnalyticsEvent.GuestEntered, subject = null)
     }
 
     suspend fun logout() {
+        try {
+            beforeSignOut()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Logger.w(e) { "The step before the sign-out failed" }
+        }
+        // Before the state changes: the event must still belong to the account.
+        sessionEvents.signedOut()
         authService.logout()
         cacheMaintenanceDao.clearCache()
         // The flag belongs to the session that ends: the next account of this device must not
@@ -186,7 +210,7 @@ class SessionRepository(
         }
     }
 
-    private suspend fun authenticate(block: suspend () -> TokenSet): Result<Unit> =
+    private suspend fun authenticate(entry: AnalyticsEvent, block: suspend () -> TokenSet): Result<Unit> =
         try {
             val tokens = block()
             // Awaited before the state changes: a collector of the state could be killed between
@@ -195,6 +219,7 @@ class SessionRepository(
             forgetGuestChoice()
             clearDeletionStarted()
             _state.value = SessionState.Authenticated(tokens)
+            sessionEvents.entered(entry, tokens.subject())
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e

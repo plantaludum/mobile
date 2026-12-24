@@ -53,6 +53,7 @@ fun App() {
 @Composable
 private fun AppNavHost(startDestination: Route) {
     val navController = rememberNavController()
+    ReportScreenViews(navController)
 
     val sessionRepository = koinInject<SessionRepository>()
     val sessionState by sessionRepository.state.collectAsStateWithLifecycle()
@@ -109,16 +110,18 @@ private fun AppNavHost(startDestination: Route) {
         }
 
         composable<Route.Main> { entry ->
-            AppShell(
-                profileOrigin = entry.toRoute<Route.Main>().profileOriginTab(),
-                // A new shell replaces the one of the guest visit, so that no tab keeps content
-                // loaded without a token.
-                onSignedInFromProfile = { origin ->
-                    navController.navigate(Route.Main(profileOrigin = origin.name)) {
-                        popUpTo<Route.Main> { inclusive = true }
-                    }
-                },
-            )
+            ConsentGate {
+                AppShell(
+                    profileOrigin = entry.toRoute<Route.Main>().profileOriginTab(),
+                    // A new shell replaces the one of the guest visit, so that no tab keeps content
+                    // loaded without a token.
+                    onSignedInFromProfile = { origin ->
+                        navController.navigate(Route.Main(profileOrigin = origin.name)) {
+                            popUpTo<Route.Main> { inclusive = true }
+                        }
+                    },
+                )
+            }
         }
     }
 }

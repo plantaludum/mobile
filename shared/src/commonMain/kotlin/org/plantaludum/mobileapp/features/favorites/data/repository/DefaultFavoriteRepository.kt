@@ -7,6 +7,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.plantaludum.mobileapp.core.analytics.Analytics
+import org.plantaludum.mobileapp.core.analytics.AnalyticsEvent
+import org.plantaludum.mobileapp.core.analytics.NoOpAnalytics
 import org.plantaludum.mobileapp.core.auth.service.AccountGate
 import org.plantaludum.mobileapp.core.auth.service.ProfileSource
 import org.plantaludum.mobileapp.core.database.favorite.FavoriteDao
@@ -52,6 +55,7 @@ class DefaultFavoriteRepository(
     private val timeProvider: TimeProvider,
     private val accountGate: AccountGate,
     private val taxonCachePolicy: TaxonCachePolicy = TaxonCachePolicy(),
+    private val analytics: Analytics = NoOpAnalytics,
 ) : FavoriteRepository {
 
     private val syncMutex = Mutex()
@@ -64,7 +68,9 @@ class DefaultFavoriteRepository(
 
     override suspend fun toggle(quiz: Quiz) {
         val subject = profileSource.profile.value?.subject
-        favoriteDao.toggle(quiz.toFavoriteEntity(likedAt = nowIso()), subject, nextQueuedAt())
+        val added = favoriteDao.toggle(quiz.toFavoriteEntity(likedAt = nowIso()), subject, nextQueuedAt())
+        // The action of the user, once: the server write below is queued and may be replayed.
+        analytics.capture(if (added) AnalyticsEvent.FavoriteAdded(quiz.id) else AnalyticsEvent.FavoriteRemoved(quiz.id))
         appScope.launch { sync() }
     }
 

@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.core.di
 
+import com.posthog.kmp.PostHogContext
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
 import org.koin.android.ext.koin.androidApplication
@@ -32,4 +33,7 @@ actual val platformModule: Module
         single<ConnectivityObserver> { AndroidConnectivityObserver(androidContext()) }
 
         single<AppVersion> { installedAppVersion(androidContext()) }
+
+        // The SDK stays disabled on Android without the application.
+        single { PostHogContext(androidApplication()) }
     }

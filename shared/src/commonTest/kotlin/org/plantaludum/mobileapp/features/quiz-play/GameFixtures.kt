@@ -1,5 +1,7 @@
 package org.plantaludum.mobileapp.features.`quiz-play`
 
+import org.plantaludum.mobileapp.core.analytics.Analytics
+import org.plantaludum.mobileapp.core.analytics.NoOpAnalytics
 import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -139,6 +141,7 @@ internal fun TestScope.newGameViewModel(
     photoLoader: PhotoLoader = FakePhotoLoader(),
     gameSync: GameSync = RecordingGameSync(),
     newGameId: () -> String = { "game" },
+    analytics: Analytics = NoOpAnalytics,
 ) = GameViewModel(
     quizId = "q1",
     initialSettings = settings,
@@ -153,6 +156,7 @@ internal fun TestScope.newGameViewModel(
     appScope = this,
     timeSource = testScheduler.timeSource,
     newGameId = newGameId,
+    analytics = analytics,
 )
 
 /** Reports the first photo of the question on screen as visible, as the screen does once it is drawn. */
