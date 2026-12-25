@@ -31,6 +31,11 @@ The names are in `app/ScreenViews.kt`.
 | `settings` | Settings |
 | `account` | Account |
 | `feedback` | Feedback form. Its thank-you state sends no view of its own |
+| `credits` | Credits |
+| `photo_credits` | "Photo credits and licences" page |
+| `libraries` | Libraries page |
+| `library` | Detail of a library. The view does not carry the identifier of the library |
+| `acknowledgements` | Acknowledgements page |
 | `my_quizzes` | Quizzes of the signed-in user |
 | `game_history` | Game history of the signed-in user |
 | `user_profile` | Public profile of another account. The view carries neither the id nor the username of the account |

@@ -112,6 +112,7 @@ fun SettingsScreenRoot(
     onClose: () -> Unit = {},
     onOpenAccount: () -> Unit = {},
     onOpenFeedback: () -> Unit = {},
+    onOpenCredits: () -> Unit = {},
     onSignedIn: () -> Unit = {},
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
@@ -131,6 +132,7 @@ fun SettingsScreenRoot(
                 SettingsAction.OnCloseClick -> onClose()
                 SettingsAction.OnAccountClick -> onOpenAccount()
                 SettingsAction.OnFeedbackClick -> onOpenFeedback()
+                SettingsAction.OnCreditsClick -> onOpenCredits()
                 else -> viewModel.onAction(action)
             }
         },
@@ -206,16 +208,16 @@ fun SettingsScreen(
             Column {
                 SettingsGroupTitle(stringResource(Res.string.settings_about_title))
                 SettingsGroup {
-                    // "Credits", "Privacy" and "Support the project" have no screen yet. "About" opens
-                    // nothing either.
                     SettingsEntry(
                         icon = Lucide.FileText,
                         title = stringResource(Res.string.settings_credits),
                         line = stringResource(Res.string.settings_credits_line),
-                        onClick = {},
-                        enabled = false,
+                        onClick = { onAction(SettingsAction.OnCreditsClick) },
+                        trailingIcon = Lucide.ChevronRight,
                         modifier = Modifier.testTag(SETTINGS_CREDITS_TAG),
                     )
+                    // "Privacy" and "Support the project" have no screen yet. "About" opens nothing
+                    // either.
                     SettingsEntry(
                         icon = Lucide.Shield,
                         title = stringResource(Res.string.settings_privacy),

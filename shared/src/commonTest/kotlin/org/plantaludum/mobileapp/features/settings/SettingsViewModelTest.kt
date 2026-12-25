@@ -116,6 +116,30 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun theCreditsEntryChangesNothingForAGuest() = runTest(dispatcher) {
+        val viewModel = viewModel()
+
+        viewModel.onAction(SettingsAction.OnCreditsClick)
+        settle()
+
+        assertEquals(SettingsState(version = "1.2.0"), viewModel.state.value)
+        assertEquals(emptyList(), events)
+    }
+
+    @Test
+    fun theCreditsEntryChangesNothingForAnAccount() = runTest(dispatcher) {
+        val viewModel = viewModel(signedIn = true)
+        val account = viewModel.state.value
+
+        viewModel.onAction(SettingsAction.OnCreditsClick)
+        settle()
+
+        assertEquals(SettingsAccount(username = "alex", initials = "A"), account.account)
+        assertEquals(account, viewModel.state.value)
+        assertEquals(emptyList(), events)
+    }
+
+    @Test
     fun theCardOfAGuestOpensTheChoiceWhichCanBeClosedWithoutOpeningAPage() = runTest(dispatcher) {
         val viewModel = viewModel()
 

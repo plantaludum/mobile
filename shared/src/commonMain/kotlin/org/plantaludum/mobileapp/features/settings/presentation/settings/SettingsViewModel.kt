@@ -88,7 +88,8 @@ class SettingsViewModel(
                 if (action.enabled) consent.accept() else consent.refuse()
             }
             // Navigation, handled by the screen root.
-            SettingsAction.OnCloseClick, SettingsAction.OnAccountClick, SettingsAction.OnFeedbackClick -> Unit
+            SettingsAction.OnCloseClick, SettingsAction.OnAccountClick, SettingsAction.OnFeedbackClick,
+            SettingsAction.OnCreditsClick -> Unit
         }
     }
 

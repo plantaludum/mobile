@@ -1,7 +1,12 @@
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.BOOLEAN
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
+import groovy.json.JsonOutput
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
+import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
+import org.jetbrains.kotlin.konan.target.Family
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -15,7 +20,31 @@ plugins {
     alias(libs.plugins.androidx.room)
 
     alias(libs.plugins.buildkonfig)
+
+    alias(libs.plugins.aboutLibraries)
 }
+
+/** A Swift package linked into the iOS framework, as it is listed on the Libraries page. */
+data class SwiftPackage(
+    val name: String,
+    val repositoryUrl: String,
+    val version: String,
+    // A Swift package does not publish its licence in a form Gradle can read.
+    val spdxLicenseId: String,
+    val products: List<String>,
+)
+
+// The one place where the Swift packages are declared: `swiftPMDependencies {}` and the list of
+// libraries shown in the app are both built from it.
+val swiftPackages = listOf(
+    SwiftPackage(
+        name = "AppAuth for iOS",
+        repositoryUrl = "https://github.com/openid/AppAuth-iOS.git",
+        version = libs.versions.appauth.ios.get(),
+        spdxLicenseId = "Apache-2.0",
+        products = listOf("AppAuth"),
+    ),
+)
 
 kotlin {
     listOf(
@@ -74,8 +103,14 @@ kotlin {
             // at runtime. Keeps the shared library's host-test manifest merge clean.
             compileOnly(libs.openid.appauth)
         }
+        getByName("androidHostTest").dependencies {
+            // On Android, AboutLibraries reads its file with the org.json of the platform, which
+            // the host has as stubs only.
+            implementation(libs.json)
+        }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
+            implementation(libs.aboutlibraries.core)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
             implementation(libs.compose.ui)
@@ -142,12 +177,14 @@ kotlin {
     swiftPMDependencies {
         iosMinimumDeploymentTarget.set("15.0")
 
-        // An exact version, so that a refresh of the lock file cannot move AppAuth.
-        swiftPackage(
-            url = url("https://github.com/openid/AppAuth-iOS.git"),
-            version = exact(libs.versions.appauth.ios.get()),
-            products = listOf(product("AppAuth")),
-        )
+        swiftPackages.forEach { swiftPackage ->
+            // An exact version, so that a refresh of the lock file cannot move a package.
+            swiftPackage(
+                url = url(swiftPackage.repositoryUrl),
+                version = exact(swiftPackage.version),
+                products = swiftPackage.products.map { product(it) },
+            )
+        }
     }
 }
 
@@ -157,6 +194,98 @@ dependencies {
     add("kspAndroid", libs.androidx.room.compiler)
     add("kspIosSimulatorArm64", libs.androidx.room.compiler)
     add("kspIosArm64", libs.androidx.room.compiler)
+}
+
+/**
+ * Writes one AboutLibraries library definition per Swift package, because the plugin reads Gradle
+ * dependencies only.
+ */
+abstract class WriteSwiftPackageLibraries : DefaultTask() {
+    /** JSON definition of each package, keyed by its file name. */
+    @get:Input
+    abstract val definitions: MapProperty<String, String>
+
+    @get:OutputDirectory
+    abstract val configDirectory: DirectoryProperty
+
+    @TaskAction
+    fun write() {
+        val libraries = configDirectory.get().dir("libraries").asFile
+        libraries.deleteRecursively()
+        libraries.mkdirs()
+        definitions.get().forEach { (fileName, definition) ->
+            libraries.resolve(fileName).writeText(definition)
+        }
+    }
+}
+
+val writeSwiftPackageLibraries by tasks.registering(WriteSwiftPackageLibraries::class) {
+    val iosTargets = kotlin.targets.withType<KotlinNativeTarget>()
+        .filter { it.konanTarget.family == Family.IOS }
+        .map { it.targetName }
+        .sorted()
+    definitions.set(
+        swiftPackages.associate { swiftPackage ->
+            val repository = swiftPackage.repositoryUrl.removeSuffix(".git")
+            val id = repository.substringAfterLast('/')
+            "$id.json" to JsonOutput.prettyPrint(
+                JsonOutput.toJson(
+                    mapOf(
+                        "uniqueId" to "swiftpm:$id",
+                        "artifactVersion" to swiftPackage.version,
+                        "name" to swiftPackage.name,
+                        "website" to repository,
+                        "licenses" to listOf(swiftPackage.spdxLicenseId),
+                        "targets" to iosTargets,
+                    ),
+                ),
+            )
+        },
+    )
+    configDirectory.set(layout.buildDirectory.dir("aboutLibraries/config"))
+}
+
+val composeResourceFiles = "src/commonMain/composeResources/files"
+
+aboutLibraries {
+    collect {
+        configPath.set(writeSwiftPackageLibraries.flatMap { it.configDirectory })
+        includeTargets = true
+
+        // The plugin keeps the `*CompileClasspath` and `*RuntimeClasspath` configurations only,
+        // which leaves out the `*CompileKlibraries` configurations of the iOS targets. `all` lifts
+        // that rule, and the filter then keeps the configurations of the main compilation of each
+        // target, so that build tools (KSP, the compiler plugins, lint) are not listed.
+        all = true
+        filterVariants.addAll(provider {
+            kotlin.targets
+                .filter { it.platformType != KotlinPlatformType.common }
+                .flatMap { target ->
+                    val main = target.compilations.getByName(KotlinCompilation.MAIN_COMPILATION_NAME)
+                    listOfNotNull(
+                        main.compileDependencyConfigurationName,
+                        main.runtimeDependencyConfigurationName,
+                    )
+                }
+        })
+    }
+    export {
+        outputFile = file("$composeResourceFiles/aboutlibraries.json")
+        prettyPrint = true
+    }
+}
+
+// The list of libraries is not committed. Every task that reads the resources of `commonMain`
+// waits for its export, so that a build cannot ship the list of an earlier build.
+tasks.matching {
+    it.name in setOf(
+        "convertXmlValueResourcesForCommonMain",
+        "copyNonXmlValueResourcesForCommonMain",
+        "prepareComposeResourcesTaskForCommonMain",
+        "generateResourceAccessorsForCommonMain",
+    )
+}.configureEach {
+    dependsOn(tasks.named("exportLibraryDefinitions"))
 }
 
 room {

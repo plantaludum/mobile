@@ -66,6 +66,7 @@ import org.plantaludum.mobileapp.core.preferences.UserPreferences
 import org.plantaludum.mobileapp.core.preferences.createPreferencesDataStore
 import org.plantaludum.mobileapp.core.ui.ImageCache
 import org.plantaludum.mobileapp.core.ui.components.LocalConnectionStatus
+import org.plantaludum.mobileapp.features.credits.di.creditsModule
 import org.plantaludum.mobileapp.features.explore.di.exploreModule
 import org.plantaludum.mobileapp.features.explore.domain.TaxonCachePolicy
 import org.plantaludum.mobileapp.features.favorites.di.favoritesModule
@@ -187,6 +188,7 @@ internal class TestApp(
             myQuizzesModule,
             settingsModule,
             feedbackModule,
+            creditsModule,
             shellModule,
             boundaries,
             consentModule,

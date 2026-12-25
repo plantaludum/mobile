@@ -9,14 +9,19 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import org.koin.compose.koinInject
 import org.plantaludum.mobileapp.app.shell.AccountRoute
+import org.plantaludum.mobileapp.app.shell.AcknowledgementsRoute
 import org.plantaludum.mobileapp.app.shell.BiodexRoute
 import org.plantaludum.mobileapp.app.shell.CreateQuizRoute
+import org.plantaludum.mobileapp.app.shell.CreditsRoute
 import org.plantaludum.mobileapp.app.shell.ExploreRoute
 import org.plantaludum.mobileapp.app.shell.FavoritesRoute
 import org.plantaludum.mobileapp.app.shell.GameHistoryRoute
 import org.plantaludum.mobileapp.app.shell.GameRoute
 import org.plantaludum.mobileapp.app.shell.GamesRoute
+import org.plantaludum.mobileapp.app.shell.LibrariesRoute
+import org.plantaludum.mobileapp.app.shell.LibraryRoute
 import org.plantaludum.mobileapp.app.shell.MyQuizzesRoute
+import org.plantaludum.mobileapp.app.shell.PhotoCreditsRoute
 import org.plantaludum.mobileapp.app.shell.ProfileRoute
 import org.plantaludum.mobileapp.app.shell.PublicQuizzesRoute
 import org.plantaludum.mobileapp.app.shell.QuizDetailRoute
@@ -49,6 +54,11 @@ internal val ShellRoute.screenName: String
         is AccountRoute -> "account"
         // The thank-you state is a step of this one destination.
         is FeedbackRoute -> "feedback"
+        is CreditsRoute -> "credits"
+        PhotoCreditsRoute -> "photo_credits"
+        LibrariesRoute -> "libraries"
+        is LibraryRoute -> "library"
+        AcknowledgementsRoute -> "acknowledgements"
         is MyQuizzesRoute -> "my_quizzes"
         is GameHistoryRoute -> "game_history"
         is UserProfileRoute -> "user_profile"
@@ -86,6 +96,11 @@ internal val SCREEN_NAMES: List<Pair<KClass<*>, String>> = listOf(
     SettingsRoute::class to "settings",
     AccountRoute::class to "account",
     FeedbackRoute::class to "feedback",
+    CreditsRoute::class to "credits",
+    PhotoCreditsRoute::class to "photo_credits",
+    LibrariesRoute::class to "libraries",
+    LibraryRoute::class to "library",
+    AcknowledgementsRoute::class to "acknowledgements",
     MyQuizzesRoute::class to "my_quizzes",
     GameHistoryRoute::class to "game_history",
     UserProfileRoute::class to "user_profile",

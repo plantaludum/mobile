@@ -29,6 +29,12 @@ class NavigationBarVisibilityTest {
     }
 
     @Test
+    fun theCreditsScreenItsPagesAndTheDetailOfALibraryHideTheBar() {
+        listOf(CreditsRoute::class, PhotoCreditsRoute::class, LibrariesRoute::class, LibraryRoute::class, AcknowledgementsRoute::class)
+            .forEach { route -> assertFalse(showsNavigationBar { it == route }, route.simpleName) }
+    }
+
+    @Test
     fun otherScreensShowTheBar() {
         assertTrue(showsNavigationBar { it == ExploreRoute::class })
         assertTrue(showsNavigationBar { it == GamesRoute::class })

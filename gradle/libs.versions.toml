@@ -22,7 +22,7 @@ kotlin = "2.4.21"
 material3 = "1.13.0"
 navigationCompose = "2.9.2"
 kotlinSerialization = "1.11.0"
-plantaludum-apiSdk = "0.12.0"
+plantaludum-apiSdk = "0.20.0"
 plantaludum-gbifSdk = "0.1.2"
 kotlinx-coroutines = "1.11.0"
 kotlinx-datetime = "0.9.1"
@@ -37,8 +37,12 @@ lucide = "1.1.0"
 kotlincrypto = "0.8.0"
 buildkonfig = "0.21.2"
 posthog-kmp = "1.4.0"
+aboutLibraries = "15.3.0"
+json = "20261213"
 
 [libraries]
+json = { module = "org.json:json", version.ref = "json" }
+aboutlibraries-core = { module = "com.mikepenz:aboutlibraries-core", version.ref = "aboutLibraries" }
 android-desugarJdkLibs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "android-desugarJdkLibs" }
 androidx-testRunner = { module = "androidx.test:runner", version.ref = "androidx-testRunner" }
 androidx-compose-uiTestManifest = { module = "androidx.compose.ui:ui-test-manifest", version.ref = "androidx-compose" }
@@ -128,6 +132,8 @@ buildkonfig = { id = "com.codingfeline.buildkonfig", version.ref = "buildkonfig"
 
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 androidx-room = { id = "androidx.room", version.ref = "room" }
+
+aboutLibraries = { id = "com.mikepenz.aboutlibraries.plugin", version.ref = "aboutLibraries" }
 
 [bundles]
 ktor = [

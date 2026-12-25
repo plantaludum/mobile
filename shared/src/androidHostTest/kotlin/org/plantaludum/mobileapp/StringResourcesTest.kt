@@ -66,4 +66,48 @@ class StringResourcesTest {
             ).forEach { assertTrue(it in english, "$directory: $it") }
         }
     }
+
+    @Test
+    fun theCreditsReadAsTheSpecSaysInFrenchAndInEnglish() {
+        val french = file("values-fr")
+        listOf(
+            ">Crédits<", ">Crédits photo et licences<", ">Bibliothèques<", ">Remerciements<",
+            ">Le code de Plantaludum a été écrit par des modèles de langage, sous direction et relecture humaines.<",
+            "name=\"settings_credits_line\">Photos, bibliothèques et remerciements<",
+        ).forEach { assertTrue(it in french, "values-fr: $it") }
+        listOf("values", "values-en").forEach { directory ->
+            val english = file(directory)
+            listOf(
+                ">Credits<", ">Photo credits and licences<", ">Libraries<", ">Acknowledgements<",
+                ">Plantaludum's code was written by language models, under human direction and review.<",
+                "name=\"settings_credits_line\">Photos, libraries and acknowledgements<",
+            ).forEach { assertTrue(it in english, "$directory: $it") }
+        }
+    }
+
+    @Test
+    fun thePhotoCreditsReadAsTheSpecSaysInFrenchAndInEnglish() {
+        val french = file("values-fr")
+        listOf(
+            ">Sources des photos<", "name=\"profile_retry\">Réessayer<",
+            "CC0, CC BY, CC BY-NC, CC BY-SA ou CC BY-NC-SA", ">L’auteur et la licence de chaque photo sont affichés avec la photo.<",
+            ">Aucune source n’est encore disponible.<", ">Jeu de données GBIF %1\$s<",
+        ).forEach { assertTrue(it in french, "values-fr: $it") }
+        listOf("values", "values-en").forEach { directory ->
+            val english = file(directory)
+            listOf(
+                ">Photo sources<", "name=\"profile_retry\">Retry<",
+                "CC0, CC BY, CC BY-NC, CC BY-SA or CC BY-NC-SA", ">The author and the licence of each photo are shown with the photo.<",
+                ">No source is available yet.<", ">GBIF dataset %1\$s<",
+            ).forEach { assertTrue(it in english, "$directory: $it") }
+        }
+    }
+
+    @Test
+    fun theStatementOfTheCreditsNamesNobody() {
+        listOf("values", "values-en", "values-fr").forEach { directory ->
+            val statement = Regex("""name="credits_statement">([^<]*)<""").find(file(directory))!!.groupValues[1]
+            assertTrue(statement.startsWith("Plantaludum") || statement.startsWith("Le code de Plantaludum"), "$directory: $statement")
+        }
+    }
 }

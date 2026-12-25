@@ -31,8 +31,12 @@ sealed interface SettingsAction {
 
     /** The account card of a guest: opens the choice. */
     data object OnGuestCardClick : SettingsAction
+
     /** "Send feedback": opens the feedback form. */
     data object OnFeedbackClick : SettingsAction
+
+    /** "Credits": opens the Credits screen. */
+    data object OnCreditsClick : SettingsAction
     data object OnGuestChoiceDismiss : SettingsAction
     data object OnCreateAccountClick : SettingsAction
     data object OnLogInClick : SettingsAction

@@ -78,8 +78,10 @@ import plantaludum.shared.generated.resources.feed_tab_biodex
 import plantaludum.shared.generated.resources.feed_tab_ranking
 
 /** Screens with their own action bar, where the navigation bar would take room and invite leaving. */
-private val HIDDEN_NAV_ROUTES =
-    listOf(CreateQuizRoute::class, SpeciesSelectRoute::class, GameRoute::class, SettingsRoute::class, AccountRoute::class, FeedbackRoute::class)
+private val HIDDEN_NAV_ROUTES = listOf(
+    CreateQuizRoute::class, SpeciesSelectRoute::class, GameRoute::class, SettingsRoute::class, AccountRoute::class, FeedbackRoute::class,
+    CreditsRoute::class, PhotoCreditsRoute::class, LibrariesRoute::class, LibraryRoute::class, AcknowledgementsRoute::class,
+)
 
 /** [isCurrent] tells whether the screen shown belongs to the given route. */
 internal fun showsNavigationBar(isCurrent: (KClass<*>) -> Boolean): Boolean = HIDDEN_NAV_ROUTES.none(isCurrent)
@@ -426,6 +428,7 @@ fun AppShell(
                         onClose = { nestedNav.popBackStack() },
                         onOpenAccount = { nestedNav.navigate(AccountRoute(origin)) { launchSingleTop = true } },
                         onOpenFeedback = { nestedNav.navigate(FeedbackRoute(origin)) { launchSingleTop = true } },
+                        onOpenCredits = { nestedNav.navigate(CreditsRoute(origin)) { launchSingleTop = true } },
                         // The rebuilt shell shows the profile of the account, as after a sign-in from the guest profile.
                         onSignedIn = { onSignedInFromProfile(origin) },
                     )
@@ -436,6 +439,7 @@ fun AppShell(
                 composable<FeedbackRoute>(typeMap = RouteArgumentTypes) {
                     FeedbackScreenRoot(contentPadding = innerPadding, onClose = { nestedNav.popBackStack() })
                 }
+                creditsDestinations(nestedNav, innerPadding)
             }
         }
     }

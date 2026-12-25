@@ -59,11 +59,12 @@ internal fun SettingsGroup(modifier: Modifier = Modifier, content: @Composable C
 /**
  * One entry of a group: an icon, a title and one line of explanation, read as one element.
  * Without [onClick] the entry is plain information. With [enabled] false it is announced as
- * unavailable and drawn faded, and a tap does nothing.
+ * unavailable and drawn faded, and a tap does nothing. A null [icon] and an empty [line] are
+ * not drawn.
  */
 @Composable
 internal fun SettingsEntry(
-    icon: ImageVector,
+    icon: ImageVector?,
     title: String,
     line: String,
     modifier: Modifier = Modifier,
@@ -88,10 +89,14 @@ internal fun SettingsEntry(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        }
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, style = MaterialTheme.typography.bodyLarge, color = titleColor)
-            Text(text = line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (line.isNotEmpty()) {
+                Text(text = line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         if (trailingIcon != null) {
             Icon(trailingIcon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))

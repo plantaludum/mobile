@@ -237,7 +237,6 @@ class SettingsScreenUiTest {
     @Test
     fun anEntryThatIsNotAvailableIsReadWithItsLineAnnouncedAsUnavailableAndOpensNothing() = settingsTest(account) { texts, actions ->
         listOf(
-            SETTINGS_CREDITS_TAG to listOf(texts.credits, texts.creditsLine),
             SETTINGS_PRIVACY_TAG to listOf(texts.privacy, texts.privacyLine),
             SETTINGS_SUPPORT_TAG to listOf(texts.support, texts.supportLine),
         ).forEach { (tag, spoken) ->
@@ -247,6 +246,25 @@ class SettingsScreenUiTest {
             entry.performClick()
         }
         assertEquals(emptyList(), actions)
+    }
+
+    @Test
+    fun theCreditsEntryIsReadWithItsNewLineAsAButtonThatCanBeUsedForGuestsAndAccounts() {
+        listOf(guest, account).forEach { state ->
+            settingsTest(state) { texts, actions ->
+                val entry = onNodeWithTag(SETTINGS_CREDITS_TAG).performScrollTo().assertIsEnabled().assertHasClickAction()
+                assertEquals(listOf(texts.credits, texts.creditsLine), entry.spoken())
+                assertTrue(
+                    texts.creditsLine == "Photos, libraries and acknowledgements" || texts.creditsLine == "Photos, bibliothèques et remerciements",
+                    texts.creditsLine,
+                )
+                assertEquals(Role.Button, entry.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Role))
+                assertFalse(entry.has(SemanticsProperties.Disabled))
+
+                entry.performClick()
+                assertEquals(listOf<SettingsAction>(SettingsAction.OnCreditsClick), actions)
+            }
+        }
     }
 
     @Test
