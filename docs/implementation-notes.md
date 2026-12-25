@@ -12,6 +12,9 @@ a note when the code it describes changes.
 - No foreign key cascade may cross from a cache table to a durable table. Each Room entity states its cache or durable policy in its KDoc, and `CacheMaintenanceDao.clearCache()` is the only place that lists the disposable tables.
 - Room entities and DAOs stay in `core/database`, which never imports a feature domain model. Features reach it through a local data source that speaks in domain models.
 - The Android locale formatters use `java.text`, created per call because they are not thread-safe, and not `java.time`, because minSdk is 24 and core library desugaring is off.
+- Compose 1.13 for Android asks for `compileSdk` 37, so the Android Gradle plugin and the Gradle wrapper have a minimum version too. `targetSdk` is separate and moves only with a check of the new system behaviours.
+- The `ListItem` overload with `headlineContent` is deprecated but still used on purpose: its replacement draws the Expressive list item, with other paddings and another alignment. Moving to it is a visual change of every list, not a cleanup.
+- `MainActivity` sets `windowSoftInputMode="adjustResize"`. Without it, Android moves the whole window for the keyboard while the screens also apply `imePadding()`, and on a small screen the form leaves the screen.
 - The iOS side of `SystemBackHandler` uses a deprecated Compose `BackHandler`. Migrate it to `NavigationEventHandler` once `navigationevent-compose` is on the iOS classpath.
 
 ## quiz-feed
@@ -291,6 +294,14 @@ The events, the screen names, the build properties and the way to read the figur
 - The day of a recent game comes from `LocaleFormatter.relativeDay`, which counts calendar days in the time zone of the device with `calendarDaysAgo` (kotlinx-datetime); the platforms only format the names. The screen reads the time again at each resume, so that "Today" does not outlive midnight.
 - The resume card shows a photo of the question reached: nothing on it may name the plant, on screen or in the semantics. Its credit is over the photo; the smaller photos are credited in "Photo credits".
 - Build a screen from Material 3 components (`Card`, `ListItem`, `IconButton`) and from `core/ui` (`SectionTitle`) before drawing anything by hand, so that the app looks the same everywhere.
+
+## app-design-system
+
+- Every form field goes through `TonalTextField` (`core/ui/components`), never through the Material `TextField` or `OutlinedTextField` directly. It has no shape and no colors parameter: a change of the look is made there, for every field.
+- The search bar is not a form field. `PlantaludumSearchBar` keeps its own pill.
+- The Figma mockup still shows outlined fields. For the look of a field, the app wins over the mockup.
+- The container is `surfaceContainerHighest`, not the `surfaceContainer` of `TextFieldDefaults.tonalColors()`, which is almost the colour of a bottom sheet (`surfaceContainerLow`). Check a new container colour on the settings sheet, in both themes.
+- A select field is a read-only `TonalTextField` with `menuAnchor(PrimaryNotEditable)`. Do not give it `ExposedDropdownMenuDefaults.textFieldColors()`: these are the standard filled colours.
 
 ## app-branding
 

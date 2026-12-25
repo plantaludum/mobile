@@ -32,7 +32,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -56,6 +55,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -69,6 +69,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.plantaludum.mobileapp.core.ui.components.SectionTitle
 import org.plantaludum.mobileapp.core.ui.components.SectionTitleDefaults
+import org.plantaludum.mobileapp.core.ui.components.TonalTextField
+import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.DraftSpecies
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.MAX_SPECIES
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.MIN_SPECIES
@@ -175,7 +177,7 @@ fun CreateQuizScreen(
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
-                OutlinedTextField(
+                TonalTextField(
                     value = state.name,
                     onValueChange = { onAction(CreateQuizAction.OnNameChange(it)) },
                     label = { Text(stringResource(Res.string.create_name_label)) },
@@ -416,4 +418,24 @@ private fun QuizCreateError.message(): StringResource = when (this) {
     QuizCreateError.Server, QuizCreateError.Unknown -> Res.string.create_error_server
     QuizCreateError.Validation -> Res.string.create_error_validation
     QuizCreateError.Auth -> Res.string.create_error_auth
+}
+
+@Preview
+@Composable
+private fun CreateQuizEmptyPreview() {
+    PlantaludumTheme { CreateQuizScreen(CreateQuizState(), onAction = {}) }
+}
+
+@Preview
+@Composable
+private fun CreateQuizReadyPreview() {
+    PlantaludumTheme {
+        CreateQuizScreen(
+            CreateQuizState(
+                name = "Trees of the Jura",
+                species = List(MIN_SPECIES) { DraftSpecies("$it", vernacularName = "Silver fir", scientificNameFull = "Abies alba Mill.") },
+            ),
+            onAction = {},
+        )
+    }
 }

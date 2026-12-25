@@ -19,20 +19,22 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,6 +64,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.plantaludum.mobileapp.core.ui.components.TonalTextField
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameLevel
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameRules
@@ -126,7 +129,10 @@ fun GameSettingsSheet(
     }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        ),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         GameSettingsContent(state = state, onAction = viewModel::onAction)
@@ -343,7 +349,7 @@ private fun AdvancedSettings(state: GameSettingsState, onAction: (GameSettingsAc
 private fun NamesSetting(selected: NameDisplay, onChange: (NameDisplay) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-        OutlinedTextField(
+        TonalTextField(
             value = stringResource(selected.label),
             onValueChange = {},
             readOnly = true,
@@ -398,16 +404,18 @@ private fun SliderSetting(label: String, value: Int, min: Int, max: Int, onChang
             stateDescription = valueText
         }
         if (max > min) {
+            val sliderState = remember(min, max) {
+                SliderState(value.toFloat(), steps = max - min - 1, trackRange = min.toFloat()..max.toFloat())
+            }
+            sliderState.value = value.toFloat()
             Slider(
-                value = value.toFloat(),
+                state = sliderState,
                 onValueChange = { onChange(it.toInt().coerceIn(min, max)) },
-                valueRange = min.toFloat()..max.toFloat(),
-                steps = max - min - 1,
                 modifier = description,
             )
         } else {
             // A single possible value: the slider stays, full and disabled, to show that nothing can be chosen.
-            Slider(value = 1f, onValueChange = {}, enabled = false, modifier = description)
+            Slider(state = remember { SliderState(1f) }, onValueChange = {}, enabled = false, modifier = description)
         }
     }
 }

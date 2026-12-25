@@ -35,7 +35,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -68,6 +67,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.plantaludum.mobileapp.core.ui.components.SectionTitle
+import org.plantaludum.mobileapp.core.ui.components.TonalTextField
 import org.plantaludum.mobileapp.core.ui.icons.HeartFilled
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
 import org.plantaludum.mobileapp.features.feedback.domain.FEEDBACK_MESSAGE_MAX_LENGTH
@@ -244,7 +244,7 @@ private fun TypeRow(type: FeedbackType, selected: Boolean, enabled: Boolean, onC
 private fun MessageField(message: String, enabled: Boolean, onChange: (String) -> Unit) {
     // The minimum and the counter are the supporting text of the field, so that a screen reader
     // reads them with it.
-    OutlinedTextField(
+    TonalTextField(
         value = message,
         onValueChange = onChange,
         enabled = enabled,
