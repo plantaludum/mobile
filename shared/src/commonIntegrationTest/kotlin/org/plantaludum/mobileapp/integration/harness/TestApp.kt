@@ -50,6 +50,9 @@ import org.plantaludum.mobileapp.core.database.di.databaseModule
 import org.plantaludum.mobileapp.core.domain.Calendar
 import org.plantaludum.mobileapp.core.domain.FixedCalendar
 import org.plantaludum.mobileapp.core.domain.AppVersion
+import org.plantaludum.mobileapp.core.domain.Device
+import org.plantaludum.mobileapp.core.domain.DeviceInfo
+import org.plantaludum.mobileapp.core.domain.DevicePlatform
 import org.plantaludum.mobileapp.core.domain.TimeProvider
 import org.plantaludum.mobileapp.core.i18n.DeviceLanguage
 import org.plantaludum.mobileapp.core.network.ApiOutcomes
@@ -66,6 +69,7 @@ import org.plantaludum.mobileapp.core.ui.components.LocalConnectionStatus
 import org.plantaludum.mobileapp.features.explore.di.exploreModule
 import org.plantaludum.mobileapp.features.explore.domain.TaxonCachePolicy
 import org.plantaludum.mobileapp.features.favorites.di.favoritesModule
+import org.plantaludum.mobileapp.features.feedback.di.feedbackModule
 import org.plantaludum.mobileapp.features.`quiz-create`.di.quizCreateModule
 import org.plantaludum.mobileapp.features.`quiz-detail`.di.quizDetailModule
 import org.plantaludum.mobileapp.features.`quiz-play`.FakeUserPreferences
@@ -139,6 +143,7 @@ internal class TestApp(
         single { AccountGate(get<ProfileSource>()) { client.httpClient.clearAuthTokens() } }
         single { TimeProvider { 0L } }
         single { AppVersion { VERSION } }
+        single { DeviceInfo { Device(DevicePlatform.Android, DEVICE_SYSTEM_VERSION, DEVICE_MODEL) } }
         single<Calendar> { FixedCalendar() }
         single { TaxonCachePolicy() }
         single { scope }
@@ -181,6 +186,7 @@ internal class TestApp(
             profileModule,
             myQuizzesModule,
             settingsModule,
+            feedbackModule,
             shellModule,
             boundaries,
             consentModule,
@@ -270,5 +276,7 @@ internal class TestApp(
 
         /** The version name that the Settings screen shows. */
         const val VERSION = "9.8.7"
+        const val DEVICE_SYSTEM_VERSION = "16"
+        const val DEVICE_MODEL = "Test Phone 1"
     }
 }

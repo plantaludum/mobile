@@ -7,6 +7,7 @@ sealed interface NavigationDrawerAction {
     data object OnGameHistoryClick : NavigationDrawerAction
     data object OnCreateQuizClick : NavigationDrawerAction
     data class OnRecentQuizClick(val quizId: String) : NavigationDrawerAction
+    data object OnFeedbackClick : NavigationDrawerAction
     data object OnSettingsClick : NavigationDrawerAction
     data object OnLogInClick : NavigationDrawerAction
 }

@@ -1,6 +1,7 @@
 package org.plantaludum.mobileapp.app
 
 import org.plantaludum.mobileapp.app.shell.AccountRoute
+import org.plantaludum.mobileapp.app.shell.FeedbackRoute
 import org.plantaludum.mobileapp.app.shell.BiodexRoute
 import org.plantaludum.mobileapp.app.shell.CreateQuizRoute
 import org.plantaludum.mobileapp.app.shell.ExploreRoute
@@ -41,6 +42,7 @@ class ScreenNamesTest {
         ProfileRoute(),
         SettingsRoute(),
         AccountRoute(),
+        FeedbackRoute(),
         MyQuizzesRoute(),
         GameHistoryRoute(),
         UserProfileRoute("user-1", "flora_montana"),
@@ -67,7 +69,7 @@ class ScreenNamesTest {
     fun theNamesAreThoseOfTheDesign() {
         assertEquals(
             listOf(
-                "explore", "ranking", "search", "games", "biodex", "profile", "settings", "account",
+                "explore", "ranking", "search", "games", "biodex", "profile", "settings", "account", "feedback",
                 "my_quizzes", "game_history", "user_profile", "public_quizzes", "favorites", "quiz_detail", "quiz_create", "species_select", "game",
             ),
             shellRoutes.map { it.screenName },

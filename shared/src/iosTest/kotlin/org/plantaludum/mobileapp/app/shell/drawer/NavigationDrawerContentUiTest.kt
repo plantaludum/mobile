@@ -18,6 +18,7 @@ import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.create_menu_quiz
 import plantaludum.shared.generated.resources.drawer_favorites
+import plantaludum.shared.generated.resources.drawer_feedback
 import plantaludum.shared.generated.resources.drawer_username_view_profile
 import plantaludum.shared.generated.resources.drawer_view_profile
 import plantaludum.shared.generated.resources.games_recent_title
@@ -40,6 +41,7 @@ private class DrawerTexts {
     var createQuiz = ""
     var recentTitle = ""
     var settings = ""
+    var feedback = ""
     var viewProfile = ""
     var usernameViewProfile = ""
     var guest = ""
@@ -54,6 +56,7 @@ private class DrawerTexts {
         createQuiz = stringResource(Res.string.create_menu_quiz)
         recentTitle = stringResource(Res.string.games_recent_title)
         settings = stringResource(Res.string.settings_title)
+        feedback = stringResource(Res.string.drawer_feedback)
         viewProfile = stringResource(Res.string.drawer_view_profile)
         usernameViewProfile = stringResource(Res.string.drawer_username_view_profile, "alex")
         guest = stringResource(Res.string.profile_guest_name)
@@ -104,18 +107,21 @@ class NavigationDrawerContentUiTest {
     @Test
     fun anAccountSeesItsHeaderItsEntriesTheRecentQuizzesAndTheSettingsInOrder() = drawerTest(account) { texts, _ ->
         assertInOrder(
-            listOf(DRAWER_HEADER_TAG) + accountEntries + DRAWER_RECENT_TITLE_TAG + quizzes.map { drawerRecentQuizTag(it.quizId) } + DRAWER_SETTINGS_TAG,
+            listOf(DRAWER_HEADER_TAG) + accountEntries + DRAWER_RECENT_TITLE_TAG + quizzes.map { drawerRecentQuizTag(it.quizId) } +
+                DRAWER_FEEDBACK_TAG + DRAWER_SETTINGS_TAG,
         )
         assertEquals(listOf(texts.favorites), onNodeWithTag(DRAWER_FAVORITES_TAG).texts())
         assertEquals(listOf(texts.gameHistory), onNodeWithTag(DRAWER_GAME_HISTORY_TAG).texts())
         assertEquals(listOf(texts.createQuiz), onNodeWithTag(DRAWER_CREATE_QUIZ_TAG).texts())
+        assertEquals(listOf(texts.feedback), onNodeWithTag(DRAWER_FEEDBACK_TAG).texts())
         assertEquals(listOf(texts.settings), onNodeWithTag(DRAWER_SETTINGS_TAG).texts())
         onNodeWithTag(DRAWER_LOG_IN_TAG).assertDoesNotExist()
     }
 
     @Test
     fun aGuestSeesTheGuestHeaderLogInFavoritesTheRecentQuizzesAndTheSettingsOnly() = drawerTest(guest) { texts, _ ->
-        assertInOrder(listOf(DRAWER_HEADER_TAG, DRAWER_LOG_IN_TAG, DRAWER_FAVORITES_TAG, DRAWER_RECENT_TITLE_TAG, DRAWER_SETTINGS_TAG))
+        assertInOrder(listOf(DRAWER_HEADER_TAG, DRAWER_LOG_IN_TAG, DRAWER_FAVORITES_TAG, DRAWER_RECENT_TITLE_TAG, DRAWER_FEEDBACK_TAG, DRAWER_SETTINGS_TAG))
+        assertEquals(listOf(texts.feedback), onNodeWithTag(DRAWER_FEEDBACK_TAG).texts())
         assertEquals(listOf(texts.guest, texts.guestDevice), onNodeWithTag(DRAWER_HEADER_TAG).texts())
         assertEquals(listOf(texts.logIn), onNodeWithTag(DRAWER_LOG_IN_TAG).texts())
         onNodeWithTag(DRAWER_MY_QUIZZES_TAG).assertDoesNotExist()
@@ -173,14 +179,14 @@ class NavigationDrawerContentUiTest {
 
     @Test
     fun noEntryIsMarkedAsSelected() = drawerTest(account) { _, _ ->
-        (accountEntries + DRAWER_SETTINGS_TAG).forEach { tag ->
+        (accountEntries + DRAWER_FEEDBACK_TAG + DRAWER_SETTINGS_TAG).forEach { tag ->
             assertFalse(SemanticsProperties.Selected in onNodeWithTag(tag).fetchSemanticsNode().config, tag)
         }
     }
 
     @Test
     fun eachEntrySendsItsAction() = drawerTest(account) { _, actions ->
-        (accountEntries + drawerRecentQuizTag("q2") + DRAWER_SETTINGS_TAG).forEach { onNodeWithTag(it).performClick() }
+        (accountEntries + drawerRecentQuizTag("q2") + DRAWER_FEEDBACK_TAG + DRAWER_SETTINGS_TAG).forEach { onNodeWithTag(it).performClick() }
 
         assertEquals(
             listOf(
@@ -189,6 +195,7 @@ class NavigationDrawerContentUiTest {
                 NavigationDrawerAction.OnGameHistoryClick,
                 NavigationDrawerAction.OnCreateQuizClick,
                 NavigationDrawerAction.OnRecentQuizClick("q2"),
+                NavigationDrawerAction.OnFeedbackClick,
                 NavigationDrawerAction.OnSettingsClick,
             ),
             actions,

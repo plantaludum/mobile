@@ -105,6 +105,17 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun theFeedbackEntryChangesNothing() = runTest(dispatcher) {
+        val viewModel = viewModel()
+
+        viewModel.onAction(SettingsAction.OnFeedbackClick)
+        settle()
+
+        assertEquals(SettingsState(version = "1.2.0"), viewModel.state.value)
+        assertEquals(emptyList(), events)
+    }
+
+    @Test
     fun theCardOfAGuestOpensTheChoiceWhichCanBeClosedWithoutOpeningAPage() = runTest(dispatcher) {
         val viewModel = viewModel()
 

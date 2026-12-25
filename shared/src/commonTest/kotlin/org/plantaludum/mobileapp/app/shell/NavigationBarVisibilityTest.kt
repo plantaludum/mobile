@@ -24,6 +24,11 @@ class NavigationBarVisibilityTest {
     }
 
     @Test
+    fun theFeedbackFormAndItsThankYouStateHideTheBar() {
+        assertFalse(showsNavigationBar { it == FeedbackRoute::class })
+    }
+
+    @Test
     fun otherScreensShowTheBar() {
         assertTrue(showsNavigationBar { it == ExploreRoute::class })
         assertTrue(showsNavigationBar { it == GamesRoute::class })

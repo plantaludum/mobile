@@ -26,7 +26,7 @@ class TopLevelDestinationTest {
     private fun pushedRoutes(origin: TopLevelDestination): List<Any> =
         listOf(
             QuizDetailRoute("q1", origin), FavoritesRoute(origin), ProfileRoute(origin), CreateQuizRoute(origin),
-            SettingsRoute(origin), AccountRoute(origin),
+            SettingsRoute(origin), AccountRoute(origin), FeedbackRoute(origin),
         )
 
     @Test
@@ -40,7 +40,7 @@ class TopLevelDestinationTest {
 
     @Test
     fun aPushedRouteWithoutAnOriginBelongsToExplore() {
-        listOf(QuizDetailRoute("q1"), FavoritesRoute(), ProfileRoute(), CreateQuizRoute(), SettingsRoute(), AccountRoute()).forEach { route ->
+        listOf(QuizDetailRoute("q1"), FavoritesRoute(), ProfileRoute(), CreateQuizRoute(), SettingsRoute(), AccountRoute(), FeedbackRoute()).forEach { route ->
             assertEquals(TopLevelDestination.Explore, selectedTab(originOf(route)) { it == route::class }, "$route")
         }
     }
@@ -53,6 +53,13 @@ class TopLevelDestinationTest {
             val chain = listOf(ProfileRoute(origin), SettingsRoute(originOf(ProfileRoute(origin))!!), AccountRoute(originOf(SettingsRoute(origin))!!))
             chain.forEach { route -> assertEquals(origin, originOf(route), "$route") }
             assertEquals(origin, selectedTab(originOf(chain.first())) { it == ProfileRoute::class })
+        }
+    }
+
+    @Test
+    fun theFeedbackFormOpenedFromTheSettingsNamesTheTabOfTheSettings() {
+        origins.forEach { origin ->
+            assertEquals(origin, originOf(FeedbackRoute(originOf(SettingsRoute(origin))!!)))
         }
     }
 

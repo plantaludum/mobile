@@ -22,6 +22,7 @@ import org.plantaludum.mobileapp.app.shell.PublicQuizzesRoute
 import org.plantaludum.mobileapp.app.shell.QuizDetailRoute
 import org.plantaludum.mobileapp.app.shell.RankingRoute
 import org.plantaludum.mobileapp.app.shell.SearchRoute
+import org.plantaludum.mobileapp.app.shell.FeedbackRoute
 import org.plantaludum.mobileapp.app.shell.SettingsRoute
 import org.plantaludum.mobileapp.app.shell.ShellRoute
 import org.plantaludum.mobileapp.app.shell.SpeciesSelectRoute
@@ -46,6 +47,8 @@ internal val ShellRoute.screenName: String
         is ProfileRoute -> "profile"
         is SettingsRoute -> "settings"
         is AccountRoute -> "account"
+        // The thank-you state is a step of this one destination.
+        is FeedbackRoute -> "feedback"
         is MyQuizzesRoute -> "my_quizzes"
         is GameHistoryRoute -> "game_history"
         is UserProfileRoute -> "user_profile"
@@ -82,6 +85,7 @@ internal val SCREEN_NAMES: List<Pair<KClass<*>, String>> = listOf(
     ProfileRoute::class to "profile",
     SettingsRoute::class to "settings",
     AccountRoute::class to "account",
+    FeedbackRoute::class to "feedback",
     MyQuizzesRoute::class to "my_quizzes",
     GameHistoryRoute::class to "game_history",
     UserProfileRoute::class to "user_profile",

@@ -22,7 +22,7 @@ class DrawerAvailabilityTest {
     @Test
     fun noPushedScreenOpensTheDrawer() {
         listOf(
-            ProfileRoute::class, SettingsRoute::class, AccountRoute::class, MyQuizzesRoute::class, GameHistoryRoute::class,
+            ProfileRoute::class, SettingsRoute::class, AccountRoute::class, FeedbackRoute::class, MyQuizzesRoute::class, GameHistoryRoute::class,
             UserProfileRoute::class, PublicQuizzesRoute::class,
             FavoritesRoute::class, CreateQuizRoute::class, SpeciesSelectRoute::class, QuizDetailRoute::class, GameRoute::class,
         ).forEach { route ->

@@ -8,6 +8,7 @@ import org.plantaludum.mobileapp.core.auth.di.authModule
 import org.plantaludum.mobileapp.core.database.di.databaseModule
 import org.plantaludum.mobileapp.features.explore.di.exploreModule
 import org.plantaludum.mobileapp.features.favorites.di.favoritesModule
+import org.plantaludum.mobileapp.features.feedback.di.feedbackModule
 import org.plantaludum.mobileapp.features.`my-quizzes`.di.myQuizzesModule
 import org.plantaludum.mobileapp.features.`quiz-create`.di.quizCreateModule
 import org.plantaludum.mobileapp.features.`quiz-detail`.di.quizDetailModule
@@ -21,6 +22,6 @@ import org.plantaludum.mobileapp.features.`species-select`.di.speciesSelectModul
 fun initKoin(config: KoinAppDeclaration? = null) {
     startKoin {
         config?.invoke(this)
-        modules(sharedModule, platformModule, databaseModule, analyticsModule, authModule, onboardingModule, exploreModule, searchModule, favoritesModule, quizDetailModule, quizPlayModule, quizCreateModule, speciesSelectModule, profileModule, myQuizzesModule, settingsModule, shellModule)
+        modules(sharedModule, platformModule, databaseModule, analyticsModule, authModule, onboardingModule, exploreModule, searchModule, favoritesModule, quizDetailModule, quizPlayModule, quizCreateModule, speciesSelectModule, profileModule, myQuizzesModule, settingsModule, feedbackModule, shellModule)
     }
 }

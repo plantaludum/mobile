@@ -30,6 +30,7 @@ The names are in `app/ScreenViews.kt`.
 | `profile` | Profile, of a guest or of an account |
 | `settings` | Settings |
 | `account` | Account |
+| `feedback` | Feedback form. Its thank-you state sends no view of its own |
 | `my_quizzes` | Quizzes of the signed-in user |
 | `game_history` | Game history of the signed-in user |
 | `user_profile` | Public profile of another account. The view carries neither the id nor the username of the account |

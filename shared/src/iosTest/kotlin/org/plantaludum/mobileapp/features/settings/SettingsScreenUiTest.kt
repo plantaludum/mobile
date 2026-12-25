@@ -29,6 +29,7 @@ import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTING
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_ACCOUNT_CARD_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_CREATE_ACCOUNT_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_CREDITS_TAG
+import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_FEEDBACK_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_LOG_IN_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_PRIVACY_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_SIGN_OUT_TAG
@@ -46,6 +47,8 @@ import plantaludum.shared.generated.resources.settings_cd_close
 import plantaludum.shared.generated.resources.settings_create_account
 import plantaludum.shared.generated.resources.settings_credits
 import plantaludum.shared.generated.resources.settings_credits_line
+import plantaludum.shared.generated.resources.settings_feedback
+import plantaludum.shared.generated.resources.settings_feedback_line
 import plantaludum.shared.generated.resources.settings_guest_line
 import plantaludum.shared.generated.resources.settings_preferences_title
 import plantaludum.shared.generated.resources.settings_usage_statistics
@@ -87,6 +90,8 @@ private class SettingsTexts {
     var privacyLine = ""
     var support = ""
     var supportLine = ""
+    var feedback = ""
+    var feedbackLine = ""
     var about = ""
     var version = ""
     var signOut = ""
@@ -114,6 +119,8 @@ private class SettingsTexts {
         preferencesTitle = stringResource(Res.string.settings_preferences_title)
         usageStatistics = stringResource(Res.string.settings_usage_statistics)
         usageStatisticsLine = stringResource(Res.string.settings_usage_statistics_line)
+        feedback = stringResource(Res.string.settings_feedback)
+        feedbackLine = stringResource(Res.string.settings_feedback_line)
         about = stringResource(Res.string.settings_about)
         version = stringResource(Res.string.settings_version, "1.2.0")
         signOut = stringResource(Res.string.sign_out)
@@ -218,10 +225,10 @@ class SettingsScreenUiTest {
     }
 
     @Test
-    fun theAboutGroupIsAHeadingFollowedByItsFourEntriesInOrder() = settingsTest(guest) { texts, _ ->
+    fun theAboutGroupIsAHeadingFollowedByItsFiveEntriesInOrder() = settingsTest(guest) { texts, _ ->
         // "About" is both the title of the group and its last entry: the tags tell them apart.
         assertTrue(onNodeWithTag(SETTINGS_ABOUT_TAG).performScrollTo().spoken() == listOf(texts.about, texts.version))
-        val tops = listOf(SETTINGS_CREDITS_TAG, SETTINGS_PRIVACY_TAG, SETTINGS_SUPPORT_TAG, SETTINGS_ABOUT_TAG)
+        val tops = listOf(SETTINGS_CREDITS_TAG, SETTINGS_PRIVACY_TAG, SETTINGS_SUPPORT_TAG, SETTINGS_FEEDBACK_TAG, SETTINGS_ABOUT_TAG)
             .map { onNodeWithTag(it).fetchSemanticsNode().positionInRoot.y }
         assertEquals(tops.sorted(), tops)
         assertTrue(texts.aboutTitle.isNotEmpty())
@@ -240,6 +247,21 @@ class SettingsScreenUiTest {
             entry.performClick()
         }
         assertEquals(emptyList(), actions)
+    }
+
+    @Test
+    fun theFeedbackEntryIsReadWithItsLineAsAButtonThatCanBeUsedForGuestsAndAccounts() {
+        listOf(guest, account).forEach { state ->
+            settingsTest(state) { texts, actions ->
+                val entry = onNodeWithTag(SETTINGS_FEEDBACK_TAG).performScrollTo().assertIsEnabled().assertHasClickAction()
+                assertEquals(listOf(texts.feedback, texts.feedbackLine), entry.spoken())
+                assertEquals(Role.Button, entry.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Role))
+                assertFalse(entry.has(SemanticsProperties.Disabled))
+
+                entry.performClick()
+                assertEquals(listOf<SettingsAction>(SettingsAction.OnFeedbackClick), actions)
+            }
+        }
     }
 
     @Test

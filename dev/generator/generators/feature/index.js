@@ -44,7 +44,7 @@ module.exports = class extends Generator {
     ].map((dir) => this.destinationPath(`${base}/${dir}`));
 
     this.log(`\n✔ Feature '${name}' created at ${base}`);
-    this.log(`  → register ${ctx.camel}Module in core/di/Modules.kt`);
+    this.log(`  → register ${ctx.camel}Module in core/di/initKoin.kt`);
     this.log(`  → add screens with: yo plantaludum:screen ${name} <screenName>\n`);
   }
 

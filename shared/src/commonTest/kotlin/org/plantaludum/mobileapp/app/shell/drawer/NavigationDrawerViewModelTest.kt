@@ -206,6 +206,7 @@ class NavigationDrawerViewModelTest {
 
         viewModel.onAction(NavigationDrawerAction.OnHeaderClick)
         viewModel.onAction(NavigationDrawerAction.OnRecentQuizClick("a"))
+        viewModel.onAction(NavigationDrawerAction.OnFeedbackClick)
         viewModel.onAction(NavigationDrawerAction.OnSettingsClick)
         settle()
 

@@ -11,7 +11,9 @@ import org.plantaludum.mobileapp.core.auth.browser.BrowserAuthenticator
 import org.plantaludum.mobileapp.core.auth.browser.CurrentActivityProvider
 import org.plantaludum.mobileapp.core.database.getDatabaseBuilder
 import org.plantaludum.mobileapp.core.domain.AppVersion
+import org.plantaludum.mobileapp.core.domain.DeviceInfo
 import org.plantaludum.mobileapp.core.domain.installedAppVersion
+import org.plantaludum.mobileapp.core.domain.installedDeviceInfo
 import org.plantaludum.mobileapp.core.network.AndroidConnectivityObserver
 import org.plantaludum.mobileapp.core.network.ConnectivityObserver
 import org.plantaludum.mobileapp.core.security.SecureStorage
@@ -33,6 +35,8 @@ actual val platformModule: Module
         single<ConnectivityObserver> { AndroidConnectivityObserver(androidContext()) }
 
         single<AppVersion> { installedAppVersion(androidContext()) }
+
+        single<DeviceInfo> { installedDeviceInfo() }
 
         // The SDK stays disabled on Android without the application.
         single { PostHogContext(androidApplication()) }

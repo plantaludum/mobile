@@ -50,6 +50,7 @@ import com.composables.icons.lucide.Info
 import com.composables.icons.lucide.LogIn
 import com.composables.icons.lucide.LogOut
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.MessageSquare
 import com.composables.icons.lucide.Shield
 import com.composables.icons.lucide.User
 import com.composables.icons.lucide.UserPlus
@@ -73,6 +74,8 @@ import plantaludum.shared.generated.resources.settings_create_account
 import plantaludum.shared.generated.resources.settings_credits
 import plantaludum.shared.generated.resources.settings_credits_line
 import plantaludum.shared.generated.resources.settings_guest_line
+import plantaludum.shared.generated.resources.settings_feedback
+import plantaludum.shared.generated.resources.settings_feedback_line
 import plantaludum.shared.generated.resources.settings_guest_name
 import plantaludum.shared.generated.resources.settings_log_in
 import plantaludum.shared.generated.resources.settings_preferences_title
@@ -91,6 +94,7 @@ internal const val SETTINGS_ACCOUNT_CARD_TAG = "settings-account-card"
 internal const val SETTINGS_CREDITS_TAG = "settings-credits"
 internal const val SETTINGS_PRIVACY_TAG = "settings-privacy"
 internal const val SETTINGS_SUPPORT_TAG = "settings-support"
+internal const val SETTINGS_FEEDBACK_TAG = "settings-feedback"
 internal const val SETTINGS_ABOUT_TAG = "settings-about"
 internal const val SETTINGS_USAGE_STATISTICS_TAG = "settings-usage-statistics"
 internal const val SETTINGS_SIGN_OUT_TAG = "settings-sign-out"
@@ -107,6 +111,7 @@ fun SettingsScreenRoot(
     contentPadding: PaddingValues = PaddingValues(),
     onClose: () -> Unit = {},
     onOpenAccount: () -> Unit = {},
+    onOpenFeedback: () -> Unit = {},
     onSignedIn: () -> Unit = {},
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
@@ -125,6 +130,7 @@ fun SettingsScreenRoot(
             when (action) {
                 SettingsAction.OnCloseClick -> onClose()
                 SettingsAction.OnAccountClick -> onOpenAccount()
+                SettingsAction.OnFeedbackClick -> onOpenFeedback()
                 else -> viewModel.onAction(action)
             }
         },
@@ -200,7 +206,8 @@ fun SettingsScreen(
             Column {
                 SettingsGroupTitle(stringResource(Res.string.settings_about_title))
                 SettingsGroup {
-                    // The three first entries have no screen yet. "About" opens nothing either.
+                    // "Credits", "Privacy" and "Support the project" have no screen yet. "About" opens
+                    // nothing either.
                     SettingsEntry(
                         icon = Lucide.FileText,
                         title = stringResource(Res.string.settings_credits),
@@ -224,6 +231,14 @@ fun SettingsScreen(
                         onClick = {},
                         enabled = false,
                         modifier = Modifier.testTag(SETTINGS_SUPPORT_TAG),
+                    )
+                    SettingsEntry(
+                        icon = Lucide.MessageSquare,
+                        title = stringResource(Res.string.settings_feedback),
+                        line = stringResource(Res.string.settings_feedback_line),
+                        onClick = { onAction(SettingsAction.OnFeedbackClick) },
+                        trailingIcon = Lucide.ChevronRight,
+                        modifier = Modifier.testTag(SETTINGS_FEEDBACK_TAG),
                     )
                     SettingsEntry(
                         icon = Lucide.Info,

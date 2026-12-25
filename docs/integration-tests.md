@@ -45,8 +45,9 @@ Under `shared/src/commonIntegrationTest/kotlin/org/plantaludum/mobileapp/integra
 | `harness/ShellReplies.kt` | The first page of Explore and the answers to what the app shell of a signed-in user sends by itself: the syncs and the profile of the account. |
 | `harness/*Test.kt` | Tests of the harness itself. |
 
-`androidDeviceTest` and `iosTest` only hold the `actual` Room builders, under the same
-`integration/harness` package. Never copy a scenario there.
+`androidDeviceTest` and `iosTest` hold the `actual` Room builders, under the same
+`integration/harness` package, and the tests of a platform `actual` that needs a device, such as
+`DeviceInfoAndroidTest`. Never copy a scenario there.
 
 ## Add a scenario
 
@@ -170,7 +171,7 @@ Write an integration scenario for a user action that crosses layers.
   `avatarPath = avatarPath(userId)` and look for `avatarUrl(avatarPath(userId))`, as `AvatarTest`
   does. A reply without `avatarPath` is an account without avatar.
 - **Koin**: never call `startKoin`. `TestApp` already loads the onboarding, explore, search,
-  favorites, quiz-detail, quiz-play, quiz-create, species-select, profile, my-quizzes, settings and shell modules. To show a screen
+  favorites, quiz-detail, quiz-play, quiz-create, species-select, profile, my-quizzes, settings, feedback and shell modules. To show a screen
   again with a new ViewModel, as after a relaunch, pass `koinViewModel(key = ...)` with a new
   key, as `WelcomePhotosTest` does. Scenarios run one after the
   other; do not run two `TestApp` at once.

@@ -49,6 +49,12 @@ sealed interface ShellRoute
  */
 @Serializable data class SettingsRoute(val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
 
+/**
+ * Feedback form and its thank-you state, pushed without the bottom bar from the drawer, with the
+ * tab under it as [origin], or from the settings, whose [origin] it takes.
+ */
+@Serializable data class FeedbackRoute(val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
+
 /** Account of the signed-in user, pushed without the bottom bar from the settings or from the profile, whose [origin] it takes. */
 @Serializable data class AccountRoute(val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
 
@@ -98,6 +104,7 @@ internal fun originOf(route: Any?): TopLevelDestination? = when (route) {
     is GameHistoryRoute -> route.origin
     is SettingsRoute -> route.origin
     is AccountRoute -> route.origin
+    is FeedbackRoute -> route.origin
     is CreateQuizRoute -> route.origin
     is UserProfileRoute -> route.origin
     is PublicQuizzesRoute -> route.origin

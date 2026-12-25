@@ -53,7 +53,7 @@ class NavigationDrawerViewModel(
             NavigationDrawerAction.OnHeaderClick, NavigationDrawerAction.OnFavoritesClick,
             NavigationDrawerAction.OnMyQuizzesClick, NavigationDrawerAction.OnGameHistoryClick,
             NavigationDrawerAction.OnCreateQuizClick, is NavigationDrawerAction.OnRecentQuizClick,
-            NavigationDrawerAction.OnSettingsClick -> Unit
+            NavigationDrawerAction.OnFeedbackClick, NavigationDrawerAction.OnSettingsClick -> Unit
         }
     }
 }

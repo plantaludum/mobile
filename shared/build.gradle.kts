@@ -191,8 +191,9 @@ buildkonfig {
         buildConfigField(STRING, "ANALYTICS_KEY", analyticsKey)
         buildConfigField(STRING, "ANALYTICS_HOST", "https://eu.i.posthog.com")
         buildConfigField(BOOLEAN, "ANALYTICS_DEBUG", analyticsDebug.toString())
-        // Sent with every event, so that the figures of the development builds can be set apart.
-        buildConfigField(STRING, "ANALYTICS_ENVIRONMENT", "dev")
+        // Sent with every usage event and every feedback, so that what comes from the development
+        // builds can be set apart.
+        buildConfigField(STRING, "ENVIRONMENT", "dev")
     }
 
     defaultConfigs("dev") {
@@ -203,7 +204,7 @@ buildkonfig {
     defaultConfigs("prod") {
         buildConfigField(STRING, "KEYCLOAK_BASE_URL", "https://auth.plantaludum.org")
         buildConfigField(STRING, "API_BASE_URL", "https://api.plantaludum.org")
-        buildConfigField(STRING, "ANALYTICS_ENVIRONMENT", "prod")
+        buildConfigField(STRING, "ENVIRONMENT", "prod")
     }
 
     // Android emulator reaches the host machine at 10.0.2.2 (Keycloak stays on

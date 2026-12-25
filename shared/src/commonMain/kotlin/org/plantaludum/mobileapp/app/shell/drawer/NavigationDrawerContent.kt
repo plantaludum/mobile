@@ -39,6 +39,7 @@ import com.composables.icons.lucide.Heart
 import com.composables.icons.lucide.History
 import com.composables.icons.lucide.List as ListIcon
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.MessageSquare
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.User
@@ -49,6 +50,7 @@ import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.create_menu_quiz
 import plantaludum.shared.generated.resources.drawer_favorites
+import plantaludum.shared.generated.resources.drawer_feedback
 import plantaludum.shared.generated.resources.drawer_username_view_profile
 import plantaludum.shared.generated.resources.drawer_view_profile
 import plantaludum.shared.generated.resources.games_recent_title
@@ -68,6 +70,7 @@ const val DRAWER_MY_QUIZZES_TAG = "navigation-drawer-my-quizzes"
 const val DRAWER_GAME_HISTORY_TAG = "navigation-drawer-game-history"
 const val DRAWER_CREATE_QUIZ_TAG = "navigation-drawer-create-quiz"
 const val DRAWER_RECENT_TITLE_TAG = "navigation-drawer-recent-title"
+const val DRAWER_FEEDBACK_TAG = "navigation-drawer-feedback"
 const val DRAWER_SETTINGS_TAG = "navigation-drawer-settings"
 
 fun drawerRecentQuizTag(quizId: String) = "navigation-drawer-recent-$quizId"
@@ -84,7 +87,8 @@ fun NavigationDrawerContent(
 ) {
     ModalDrawerSheet(modifier = modifier.testTag(DRAWER_SHEET_TAG)) {
         Column(modifier = Modifier.fillMaxHeight().padding(12.dp)) {
-            // "Settings" stays at the bottom of the sheet: only what is above it scrolls on a short screen.
+            // "Send feedback" and "Settings" stay at the bottom of the sheet: only what is above them
+            // scrolls on a short screen.
             Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 DrawerHeader(state.profile, state.avatarUrl, onClick = { onAction(NavigationDrawerAction.OnHeaderClick) })
                 if (state.profile == null) {
@@ -143,6 +147,12 @@ fun NavigationDrawerContent(
                     }
                 }
             }
+            DrawerEntry(
+                label = stringResource(Res.string.drawer_feedback),
+                icon = Lucide.MessageSquare,
+                tag = DRAWER_FEEDBACK_TAG,
+                onClick = { onAction(NavigationDrawerAction.OnFeedbackClick) },
+            )
             DrawerEntry(
                 label = stringResource(Res.string.settings_title),
                 icon = Lucide.Settings,

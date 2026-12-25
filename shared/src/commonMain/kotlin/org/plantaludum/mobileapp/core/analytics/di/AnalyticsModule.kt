@@ -48,7 +48,7 @@ val analyticsModule = module {
                 key = key,
                 host = BuildKonfig.ANALYTICS_HOST,
                 debug = BuildKonfig.ANALYTICS_DEBUG,
-                environment = BuildKonfig.ANALYTICS_ENVIRONMENT,
+                environment = BuildKonfig.ENVIRONMENT,
                 context = get(),
             )
         }

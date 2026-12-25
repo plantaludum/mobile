@@ -30,6 +30,7 @@ class RouteArgumentsTest {
                 composable<ProfileRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<ProfileRoute>() }
                 composable<SettingsRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<SettingsRoute>() }
                 composable<AccountRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<AccountRoute>() }
+                composable<FeedbackRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<FeedbackRoute>() }
                 composable<FavoritesRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<FavoritesRoute>() }
                 composable<MyQuizzesRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<MyQuizzesRoute>() }
                 composable<GameHistoryRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<GameHistoryRoute>() }
@@ -42,7 +43,7 @@ class RouteArgumentsTest {
         }
         val origin = TopLevelDestination.Games
         val routes = listOf(
-            ProfileRoute(origin), SettingsRoute(origin), AccountRoute(origin), FavoritesRoute(origin),
+            ProfileRoute(origin), SettingsRoute(origin), AccountRoute(origin), FeedbackRoute(origin), FavoritesRoute(origin),
             MyQuizzesRoute(origin), GameHistoryRoute(origin),
             // A name is free text: it travels in the route with what a path would read as a separator.
             UserProfileRoute("user-1", "flora montana/é?&", origin), PublicQuizzesRoute("user-1", "flora montana/é?&", origin),
