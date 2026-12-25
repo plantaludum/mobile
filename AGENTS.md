@@ -102,7 +102,7 @@ Run Gradle from the repository root.
 - Shared integration tests on an Android emulator: `./gradlew :shared:connectedAndroidTest`
 - Shared tests on iOS: `./gradlew :shared:iosSimulatorArm64Test`
 
-The GBIF SDK comes from GitHub Packages. It needs `gpr.user` and `gpr.key` in `local.properties`,
+The GBIF SDK comes from GitHub Packages. It needs `gpr.user` and `gpr.key` in `~/.gradle/gradle.properties`,
 or `GITHUB_ACTOR` and `GITHUB_TOKEN`.
 
 The `dev` flavor expects the API on port 8081, at `10.0.2.2` from the Android emulator. Start it from
