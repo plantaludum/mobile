@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.features.profile
 
+import kotlin.test.assertNull
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -210,6 +211,34 @@ class UserProfileViewModelTest {
 
         assertEquals(listOf("Quiz a"), credits.map(PhotoCredit::title))
         assertTrue(credits.single().credit.isNotBlank())
+    }
+
+    @Test
+    fun theFirstLetterIsShownUntilTheProfileGivesTheAvatarAddress() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        repository.beforeFigures = { gate.await() }
+        repository.figures = Result.Success(userProfileFigures(avatarUrl = "https://api.example.org/api/v1/user-profiles/author-0001/avatar?v=2"))
+
+        val viewModel = opened()
+
+        assertNull(viewModel.state.value.avatarUrl)
+        assertEquals("F", viewModel.state.value.initial)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals("https://api.example.org/api/v1/user-profiles/author-0001/avatar?v=2", viewModel.state.value.avatarUrl)
+        assertEquals("F", viewModel.state.value.initial)
+    }
+
+    @Test
+    fun aProfileWithoutAnAvatarAddressKeepsTheFirstLetter() = runTest(dispatcher) {
+        repository.figures = Result.Success(userProfileFigures(avatarUrl = null))
+
+        val viewModel = opened()
+
+        assertNull(viewModel.state.value.avatarUrl)
+        assertEquals("F", viewModel.state.value.initial)
     }
 
     @Test

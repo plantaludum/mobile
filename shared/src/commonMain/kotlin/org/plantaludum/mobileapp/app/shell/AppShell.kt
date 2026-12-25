@@ -45,6 +45,7 @@ import org.plantaludum.mobileapp.features.`quiz-play`.presentation.history.GameH
 import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesCandidate
 import org.plantaludum.mobileapp.features.`species-select`.presentation.SpeciesSelectScreenRoot
 import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.QuizDetailScreenRoot
+import org.plantaludum.mobileapp.features.profile.data.AccountProfileSessionRefresh
 import org.plantaludum.mobileapp.features.profile.presentation.ProfileScreenRoot
 import org.plantaludum.mobileapp.features.profile.presentation.publicquizzes.PublicQuizzesScreenRoot
 import org.plantaludum.mobileapp.features.profile.presentation.user.UserProfileScreenRoot
@@ -120,6 +121,7 @@ fun AppShell(
     koinInject<FavoriteSessionSync>()
     val gameSync = koinInject<GameSync>()
     koinInject<GameSyncTriggers>()
+    koinInject<AccountProfileSessionRefresh>()
     val scope = rememberCoroutineScope()
     val connectionMonitor = koinInject<ConnectionMonitor>()
     // Coming back to the foreground is one of the triggers that sends the favorites and the games that wait.

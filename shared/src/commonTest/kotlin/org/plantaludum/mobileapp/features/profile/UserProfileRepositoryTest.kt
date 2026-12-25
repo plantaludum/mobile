@@ -126,6 +126,20 @@ class UserProfileRepositoryTest {
     }
 
     @Test
+    fun theAvatarAddressIsMadeAbsoluteAndAMissingOrBlankOneIsNone() = runTest {
+        remote.profile = Result.Success(userProfileDto(avatarUrl = "/api/v1/user-profiles/$AUTHOR/avatar?v=2"))
+        val address = (repository.figures(AUTHOR) as Result.Success).data.profile.avatarUrl
+        assertEquals(true, address?.endsWith("/api/v1/user-profiles/$AUTHOR/avatar?v=2"))
+        assertEquals(true, address?.contains("://"))
+
+        remote.profile = Result.Success(userProfileDto(avatarUrl = null))
+        assertNull((repository.figures(AUTHOR) as Result.Success).data.profile.avatarUrl)
+
+        remote.profile = Result.Success(userProfileDto(avatarUrl = ""))
+        assertNull((repository.figures(AUTHOR) as Result.Success).data.profile.avatarUrl)
+    }
+
+    @Test
     fun aDayOfTheWeekThatCannotBeReadFailsTheFigures() = runTest {
         val week = statisticsDto().week
         remote.statistics = Result.Success(statisticsDto().copy(week = week.take(6) + week.last().copy(date = "sunday")))

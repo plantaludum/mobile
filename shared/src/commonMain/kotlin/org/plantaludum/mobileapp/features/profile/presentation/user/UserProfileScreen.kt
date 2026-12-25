@@ -159,6 +159,7 @@ private fun UserProfileContent(state: UserProfileState, onAction: (UserProfileAc
         ProfileHero(
             name = state.username,
             caption = (figures as? UserFigures.Loaded)?.figures?.memberSince?.let { memberSinceText(it) },
+            avatarUrl = state.avatarUrl,
         ) {
             Text(
                 text = state.initial,

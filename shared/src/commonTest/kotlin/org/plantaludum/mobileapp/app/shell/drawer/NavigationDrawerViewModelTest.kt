@@ -20,6 +20,7 @@ import org.plantaludum.mobileapp.core.auth.service.ProfileSource
 import org.plantaludum.mobileapp.core.auth.service.TestAuthenticator
 import org.plantaludum.mobileapp.core.auth.service.testIdToken
 import org.plantaludum.mobileapp.core.auth.service.testSessionRepository
+import org.plantaludum.mobileapp.core.data.FakeAccountAvatarSource
 import org.plantaludum.mobileapp.features.`quiz-play`.FakeQuizGameRepository
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameLevel
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameSettings
@@ -57,6 +58,7 @@ class NavigationDrawerViewModelTest {
     private val profile = SwitchableProfile()
     private val auth = TestAuthenticator()
     private val games = FakeQuizGameRepository()
+    private val avatars = FakeAccountAvatarSource()
     private val events = mutableListOf<NavigationDrawerEvent>()
 
     private val tokens = TokenSet("access", "refresh", testIdToken("user-a", "alex"), Clock.System.now() + 5.minutes)
@@ -68,7 +70,7 @@ class NavigationDrawerViewModelTest {
     }
 
     private fun TestScope.viewModel(): NavigationDrawerViewModel {
-        val viewModel = NavigationDrawerViewModel(profile, games, testSessionRepository(auth, backgroundScope))
+        val viewModel = NavigationDrawerViewModel(profile, games, testSessionRepository(auth, backgroundScope), avatars)
         backgroundScope.launch { viewModel.events.collect { events += it } }
         settle()
         return viewModel
@@ -105,6 +107,28 @@ class NavigationDrawerViewModelTest {
         settle()
 
         assertEquals(alex, viewModel.state.value.profile)
+    }
+
+    @Test
+    fun theAvatarFollowsTheAddressKeptForTheAccount() = runTest(dispatcher) {
+        profile.current.value = alex
+        val viewModel = viewModel()
+        assertNull(viewModel.state.value.avatarUrl)
+
+        avatars.url.value = "https://api.example.org/api/v1/user-profiles/user-a/avatar?v=1"
+        settle()
+        assertEquals("https://api.example.org/api/v1/user-profiles/user-a/avatar?v=1", viewModel.state.value.avatarUrl)
+
+        avatars.url.value = null
+        settle()
+        assertNull(viewModel.state.value.avatarUrl)
+    }
+
+    @Test
+    fun aGuestHasNoAvatarEvenWhileAnAddressIsStillGiven() = runTest(dispatcher) {
+        avatars.url.value = "https://api.example.org/api/v1/user-profiles/user-a/avatar?v=1"
+
+        assertNull(viewModel().state.value.avatarUrl)
     }
 
     @Test

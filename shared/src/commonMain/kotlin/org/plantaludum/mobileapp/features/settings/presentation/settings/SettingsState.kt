@@ -19,6 +19,8 @@ data class SettingsAccount(
     val username: String,
     /** Fallback of the avatar, as on the avatar button. */
     val initials: String,
+    /** The avatar of the account; null until an address is kept for it. */
+    val avatarUrl: String? = null,
 )
 
 sealed interface SettingsAction {

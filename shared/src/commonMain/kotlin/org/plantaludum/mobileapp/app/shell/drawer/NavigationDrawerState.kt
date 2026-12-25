@@ -11,6 +11,8 @@ const val DRAWER_RECENT_QUIZ_LIMIT = 3
  */
 data class NavigationDrawerState(
     val profile: UserProfile? = null,
+    /** The avatar of the account; null for a guest and until an address is kept for the account. */
+    val avatarUrl: String? = null,
     val recentQuizzes: List<DrawerQuiz> = emptyList(),
     val isLoggingIn: Boolean = false,
 )

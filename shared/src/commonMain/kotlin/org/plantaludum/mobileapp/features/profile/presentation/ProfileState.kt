@@ -26,6 +26,8 @@ sealed interface ProfileState {
         val myQuizzes: ProfileSection<MyQuizzesPreview> = ProfileSection.Loading,
         /** The last finished games of the account, the latest first. */
         val lastGames: ProfileSection<List<PastGame>> = ProfileSection.Loading,
+        /** The avatar of the account; null until an address is kept for it. */
+        val avatarUrl: String? = null,
     ) : ProfileState {
         /** The credit of every photo of the two sections, each too small to carry it. */
         val photoCredits: List<PhotoCredit>

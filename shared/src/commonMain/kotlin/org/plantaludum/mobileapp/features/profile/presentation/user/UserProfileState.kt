@@ -15,11 +15,13 @@ data class UserProfileState(
     val figures: UserFigures = UserFigures.Loading,
     /** The latest public quizzes of the account with their number. It never waits for [figures]. */
     val quizzes: ProfileSection<PublicQuizPage> = ProfileSection.Loading,
+    /** The avatar of the account; null until the profile is received, and when the server gives none. */
+    val avatarUrl: String? = null,
 ) {
     /** The account no longer exists: the screen then shows nothing else, even a section that was received. */
     val isNotFound: Boolean get() = figures == UserFigures.NotFound
 
-    /** What the avatar shows. */
+    /** What the avatar shows without an image. */
     val initial: String get() = username.trim().take(1).uppercase()
 
     /**

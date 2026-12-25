@@ -39,10 +39,10 @@ Under `shared/src/commonIntegrationTest/kotlin/org/plantaludum/mobileapp/integra
 | `harness/IntegrationTest.kt` | `integrationTest { }` and its scope: `setScreen`, `label`, `awaitText`, `awaitNoText`, `awaitCalls`, `waitUntil`. |
 | `harness/TestApp.kt` | The isolated application: Koin modules and the replaced edges. |
 | `harness/ScriptedApi.kt` | `Reply` and the scripted HTTP engine. |
-| `harness/TestImages.kt` | The fake image loader. |
-| `harness/AccountProfileReplies.kt` | The replies of the two endpoints that a screen of a signed-in user asks for. |
+| `harness/TestImages.kt` | The fake image loader, which records every image request. |
+| `harness/AccountProfileReplies.kt` | The replies of the two endpoints that the app asks for when a session starts and that a screen of a signed-in user asks for, and the avatar addresses. |
 | `harness/ProfileSectionReplies.kt` | The replies of the two sections of the profile of a signed-in user, and the JSON of a quiz, a game and a page. |
-| `harness/ShellReplies.kt` | The first page of Explore and the answers to the syncs that the app shell of a signed-in user sends by itself. |
+| `harness/ShellReplies.kt` | The first page of Explore and the answers to what the app shell of a signed-in user sends by itself: the syncs and the profile of the account. |
 | `harness/*Test.kt` | Tests of the harness itself. |
 
 `androidDeviceTest` and `iosTest` only hold the `actual` Room builders, under the same
@@ -94,8 +94,11 @@ Write an integration scenario for a user action that crosses layers.
   as it is asked and is left out of `api.calls`.
 - **App shell**: a scenario that crosses the navigation passes `AppShell()` to `setScreen`, as
   `NavigationDrawerTest` does. The shell opens on Explore, so give it `Reply(FEED_PATH, ...)`,
-  and for a signed-in user `ambient = shellSyncReplies()` (`harness/ShellReplies.kt`): the
-  favorites and the games of the account are asked at the sign-in and at each resume. The
+  and for a signed-in user `ambient = shellSyncReplies(subject)` (`harness/ShellReplies.kt`): the
+  favorites and the games of the account are asked at the sign-in and at each resume, and the
+  profile of the account once when the session starts. A scenario about that profile request
+  scripts it with `accountProfileReplies(subject, ...)`: a scripted reply is served before an
+  ambient one. The
   network never changes (`FakeConnectivityObserver`). The closed navigation drawer has no
   semantics, so find its entries only after the menu button was tapped.
 - **Consent**: the production consent to usage statistics runs in every scenario, over the
@@ -161,7 +164,11 @@ Write an integration scenario for a user action that crosses layers.
   disabled, and only what is asked while it is enabled counts as sent. Check a consent rule on
   `app.analytics.enabled` and on these lists, never on a request.
 - **Images**: every URL loads a blank image without network. Pass
-  `integrationTest(failingImages = setOf(url))` for a download failure.
+  `integrationTest(failingImages = setOf(url))` for a download failure. `app.imageRequests`
+  lists every image the app asked for, with its address and the names of its HTTP headers.
+  An avatar is hidden from the semantics tree, so check it there: give the profile reply an
+  `avatarPath = avatarPath(userId)` and look for `avatarUrl(avatarPath(userId))`, as `AvatarTest`
+  does. A reply without `avatarPath` is an account without avatar.
 - **Koin**: never call `startKoin`. `TestApp` already loads the onboarding, explore, search,
   favorites, quiz-detail, quiz-play, quiz-create, species-select, profile, my-quizzes, settings and shell modules. To show a screen
   again with a new ViewModel, as after a relaunch, pass `koinViewModel(key = ...)` with a new

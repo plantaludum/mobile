@@ -7,6 +7,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import org.plantaludum.api.sdk.model.OwnUserProfileDtoOut
 import org.plantaludum.api.sdk.model.UserQuizStatisticsDtoOut
+import org.plantaludum.mobileapp.core.data.absoluteApiUrl
 import org.plantaludum.mobileapp.core.database.profile.AccountProfileEntity
 import org.plantaludum.mobileapp.features.profile.domain.AccountProfile
 import org.plantaludum.mobileapp.features.profile.domain.AccountWeekDay
@@ -37,6 +38,7 @@ internal fun toEntityOrNull(
         completedGameCount = statistics.completedGameCount,
         weekJson = json.encodeToString(weekSerializer, statistics.week.map { WeekDayJson(it.date, it.completedGameCount) }),
         fetchedAt = fetchedAt.toEpochMilliseconds(),
+        avatarUrl = absoluteApiUrl(profile.avatarUrl),
     )
 }
 
@@ -53,5 +55,6 @@ internal fun AccountProfileEntity.toAccountProfile(): AccountProfile {
         completedGameCount = completedGameCount,
         week = week,
         fetchedAt = Instant.fromEpochMilliseconds(fetchedAt),
+        avatarUrl = avatarUrl,
     )
 }

@@ -64,7 +64,11 @@ class UserProfileViewModel(
             val answer = profiles.figures(userId)
             _state.update { state ->
                 when (answer) {
-                    is Result.Success -> state.copy(username = answer.data.profile.username, figures = UserFigures.Loaded(answer.data.toFigures()))
+                    is Result.Success -> state.copy(
+                        username = answer.data.profile.username,
+                        avatarUrl = answer.data.profile.avatarUrl,
+                        figures = UserFigures.Loaded(answer.data.toFigures()),
+                    )
                     is Result.Error -> state.copy(
                         figures = when (answer.error) {
                             UserProfileError.NOT_FOUND -> UserFigures.NotFound

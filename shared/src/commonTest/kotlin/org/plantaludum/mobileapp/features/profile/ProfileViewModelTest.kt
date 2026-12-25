@@ -455,6 +455,44 @@ class ProfileViewModelTest {
     }
 
     @Test
+    fun theAvatarIsTheAddressKeptForTheAccountAndFollowsIt() = runTest(dispatcher) {
+        accountProfiles.kept.value = accountProfile(avatarUrl = "https://api.example.org/api/v1/user-profiles/user-a/avatar?v=1")
+        val viewModel = accountViewModel()
+        assertEquals("https://api.example.org/api/v1/user-profiles/user-a/avatar?v=1", viewModel.account.avatarUrl)
+        assertEquals("AM", viewModel.account.initials)
+
+        accountProfiles.kept.value = accountProfile(avatarUrl = "https://api.example.org/api/v1/user-profiles/user-a/avatar?v=12")
+        settle()
+        assertEquals("https://api.example.org/api/v1/user-profiles/user-a/avatar?v=12", viewModel.account.avatarUrl)
+    }
+
+    @Test
+    fun anAccountWithNothingKeptOrWithoutAnAddressHasNoAvatar() = runTest(dispatcher) {
+        val answer = pending()
+        val viewModel = accountViewModel()
+        assertNull(viewModel.account.avatarUrl)
+
+        accountProfiles.kept.value = accountProfile(avatarUrl = null)
+        answer.complete(Result.Success(Unit))
+        settle()
+        assertNull(viewModel.account.avatarUrl)
+    }
+
+    @Test
+    fun anotherAccountNeverGetsTheAvatarOfThePreviousOne() = runTest(dispatcher) {
+        accountProfiles.kept.value = accountProfile(avatarUrl = "https://api.example.org/api/v1/user-profiles/user-a/avatar?v=1")
+        val viewModel = accountViewModel()
+
+        // The repository gives the row of the new account, here none.
+        accountProfiles.kept.value = null
+        profile.current.value = UserProfile("user-b", "Bea Roux", "bea", null, null, "Bea", "Roux")
+        settle()
+
+        assertEquals("bea", viewModel.account.username)
+        assertNull(viewModel.account.avatarUrl)
+    }
+
+    @Test
     fun aNewUsernameIsShownWithTheContentKept() = runTest(dispatcher) {
         accountProfiles.kept.value = accountProfile()
         val viewModel = accountViewModel()

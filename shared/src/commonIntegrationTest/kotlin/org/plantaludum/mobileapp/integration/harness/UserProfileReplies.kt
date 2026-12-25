@@ -18,7 +18,8 @@ internal const val PUBLIC_QUIZZES_SIZE = 20
 /**
  * The three answers that the profile of another account asks for when it opens: the profile, the
  * play figures and the latest public quizzes. [week] holds the finished games of the current
- * week, from Monday.
+ * week, from Monday. [avatarPath] is the avatar address of the answer; null for an account
+ * without one.
  */
 internal fun userProfileReplies(
     userId: String,
@@ -28,11 +29,13 @@ internal fun userProfileReplies(
     week: List<Int> = List(7) { 0 },
     quizzes: List<String> = emptyList(),
     quizTotal: Int = quizzes.size,
+    avatarPath: String? = null,
 ): List<Reply> {
+    val avatar = avatarPath?.let { "\"$it\"" } ?: "null"
     val since = memberSince?.let { "\"$it\"" } ?: "null"
     val days = WEEK_OF_TIME_ZERO.zip(week).joinToString(",") { (date, count) -> """{"date":"$date","completedGameCount":$count}""" }
     return listOf(
-        Reply(userProfilePath(userId), """{"id":"$userId","username":"$username","memberSince":$since}"""),
+        Reply(userProfilePath(userId), """{"id":"$userId","username":"$username","memberSince":$since,"avatarUrl":$avatar}"""),
         Reply(userStatisticsPath(userId), """{"completedGameCount":$completedGameCount,"week":[$days]}"""),
         Reply(publicQuizzesPath(userId, USER_PROFILE_QUIZZES_SIZE), pageJson(quizzes, quizTotal, USER_PROFILE_QUIZZES_SIZE)),
     )

@@ -16,6 +16,8 @@ data class PublicUserProfile(
     val username: String,
     /** Null when the server gives no date, or one that cannot be read. */
     val memberSince: Instant?,
+    /** Absolute address of the avatar image; null when the server gave none. */
+    val avatarUrl: String? = null,
 )
 
 /** How much an account played, as anyone may read it. */

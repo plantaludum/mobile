@@ -26,6 +26,7 @@ import org.plantaludum.mobileapp.core.auth.service.SessionRepository
 import org.plantaludum.mobileapp.core.auth.service.TestAuthenticator
 import org.plantaludum.mobileapp.core.auth.service.testIdToken
 import org.plantaludum.mobileapp.core.auth.service.testSessionRepository
+import org.plantaludum.mobileapp.core.data.FakeAccountAvatarSource
 import org.plantaludum.mobileapp.core.domain.AppVersion
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SettingsAccount
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SettingsAction
@@ -60,6 +61,7 @@ class SettingsViewModelTest {
     private val events = mutableListOf<SettingsEvent>()
     private lateinit var session: SessionRepository
     private val consentStore = FakeConsentStore()
+    private val avatars = FakeAccountAvatarSource()
     private val analytics = RecordingAnalytics()
 
     // The collector of the events is background work, which advanceUntilIdle alone leaves waiting.
@@ -82,7 +84,7 @@ class SettingsViewModelTest {
             scope = backgroundScope,
         )
         settle()
-        val viewModel = SettingsViewModel(session, session, AppVersion { "1.2.0" }, consent)
+        val viewModel = SettingsViewModel(session, session, AppVersion { "1.2.0" }, consent, avatars)
         backgroundScope.launch { viewModel.state.collect {} }
         backgroundScope.launch { viewModel.events.collect { events += it } }
         settle()
@@ -170,6 +172,38 @@ class SettingsViewModelTest {
         assertEquals(0, auth.loginCalls)
         assertEquals(SettingsState(version = "1.2.0", isAuthenticating = true), viewModel.state.value)
         browser.completeExceptionally(AuthException.Cancelled())
+    }
+
+    @Test
+    fun theAccountCardFollowsTheAddressKeptForTheAccount() = runTest(dispatcher) {
+        val viewModel = viewModel(signedIn = true)
+        assertNull(viewModel.state.value.account?.avatarUrl)
+
+        avatars.url.value = "https://api.example.org/api/v1/user-profiles/user-a/avatar?v=1"
+        settle()
+
+        assertEquals(SettingsAccount("alex", "A", avatarUrl = "https://api.example.org/api/v1/user-profiles/user-a/avatar?v=1"), viewModel.state.value.account)
+    }
+
+    @Test
+    fun aGuestHasNoAccountWhateverTheAddressGiven() = runTest(dispatcher) {
+        avatars.url.value = "https://api.example.org/api/v1/user-profiles/user-a/avatar?v=1"
+
+        assertNull(viewModel().state.value.account)
+    }
+
+    @Test
+    fun theAccountThatSignsOutKeepsItsAvatarOnScreen() = runTest(dispatcher) {
+        avatars.url.value = "https://api.example.org/api/v1/user-profiles/user-a/avatar?v=1"
+        val viewModel = viewModel(signedIn = true)
+        viewModel.onAction(SettingsAction.OnSignOutClick)
+
+        viewModel.onAction(SettingsAction.OnSignOutConfirm)
+        // The address leaves with the session.
+        avatars.url.value = null
+        settle()
+
+        assertEquals(SettingsAccount("alex", "A", avatarUrl = "https://api.example.org/api/v1/user-profiles/user-a/avatar?v=1"), viewModel.state.value.account)
     }
 
     @Test

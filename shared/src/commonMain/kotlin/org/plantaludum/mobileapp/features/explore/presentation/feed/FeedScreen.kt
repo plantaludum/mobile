@@ -55,6 +55,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.plantaludum.mobileapp.core.auth.components.AvatarButton
+import org.plantaludum.mobileapp.core.auth.components.accountAvatarUrl
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
 import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
 import org.plantaludum.mobileapp.features.explore.presentation.feed.components.CreationFabMenu
@@ -107,6 +108,7 @@ fun FeedScreenRoot(
             }
         },
         contentPadding = contentPadding,
+        avatarUrl = accountAvatarUrl(),
     )
 }
 
@@ -115,6 +117,8 @@ fun FeedScreen(
     state: FeedState,
     onAction: (FeedAction) -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
+    /** The avatar of the signed-in account, shown on the avatar button. */
+    avatarUrl: String? = null,
 ) {
     // Collapses to the small height while scrolled, expands again only at the top.
     val scrollBehavior =
@@ -170,6 +174,7 @@ fun FeedScreen(
                     ConnectionStatusIcon()
                     AvatarButton(
                         profile = state.profile,
+                        avatarUrl = avatarUrl,
                         onClick = { onAction(FeedAction.OnProfileClick) },
                         modifier = Modifier.padding(end = 16.dp),
                     )

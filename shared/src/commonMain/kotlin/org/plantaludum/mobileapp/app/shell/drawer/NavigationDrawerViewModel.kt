@@ -13,13 +13,18 @@ import org.plantaludum.mobileapp.core.analytics.AuthOrigin
 import org.plantaludum.mobileapp.core.auth.service.AuthenticationAttempt
 import org.plantaludum.mobileapp.core.auth.service.ProfileSource
 import org.plantaludum.mobileapp.core.auth.service.SessionRepository
+import org.plantaludum.mobileapp.core.data.AccountAvatarSource
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.QuizGameRepository
 
-/** Navigation drawer of the shell, built from the session and the games of the device only: it never uses the network. */
+/**
+ * Navigation drawer of the shell, built from the session and from what the device keeps: it sends
+ * no request itself. Only the avatar image is loaded from its address.
+ */
 class NavigationDrawerViewModel(
     profileSource: ProfileSource,
     games: QuizGameRepository,
     private val session: SessionRepository,
+    avatars: AccountAvatarSource,
 ) : ViewModel() {
 
     private val authentication = AuthenticationAttempt()
@@ -29,9 +34,11 @@ class NavigationDrawerViewModel(
 
     // Eagerly, because the drawer is opened long after the shell is shown and must then be up to date at once.
     val state: StateFlow<NavigationDrawerState> =
-        combine(profileSource.profile, games.recentQuizzes, authentication.inProgress) { profile, recent, loggingIn ->
+        combine(profileSource.profile, avatars.observe(), games.recentQuizzes, authentication.inProgress) { profile, avatarUrl, recent, loggingIn ->
             NavigationDrawerState(
                 profile = profile,
+                // The address follows the account a moment after the session does.
+                avatarUrl = avatarUrl.takeIf { profile != null },
                 recentQuizzes = recent.take(DRAWER_RECENT_QUIZ_LIMIT).map { DrawerQuiz(it.quizId, it.quizName) },
                 isLoggingIn = loggingIn,
             )

@@ -14,8 +14,10 @@ import org.plantaludum.gbif.sdk.GbifClient
 import org.plantaludum.mobileapp.config.BuildKonfig
 import org.plantaludum.mobileapp.core.auth.service.SessionRepository
 import org.plantaludum.mobileapp.core.data.AUTHENTICATED_CLIENT
+import org.plantaludum.mobileapp.core.data.AccountAvatarSource
 import org.plantaludum.mobileapp.core.data.ApiClient
 import org.plantaludum.mobileapp.core.data.HttpClientFactory
+import org.plantaludum.mobileapp.core.data.StoredAccountAvatarSource
 import org.plantaludum.mobileapp.core.domain.Calendar
 import org.plantaludum.mobileapp.core.domain.SystemCalendar
 import org.plantaludum.mobileapp.core.domain.SystemTimeProvider
@@ -84,4 +86,5 @@ val sharedModule = module {
     // shares this one.
     single<DataStore<Preferences>> { createPreferencesDataStore(dataStorePath()) }
     single<UserPreferences> { DataStoreUserPreferences(get()) }
+    single<AccountAvatarSource> { StoredAccountAvatarSource(profileSource = get(), dao = get()) }
 }

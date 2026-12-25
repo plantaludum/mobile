@@ -17,4 +17,6 @@ data class AccountProfileEntity(
     val weekJson: String,
     /** Epoch milliseconds. */
     val fetchedAt: Long,
+    /** Absolute address of the avatar image; null when the server gave none. */
+    val avatarUrl: String? = null,
 )

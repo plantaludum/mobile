@@ -2,6 +2,8 @@ package org.plantaludum.mobileapp.features.profile.presentation
 
 import org.plantaludum.mobileapp.core.network.ConnectionRestored
 import org.plantaludum.mobileapp.core.network.NoConnectionRestored
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import org.plantaludum.mobileapp.core.analytics.AuthOrigin
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -177,8 +179,9 @@ class ProfileViewModel(
                     content,
                     section(myQuizzes.observePreview(), quizzes, failures.getValue(quizzes)),
                     section(gameHistory.observePreview(), lastGames, failures.getValue(lastGames)),
-                ) { figuresContent, quizzesSection, gamesSection ->
-                    profile.toAccount(figuresContent).copy(myQuizzes = quizzesSection, lastGames = gamesSection)
+                    accountProfiles.observe().map { it?.avatarUrl }.distinctUntilChanged(),
+                ) { figuresContent, quizzesSection, gamesSection, avatarUrl ->
+                    profile.toAccount(figuresContent).copy(myQuizzes = quizzesSection, lastGames = gamesSection, avatarUrl = avatarUrl)
                 },
             )
         }

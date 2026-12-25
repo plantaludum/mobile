@@ -81,6 +81,7 @@ internal fun AccountProfileContent(
         ProfileHero(
             name = state.username,
             caption = (content as? AccountContent.Loaded)?.figures?.memberSince?.let { memberSinceText(it) },
+            avatarUrl = state.avatarUrl,
         ) {
             Text(
                 text = state.initials,

@@ -14,6 +14,8 @@ data class AccountProfile(
     /** The days of the week of the server at [fetchedAt], from Monday to Sunday. */
     val week: List<AccountWeekDay>,
     val fetchedAt: Instant,
+    /** Absolute address of the avatar image; null when the server gave none. */
+    val avatarUrl: String? = null,
 )
 
 data class AccountWeekDay(val date: LocalDate, val completedGameCount: Int)

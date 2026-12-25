@@ -43,6 +43,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.plantaludum.mobileapp.core.auth.components.AvatarButton
+import org.plantaludum.mobileapp.core.auth.components.accountAvatarUrl
 import org.plantaludum.mobileapp.core.auth.model.UserProfile
 import org.plantaludum.mobileapp.core.domain.TimeProvider
 import org.plantaludum.mobileapp.core.i18n.LocaleFormatter
@@ -131,6 +132,7 @@ fun GamesScreenRoot(
         },
         nowEpochMillis = now,
         contentPadding = contentPadding,
+        avatarUrl = accountAvatarUrl(),
     )
 }
 
@@ -147,6 +149,8 @@ fun GamesScreen(
     nowEpochMillis: Long,
     contentPadding: PaddingValues = PaddingValues(),
     formatter: LocaleFormatter = PlatformLocaleFormatter,
+    /** The avatar of the signed-in account, shown on the avatar button. */
+    avatarUrl: String? = null,
 ) {
     val snackbars = remember { SnackbarHostState() }
     val message = state.message
@@ -184,6 +188,7 @@ fun GamesScreen(
                     ConnectionStatusIcon()
                     AvatarButton(
                         profile = state.profile,
+                        avatarUrl = avatarUrl,
                         onClick = { onAction(GamesAction.OnProfileClick) },
                         modifier = Modifier.padding(end = 16.dp).testTag(GAMES_AVATAR_TAG),
                     )

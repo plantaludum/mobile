@@ -168,6 +168,16 @@ val MIGRATION_10_11 = object : Migration(10, 11) {
     }
 }
 
+/**
+ * v11 → v12: `account_profile` keeps the address of the avatar of the account. Existing rows get
+ * NULL: the initials stay shown until the profile is received again.
+ */
+val MIGRATION_11_12 = object : Migration(11, 12) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.exec("ALTER TABLE `account_profile` ADD COLUMN `avatarUrl` TEXT")
+    }
+}
+
 private const val QUIZ_GAME_V7_DDL =
     "CREATE TABLE IF NOT EXISTS `quiz_game` (`id` TEXT NOT NULL, `quizId` TEXT NOT NULL, `quizName` TEXT NOT NULL, " +
         "`ownerSubject` TEXT, `status` TEXT NOT NULL, `settings` TEXT NOT NULL, `questionCount` INTEGER NOT NULL, " +

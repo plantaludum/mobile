@@ -18,6 +18,7 @@ import org.plantaludum.mobileapp.core.auth.service.AuthenticationAttempt
 import org.plantaludum.mobileapp.core.auth.service.ProfileSource
 import org.plantaludum.mobileapp.core.auth.service.SessionRepository
 import org.plantaludum.mobileapp.core.auth.service.SignOutConfirmation
+import org.plantaludum.mobileapp.core.data.AccountAvatarSource
 import org.plantaludum.mobileapp.core.domain.AppVersion
 
 class SettingsViewModel(
@@ -25,6 +26,7 @@ class SettingsViewModel(
     private val session: SessionRepository,
     appVersion: AppVersion,
     private val consent: ConsentController,
+    avatars: AccountAvatarSource,
 ) : ViewModel() {
 
     private val version = appVersion.name()
@@ -60,6 +62,9 @@ class SettingsViewModel(
     }.combine(consent.consent) { state, consent ->
         // The stored answer, so that a change that could not be saved shows as not made.
         state.copy(usageStatistics = consent == Consent.Accepted)
+    }.combine(avatars.observe()) { state, avatarUrl ->
+        // The account that is signing out keeps its avatar: the address is gone with its session.
+        state.copy(account = state.account?.let { it.copy(avatarUrl = avatarUrl ?: it.avatarUrl) })
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000L),
@@ -99,7 +104,7 @@ class SettingsViewModel(
 
     private fun confirmSignOut() {
         if (!signOut.confirm()) return
-        leaving.value = profileSource.profile.value?.toAccount()
+        leaving.value = profileSource.profile.value?.toAccount()?.copy(avatarUrl = state.value.account?.avatarUrl)
         viewModelScope.launch {
             if (!signOut.signOut()) leaving.value = null
         }

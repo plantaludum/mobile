@@ -21,8 +21,12 @@ import kotlin.time.Instant
 
 internal const val AUTHOR = "author-0001"
 
-internal fun userProfileDto(id: String = AUTHOR, username: String = "flora_montana", memberSince: String? = "2024-03-14T09:30:00Z") =
-    UserProfileDtoOut(id = id, username = username, memberSince = memberSince)
+internal fun userProfileDto(
+    id: String = AUTHOR,
+    username: String = "flora_montana",
+    memberSince: String? = "2024-03-14T09:30:00Z",
+    avatarUrl: String? = null,
+) = UserProfileDtoOut(id = id, username = username, memberSince = memberSince, avatarUrl = avatarUrl)
 
 /** Scripted server: each endpoint has its own answer, and [beforeAnswer] runs inside each request. */
 internal class FakeUserProfileRemote : UserProfileRemoteDataSource {
@@ -51,8 +55,9 @@ internal fun userProfileFigures(
     completed: Int = 318,
     monday: LocalDate = MONDAY,
     counts: List<Int> = listOf(1, 2, 1, 0, 3, 1, 0),
+    avatarUrl: String? = null,
 ) = UserProfileFigures(
-    profile = PublicUserProfile(username, memberSince),
+    profile = PublicUserProfile(username, memberSince, avatarUrl),
     play = UserPlayFigures(completed, counts.mapIndexed { day, count -> AccountWeekDay(monday.plus(DatePeriod(days = day)), count) }),
 )
 

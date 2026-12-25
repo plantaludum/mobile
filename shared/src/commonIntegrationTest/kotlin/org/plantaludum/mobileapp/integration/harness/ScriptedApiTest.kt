@@ -1,5 +1,6 @@
 package org.plantaludum.mobileapp.integration.harness
 
+import org.plantaludum.mobileapp.core.data.AccountAvatarSource
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
@@ -77,6 +78,29 @@ class ScriptedApiTest {
 
             assertEquals(4, profiles.observe().first()?.completedGameCount)
             assertEquals(4, app.api.calls.size)
+        }
+    }
+
+    @Test
+    fun aProfileReplyWithAnAvatarPathGivesTheAppTheAddressToLookForInTheImageRequests() = runTest {
+        TestApp(accountProfileReplies("user-a", avatarPath = avatarPath("user-a", revision = 2))).use { app ->
+            app.signIn("user-a")
+
+            assertIs<Result.Success<Unit>>(app.get<AccountProfileRepository>().refresh())
+
+            assertEquals(avatarUrl("/api/v1/user-profiles/user-a/avatar?v=2"), app.get<AccountAvatarSource>().observe().first())
+            assertEquals(emptyList(), app.imageRequests)
+        }
+    }
+
+    @Test
+    fun aProfileReplyWithoutAnAvatarPathGivesNoAddress() = runTest {
+        TestApp(accountProfileReplies("user-a")).use { app ->
+            app.signIn("user-a")
+
+            assertIs<Result.Success<Unit>>(app.get<AccountProfileRepository>().refresh())
+
+            assertNull(app.get<AccountAvatarSource>().observe().first())
         }
     }
 

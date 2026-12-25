@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.plantaludum.mobileapp.core.auth.components.AvatarButton
+import org.plantaludum.mobileapp.core.auth.components.accountAvatarUrl
 import org.plantaludum.mobileapp.features.explore.presentation.feed.ErrorState
 import org.plantaludum.mobileapp.features.explore.presentation.feed.LoadingState
 import org.plantaludum.mobileapp.features.explore.presentation.feed.MessageState
@@ -71,6 +72,7 @@ fun FavoritesScreenRoot(
             }
         },
         contentPadding = contentPadding,
+        avatarUrl = accountAvatarUrl(),
     )
 }
 
@@ -80,6 +82,8 @@ fun FavoritesScreen(
     state: FavoritesState,
     onAction: (FavoritesAction) -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
+    /** The avatar of the signed-in account, shown on the avatar button. */
+    avatarUrl: String? = null,
 ) {
     val listState = rememberLazyListState()
     val visible = state.visibleQuizzes
@@ -111,6 +115,7 @@ fun FavoritesScreen(
                     ConnectionStatusIcon()
                     AvatarButton(
                         profile = state.profile,
+                        avatarUrl = avatarUrl,
                         onClick = { onAction(FavoritesAction.OnProfileClick) },
                         modifier = Modifier.padding(end = 16.dp),
                     )

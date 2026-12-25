@@ -5,6 +5,7 @@ import kotlinx.datetime.LocalDate
 import org.plantaludum.api.sdk.model.QuizDtoOut
 import org.plantaludum.api.sdk.model.UserProfileDtoOut
 import org.plantaludum.api.sdk.model.UserQuizStatisticsDtoOut
+import org.plantaludum.mobileapp.core.data.absoluteApiUrl
 import org.plantaludum.mobileapp.features.explore.data.network.QuizPageDto
 import org.plantaludum.mobileapp.features.profile.domain.AccountWeekDay
 import org.plantaludum.mobileapp.features.profile.domain.PublicQuiz
@@ -20,6 +21,7 @@ internal fun UserProfileDtoOut.toPublicUserProfile() = PublicUserProfile(
     memberSince = memberSince?.let { text ->
         runCatching { Instant.parse(text) }.getOrNull().also { if (it == null) Logger.w { "Member-since date not read" } }
     },
+    avatarUrl = absoluteApiUrl(avatarUrl),
 )
 
 /** Null when a day of the week has no readable date: the figures are then not shown. */

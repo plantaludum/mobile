@@ -54,7 +54,7 @@ class NavigationDrawerTest {
         integrationTest(
             Reply(FEED_PATH, pageJson(emptyList())),
             Reply(finishedGamesPath(size = 20), pageJson(listOf(gameJson("g1", quizName = "Prairie")))),
-            ambient = shellSyncReplies(),
+            ambient = shellSyncReplies(USER),
         ) {
             app.signIn(USER, username = "alex")
             setScreen { AppShell() }

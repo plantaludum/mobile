@@ -42,7 +42,9 @@ import org.plantaludum.mobileapp.core.auth.service.GuestChoiceStore
 import org.plantaludum.mobileapp.core.auth.service.ProfileSource
 import org.plantaludum.mobileapp.core.auth.service.SessionRenewal
 import org.plantaludum.mobileapp.core.auth.service.SessionRepository
+import org.plantaludum.mobileapp.core.data.AccountAvatarSource
 import org.plantaludum.mobileapp.core.data.ApiClient
+import org.plantaludum.mobileapp.core.data.StoredAccountAvatarSource
 import org.plantaludum.mobileapp.core.database.PlantaludumDatabase
 import org.plantaludum.mobileapp.core.database.di.databaseModule
 import org.plantaludum.mobileapp.core.domain.Calendar
@@ -111,6 +113,9 @@ internal class TestApp(
     val analytics = RecordingAnalytics()
 
     private val images = TestImages(failingImages)
+
+    /** Every image that the app asked for, in order. None reaches the network. */
+    val imageRequests: List<ImageRequested> get() = images.requested
     private val database = testDatabaseBuilder()
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)
@@ -127,6 +132,7 @@ internal class TestApp(
     private val boundaries = module {
         single { database }
         single<ProfileSource> { get<SessionRepository>() }
+        single<AccountAvatarSource> { StoredAccountAvatarSource(profileSource = get(), dao = get()) }
         single<UserPreferences> { FakeUserPreferences() }
         single { language }
         single { client }
@@ -189,7 +195,7 @@ internal class TestApp(
 
     /**
      * Signs in through the production session, as the login page would, and returns once the
-     * session is open. The access token of the account never expires.
+     * session is open and the screens read the profile of the account. The access token of the account never expires.
      */
     fun signIn(
         subject: String,

@@ -44,6 +44,29 @@ class AccountProfileRepositoryTest {
     }
 
     @Test
+    fun aRefreshKeepsTheAvatarAddressWithTheRow() = runTest {
+        remote.profile = Result.Success(ownProfileDto(avatarUrl = "/api/v1/user-profiles/$USER/avatar?v=4"))
+
+        repository.refresh()
+
+        val address = repository.observe().first()?.avatarUrl
+        assertEquals(dao.rows.value.getValue(USER).avatarUrl, address)
+        assertEquals(true, address?.endsWith("/api/v1/user-profiles/$USER/avatar?v=4"))
+        assertEquals(true, address?.contains("://"))
+    }
+
+    @Test
+    fun anAnswerWithoutAnAvatarAddressOrWithABlankOneKeepsNone() = runTest {
+        remote.profile = Result.Success(ownProfileDto(avatarUrl = null))
+        repository.refresh()
+        assertNull(repository.observe().first()!!.avatarUrl)
+
+        remote.profile = Result.Success(ownProfileDto(avatarUrl = " "))
+        repository.refresh()
+        assertNull(repository.observe().first()!!.avatarUrl)
+    }
+
+    @Test
     fun theZoneOfTheDeviceIsSentByItsId() = runTest {
         repository.refresh()
 

@@ -32,14 +32,19 @@ internal class FakeAccountProfileDao : AccountProfileDao {
 
     override fun observe(subject: String): Flow<AccountProfileEntity?> = rows.map { it[subject] }.distinctUntilChanged()
 
+    override fun observeAvatarUrl(subject: String): Flow<String?> = rows.map { it[subject]?.avatarUrl }.distinctUntilChanged()
+
     override suspend fun upsert(profile: AccountProfileEntity) {
         if (fails) error("disk full")
         rows.update { it + (profile.subject to profile) }
     }
 }
 
-internal fun ownProfileDto(id: String = "user-a", memberSince: String? = "2026-03-14T09:30:00Z") =
-    OwnUserProfileDtoOut(id = id, username = "alex", memberSince = memberSince)
+internal fun ownProfileDto(
+    id: String = "user-a",
+    memberSince: String? = "2026-03-14T09:30:00Z",
+    avatarUrl: String? = "/api/v1/user-profiles/$id/avatar?v=1",
+) = OwnUserProfileDtoOut(id = id, username = "alex", memberSince = memberSince, avatarUrl = avatarUrl)
 
 internal fun statisticsDto(completed: Int = 12, monday: LocalDate = MONDAY, counts: List<Int> = listOf(1, 0, 0, 2, 0, 0, 0)) =
     UserQuizStatisticsDtoOut(
@@ -74,11 +79,13 @@ internal fun accountProfile(
     completed: Int = 12,
     monday: LocalDate = MONDAY,
     counts: List<Int> = listOf(1, 0, 0, 2, 0, 0, 0),
+    avatarUrl: String? = null,
 ) = AccountProfile(
     memberSince = memberSince,
     completedGameCount = completed,
     week = counts.mapIndexed { day, count -> AccountWeekDay(monday.plus(DatePeriod(days = day)), count) },
     fetchedAt = localTime(WED),
+    avatarUrl = avatarUrl,
 )
 
 /** [kept] is what the device holds; [onRefresh] is the request, which may change [kept] as the real one does. */

@@ -44,6 +44,7 @@ import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.User
 import org.jetbrains.compose.resources.stringResource
 import org.plantaludum.mobileapp.core.auth.model.UserProfile
+import org.plantaludum.mobileapp.core.ui.components.Avatar
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.create_menu_quiz
@@ -85,7 +86,7 @@ fun NavigationDrawerContent(
         Column(modifier = Modifier.fillMaxHeight().padding(12.dp)) {
             // "Settings" stays at the bottom of the sheet: only what is above it scrolls on a short screen.
             Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                DrawerHeader(state.profile, onClick = { onAction(NavigationDrawerAction.OnHeaderClick) })
+                DrawerHeader(state.profile, state.avatarUrl, onClick = { onAction(NavigationDrawerAction.OnHeaderClick) })
                 if (state.profile == null) {
                     Button(
                         onClick = { onAction(NavigationDrawerAction.OnLogInClick) },
@@ -154,7 +155,7 @@ fun NavigationDrawerContent(
 
 /** The whole row is one button that opens the profile: the avatar and the chevron are decorative. */
 @Composable
-private fun DrawerHeader(profile: UserProfile?, onClick: () -> Unit) {
+private fun DrawerHeader(profile: UserProfile?, avatarUrl: String?, onClick: () -> Unit) {
     val title: String
     val line: String
     if (profile == null) {
@@ -185,16 +186,18 @@ private fun DrawerHeader(profile: UserProfile?, onClick: () -> Unit) {
                 .size(40.dp)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primaryContainer)
-                // Decorative: the initials would be read before the name that they abbreviate.
+                // Decorative: the avatar says nothing, and the initials would be read before the name that they abbreviate.
                 .clearAndSetSemantics { },
             contentAlignment = Alignment.Center,
         ) {
             if (profile != null) {
-                Text(
-                    text = profile.initials(),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
+                Avatar(url = avatarUrl, modifier = Modifier.matchParentSize()) {
+                    Text(
+                        text = profile.initials(),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
             } else {
                 Icon(
                     imageVector = Lucide.User,

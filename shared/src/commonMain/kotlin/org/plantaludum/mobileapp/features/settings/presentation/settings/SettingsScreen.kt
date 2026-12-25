@@ -56,6 +56,7 @@ import com.composables.icons.lucide.UserPlus
 import com.composables.icons.lucide.X
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.plantaludum.mobileapp.core.ui.components.Avatar
 import org.plantaludum.mobileapp.core.ui.components.SignOutDialog
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
 import org.plantaludum.mobileapp.features.settings.presentation.components.SettingsEntry
@@ -279,7 +280,9 @@ private fun AccountCard(state: SettingsState, onAction: (SettingsAction) -> Unit
             contentAlignment = Alignment.Center,
         ) {
             if (account != null) {
-                Text(account.initials, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Avatar(url = account.avatarUrl, modifier = Modifier.matchParentSize()) {
+                    Text(account.initials, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             } else {
                 Icon(Lucide.User, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
             }
