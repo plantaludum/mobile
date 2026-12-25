@@ -51,7 +51,7 @@ class SearchRemoteDataSourceTest {
     @Test
     fun searchTargetsTheQuizSearchEndpointWithTheTermAsName() = runTest {
         val engine = engine()
-        val client = ApiClient(engine) { null }
+        val client = ApiClient(engine, languageTags = { listOf("en") }) { null }
 
         val result = PlantaludumQuizSearchRemoteDataSource(client).searchQuizzes(
             name = "pres",

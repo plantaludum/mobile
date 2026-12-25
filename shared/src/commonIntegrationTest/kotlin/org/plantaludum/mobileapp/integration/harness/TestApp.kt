@@ -124,9 +124,9 @@ internal class TestApp(
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()
-    private val language = DeviceLanguage { API_LANGUAGE }
+    private val language = DeviceLanguage { listOf(API_LANGUAGE) }
     private val apiOutcomes = ApiOutcomes()
-    private val client = ApiClient(api.engine, language::tag, apiOutcomes) { null }
+    private val client = ApiClient(api.engine, language::tags, apiOutcomes) { null }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val preferencesPath = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "test-app-${Random.nextLong()}.preferences_pb"
     private val preferences = createPreferencesDataStore(preferencesPath.toString(), scope)

@@ -34,7 +34,7 @@ class UserProfileRemoteDataSourceTest {
                 headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
             )
         }
-        return PlantaludumUserProfileRemoteDataSource(ApiClient(engine) { token })
+        return PlantaludumUserProfileRemoteDataSource(ApiClient(engine, languageTags = { listOf("en") }) { token })
     }
 
     @Test
@@ -88,7 +88,7 @@ class UserProfileRemoteDataSourceTest {
 
     @Test
     fun aRequestWithoutAnAnswerIsAMissingConnection() = runTest {
-        val remote = PlantaludumUserProfileRemoteDataSource(ApiClient(MockEngine { error("no route to host") }) { null })
+        val remote = PlantaludumUserProfileRemoteDataSource(ApiClient(MockEngine { error("no route to host") }, languageTags = { listOf("en") }) { null })
 
         assertEquals(Result.Error(UserProfileError.NO_INTERNET), remote.profile(AUTHOR))
         assertEquals(Result.Error(UserProfileError.NO_INTERNET), remote.statistics(AUTHOR, "Europe/Paris"))

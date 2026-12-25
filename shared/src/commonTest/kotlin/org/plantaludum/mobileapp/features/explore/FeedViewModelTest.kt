@@ -146,6 +146,25 @@ class FeedViewModelTest {
     }
 
     @Test
+    fun theListKeepsTheOrderOfTheRepositoryWhateverTheCreationDates() = runTest(dispatcher) {
+        fun quizOf(id: String, createdAt: String) = quiz(id).copy(createdAt = createdAt)
+        val repo = FakeQuizRepository(
+            mutableMapOf(
+                0 to Result.Success(QuizPage(listOf(quizOf("old-french", "2025-01-01T10:00:00"), quizOf("english", "2026-02-01T10:00:00")), 0, 2)),
+                1 to Result.Success(QuizPage(listOf(quizOf("recent-finnish", "2026-03-01T10:00:00"), quizOf("no-language", "2024-01-01T10:00:00")), 1, 2)),
+            )
+        )
+        val viewModel = FeedViewModel(repo, FakeProfileSource(), FakeFavoriteRepository())
+        advanceUntilIdle()
+        assertEquals(listOf("old-french", "english"), viewModel.state.value.quizzes.map { it.id })
+
+        viewModel.onAction(FeedAction.OnLoadMore)
+        advanceUntilIdle()
+
+        assertEquals(listOf("old-french", "english", "recent-finnish", "no-language"), viewModel.state.value.quizzes.map { it.id })
+    }
+
+    @Test
     fun loadMoreErrorKeepsTheListAndRetries() = runTest(dispatcher) {
         val repo = FakeQuizRepository(
             mutableMapOf(

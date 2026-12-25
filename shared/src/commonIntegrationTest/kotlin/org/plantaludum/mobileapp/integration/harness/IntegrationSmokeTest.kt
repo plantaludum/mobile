@@ -14,6 +14,7 @@ import kotlinx.coroutines.job
 import org.koin.compose.koinInject
 import org.plantaludum.mobileapp.core.data.ApiClient
 import org.plantaludum.mobileapp.core.i18n.DeviceLanguage
+import org.plantaludum.mobileapp.core.i18n.tag
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.feed_retry
 import kotlin.test.Test

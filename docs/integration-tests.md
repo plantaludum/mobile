@@ -133,7 +133,7 @@ Write an integration scenario for a user action that crosses layers.
   `runTest` around `integrationTest`, no replaced `Dispatchers.Main`.
 - **Texts**: read a translated label with `label(Res.string.x)` or `awaitText(Res.string.x)`,
   and a plural with `label(Res.plurals.x, quantity)`, after `setScreen`. Labels follow the locale of the device. Data from a fixture is matched
-  literally. The API language is fixed to `TestApp.API_LANGUAGE`.
+  literally. The API language is fixed to `TestApp.API_LANGUAGE`, a single preferred language.
 - **State**: every scenario starts anonymous, without token, with a network, at time 0, with fresh preferences,
   an empty preferences file (`DataStore<Preferences>`, deleted on close) and an empty database.
   Seed through the real DAO (`app.get<FavoriteDao>()`) before `setScreen`.

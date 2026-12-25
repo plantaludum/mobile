@@ -21,7 +21,7 @@ class ConsentRepositoryTest {
         respond(body, status, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
     }
 
-    private fun repository(engine: MockEngine) = ApiConsentRepository(ApiClient(engine) { "token" })
+    private fun repository(engine: MockEngine) = ApiConsentRepository(ApiClient(engine, languageTags = { listOf("en") }) { "token" })
 
     private fun body(status: String, answeredAt: String? = "2026-12-23T10:00:00Z") =
         """{"status":"$status","answeredAt":${answeredAt?.let { "\"$it\"" }}}"""

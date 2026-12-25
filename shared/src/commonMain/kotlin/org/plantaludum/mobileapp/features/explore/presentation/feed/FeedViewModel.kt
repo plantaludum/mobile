@@ -26,7 +26,7 @@ private val PAGE_SIZE = QuizRepository.DEFAULT_PAGE_SIZE
  * Explore state holder: the default discovery feed.
  *
  * Explorer has no filter or sort controls (user decision 2026-12-04, PLANT-47): it always loads
- * the default feed (`createdAt DESC`, cache and offline fallback included). Filters and sorting
+ * the default feed (order of the server, cache and offline fallback included). Filters and sorting
  * live only in the Search tab.
  */
 class FeedViewModel(

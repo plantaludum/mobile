@@ -178,6 +178,17 @@ val MIGRATION_11_12 = object : Migration(11, 12) {
     }
 }
 
+/**
+ * v12 -> v13: the cached quizzes keep their position in the feed as the server returned it.
+ * Existing rows get 0, so they keep the order of their creation date until a first page replaces
+ * the cached feed.
+ */
+val MIGRATION_12_13 = object : Migration(12, 13) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.exec("ALTER TABLE `quiz` ADD COLUMN `feedPosition` INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
 private const val QUIZ_GAME_V7_DDL =
     "CREATE TABLE IF NOT EXISTS `quiz_game` (`id` TEXT NOT NULL, `quizId` TEXT NOT NULL, `quizName` TEXT NOT NULL, " +
         "`ownerSubject` TEXT, `status` TEXT NOT NULL, `settings` TEXT NOT NULL, `questionCount` INTEGER NOT NULL, " +

@@ -59,7 +59,7 @@ class QuizSearchRemoteDataSourceTest {
         name: String? = null,
     ): MockEngine {
         val engine = engine()
-        val client = ApiClient(engine) { null }
+        val client = ApiClient(engine, languageTags = { listOf("en") }) { null }
         val result = PlantaludumQuizSearchRemoteDataSource(client).searchQuizzes(
             name = name,
             filters = filters,
@@ -154,7 +154,7 @@ class QuizSearchRemoteDataSourceTest {
 
     private suspend fun ofAuthor(visibility: String?, communityOnly: Boolean = false): MockEngine {
         val engine = engine()
-        val client = ApiClient(engine) { null }
+        val client = ApiClient(engine, languageTags = { listOf("en") }) { null }
         val result = PlantaludumQuizSearchRemoteDataSource(client)
             .quizzesOfAuthor("subject-1", visibility, page = 2, size = 10, communityOnly = communityOnly)
         assertTrue(result is Result.Success)

@@ -6,7 +6,7 @@ import org.plantaludum.mobileapp.core.domain.DataError
 import org.plantaludum.mobileapp.core.domain.Result
 import org.plantaludum.mobileapp.core.domain.TimeProvider
 import org.plantaludum.mobileapp.core.i18n.DeviceLanguage
-import org.plantaludum.mobileapp.core.i18n.language
+import org.plantaludum.mobileapp.core.i18n.languages
 import org.plantaludum.mobileapp.features.explore.data.local.QuizLocalDataSource
 import org.plantaludum.mobileapp.features.explore.data.mappers.toQuiz
 import org.plantaludum.mobileapp.features.explore.data.network.QuizRemoteDataSource
@@ -30,8 +30,8 @@ class DefaultQuizRepository(
         page: Int,
         size: Int,
     ): Result<QuizPage, DataError.Remote> {
-        // Read before the request so that the cache marker matches the language sent with it.
-        val language = deviceLanguage.language()
+        // Read before the request so that the cache marker matches the languages sent with it.
+        val languages = deviceLanguage.languages()
         return when (val remote = quizRemoteDataSource.getFeed(page, size)) {
             is Result.Success -> {
                 val now = timeProvider.nowMillis()
@@ -39,17 +39,16 @@ class DefaultQuizRepository(
                     species = remote.data.items.flatMap { it.species },
                     now = now,
                     policy = taxonCachePolicy,
-                    language = language,
+                    languages = languages,
                 )
                 val quizzes = remote.data.items.map { it.toQuiz(taxons) }
 
                 // Pages accumulate in the cache so an offline reopen can scroll what was seen.
-                val accumulated = if (page == 0) {
-                    quizzes
+                if (page == 0) {
+                    quizLocalDataSource.replaceFeed(quizzes, taxons.values.toList(), now, taxonCachePolicy)
                 } else {
-                    (quizLocalDataSource.getCachedQuizzes() + quizzes).distinctBy { it.id }
+                    quizLocalDataSource.addFeedPage(quizzes, page * size, taxons.values.toList(), now, taxonCachePolicy)
                 }
-                quizLocalDataSource.replaceFeed(accumulated, taxons.values.toList(), now, taxonCachePolicy)
 
                 Result.Success(QuizPage(quizzes, remote.data.page, remote.data.totalPages))
             }

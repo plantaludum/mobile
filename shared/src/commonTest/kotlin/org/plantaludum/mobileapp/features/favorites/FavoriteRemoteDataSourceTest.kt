@@ -25,7 +25,7 @@ class FavoriteRemoteDataSourceTest {
         respond(body, status, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
     }
 
-    private fun source(engine: MockEngine) = PlantaludumFavoriteRemoteDataSource(ApiClient(engine) { "token" })
+    private fun source(engine: MockEngine) = PlantaludumFavoriteRemoteDataSource(ApiClient(engine, languageTags = { listOf("en") }) { "token" })
 
     @Test
     fun likeStatusesMapToQueueOutcomes() = runTest {

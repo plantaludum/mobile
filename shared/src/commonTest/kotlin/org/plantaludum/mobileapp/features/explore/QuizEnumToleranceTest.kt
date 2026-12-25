@@ -56,7 +56,7 @@ class QuizEnumToleranceTest {
             }
         """
         val engine = engine(body)
-        val client = ApiClient(engine) { null }
+        val client = ApiClient(engine, languageTags = { listOf("en") }) { null }
 
         val result = PlantaludumQuizSearchRemoteDataSource(client).searchQuizzes(
             name = "fleur",
@@ -98,7 +98,7 @@ class QuizEnumToleranceTest {
             }
         """
         val engine = engine(body)
-        val client = ApiClient(engine) { null }
+        val client = ApiClient(engine, languageTags = { listOf("en") }) { null }
 
         val page = (PlantaludumQuizRemoteDataSource(client).getFeed(0, 20) as Result.Success).data
 
@@ -126,7 +126,7 @@ class QuizEnumToleranceTest {
             }
         """
         val engine = engine(body)
-        val client = ApiClient(engine) { null }
+        val client = ApiClient(engine, languageTags = { listOf("en") }) { null }
 
         val result = PlantaludumQuizSearchRemoteDataSource(client).searchQuizzes(
             name = null, filters = QuizFilters.SearchDefault, authorId = null, page = 0, size = 20,

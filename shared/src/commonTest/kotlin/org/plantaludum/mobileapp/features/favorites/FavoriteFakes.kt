@@ -102,6 +102,8 @@ internal class EmptyQuizLocalDataSource : QuizLocalDataSource {
     override suspend fun getTaxons(taxonIds: List<String>): List<TaxonMetadata> = emptyList()
     override suspend fun replaceFeed(quizzes: List<Quiz>, taxons: List<TaxonMetadata>, now: Long, policy: TaxonCachePolicy) =
         error("favorites never write the feed cache")
+    override suspend fun addFeedPage(quizzes: List<Quiz>, firstPosition: Int, taxons: List<TaxonMetadata>, now: Long, policy: TaxonCachePolicy) =
+        error("favorites never write the feed cache")
 }
 
 internal fun quiz(id: String) = Quiz(

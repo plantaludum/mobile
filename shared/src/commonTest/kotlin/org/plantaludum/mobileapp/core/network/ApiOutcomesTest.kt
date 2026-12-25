@@ -26,7 +26,7 @@ class ApiOutcomesTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { outcomes.outcomes.collect { reported += it } }
     }
 
-    private fun client(engine: MockEngine) = ApiClient(engine, apiOutcomes = outcomes) { null }
+    private fun client(engine: MockEngine) = ApiClient(engine, languageTags = { listOf("en") }, apiOutcomes = outcomes) { null }
 
     private fun answering(status: HttpStatusCode) = MockEngine { respond("", status) }
 

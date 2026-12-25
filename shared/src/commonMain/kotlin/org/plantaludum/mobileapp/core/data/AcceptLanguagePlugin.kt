@@ -4,14 +4,16 @@ import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.http.HttpHeaders
 
 /**
- * Sends the device language with every request so that the API serves vernacular names in it.
- * [tag] is read per request because the user can change the language while the client lives.
- * The raw tag is sent: the API maps it to its stored language codes.
+ * Sends the preferred languages of the device with every request so that the API serves
+ * vernacular names in them and ranks the feed for them.
+ * [tags] is read per request because the user can change the languages while the client lives.
+ * The raw tags are sent: the API maps them to its stored language codes. They carry no quality
+ * value, because the API reads equal qualities in the order of the header.
  */
-fun acceptLanguagePlugin(tag: () -> String) = createClientPlugin("AcceptLanguage") {
+fun acceptLanguagePlugin(tags: () -> List<String>) = createClientPlugin("AcceptLanguage") {
     onRequest { request, _ ->
         if (HttpHeaders.AcceptLanguage !in request.headers) {
-            request.headers[HttpHeaders.AcceptLanguage] = tag()
+            request.headers[HttpHeaders.AcceptLanguage] = tags().joinToString(",")
         }
     }
 }

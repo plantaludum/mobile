@@ -40,9 +40,12 @@ fun TaxonEntity.toTaxonMetadata() = TaxonMetadata(
     cachedAt = cachedAt,
 )
 
-/** Flattens a feed of domain quizzes into the (quizzes, cross-refs) rows for replaceFeed. */
-fun List<Quiz>.toCache(now: Long): CacheRows {
-    val quizzes = map { QuizEntity(
+/**
+ * Flattens quizzes of the feed, in the order of the server, into the (quizzes, cross-refs) rows
+ * of the cache. [firstPosition] is the position in the feed of the first quiz.
+ */
+fun List<Quiz>.toCache(now: Long, firstPosition: Int = 0): CacheRows {
+    val quizzes = mapIndexed { index, it -> QuizEntity(
             id = it.id,
             name = it.name,
             isFavorite = false,
@@ -51,6 +54,7 @@ fun List<Quiz>.toCache(now: Long): CacheRows {
             authorName = it.authorName,
             isOfficial = it.isOfficial,
             authorId = it.authorId,
+            feedPosition = firstPosition + index,
         ) }
     val crossRefs = flatMap { quiz -> quiz.species.map { QuizTaxonCrossRef(quiz.id, it.taxonId) } }
     return CacheRows(quizzes, crossRefs)

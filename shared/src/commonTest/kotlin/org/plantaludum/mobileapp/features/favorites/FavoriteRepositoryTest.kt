@@ -38,7 +38,7 @@ class FavoriteRepositoryTest {
     private val remote = FakeFavoriteRemote()
     private val profile = FakeProfileSource()
     private var now = 1_000L
-    private var deviceTag = "fr-FR"
+    private var deviceTags = listOf("fr-FR")
     private var local: QuizLocalDataSource = EmptyQuizLocalDataSource()
     private val accountChanges = mutableListOf<String?>()
     private val analytics = RecordingAnalytics().apply { setEnabled(true) }
@@ -48,7 +48,7 @@ class FavoriteRepositoryTest {
         remote = remote,
         profileSource = profile,
         taxonMetadataResolver = TaxonMetadataResolver(local),
-        deviceLanguage = DeviceLanguage { deviceTag },
+        deviceLanguage = DeviceLanguage { deviceTags },
         // The test scope itself, not backgroundScope: advanceUntilIdle() skips background tasks,
         // and the sync launched by a toggle must run before the assertions.
         appScope = this,
@@ -328,6 +328,46 @@ class FavoriteRepositoryTest {
 
         val snapshot = repository().observeFavoriteQuizzes().first().single()
         assertEquals("Pâquerette", snapshot.species.single().vernacularName)
+    }
+
+    private suspend fun TestScope.vernacularNameOfTheLikedCard(cachedFor: String, tags: List<String>): String? {
+        profile.signIn(USER)
+        deviceTags = tags
+        local = object : QuizLocalDataSource by EmptyQuizLocalDataSource() {
+            override suspend fun getTaxons(taxonIds: List<String>) = listOf(
+                TaxonMetadata("1", "Bellis perennis", "Cached name", cachedFor, null, null, null, null, null, cachedAt = now),
+            )
+        }
+        val species = QuizSpeciesDtoOut(
+            taxonId = "1",
+            observationIds = emptyList(),
+            taxon = QuizTaxonDtoOut(id = "1", scientificName = "Bellis perennis", classification = ClassificationDtoOut(), vernacularName = "Remote name"),
+        )
+        remote.page = Result.Success(
+            QuizPageDto(listOf(quizDto("s1").copy(species = listOf(species))), page = 0, size = 20, totalElements = 1, totalPages = 1),
+        )
+        val page = repository().likedPage(0, 20) as Result.Success
+        return page.data.quizzes.single().species.single().vernacularName
+    }
+
+    @Test
+    fun aNameCachedForTheSameLanguagesInTheSameOrderIsKept() = runTest {
+        assertEquals("Cached name", vernacularNameOfTheLikedCard(cachedFor = "fr,de", tags = listOf("fr-FR", "de-DE")))
+    }
+
+    @Test
+    fun aNameCachedBeforeTheSecondLanguageChangedIsReplaced() = runTest {
+        assertEquals("Remote name", vernacularNameOfTheLikedCard(cachedFor = "fr,de", tags = listOf("fr-FR", "it-IT")))
+    }
+
+    @Test
+    fun aNameCachedForAnotherRegionOfTheSameLanguageIsKept() = runTest {
+        assertEquals("Cached name", vernacularNameOfTheLikedCard(cachedFor = "fr", tags = listOf("fr-CH")))
+    }
+
+    @Test
+    fun aNameCachedForASingleLanguageIsReplacedOnADeviceWithSeveral() = runTest {
+        assertEquals("Remote name", vernacularNameOfTheLikedCard(cachedFor = "fr", tags = listOf("fr-FR", "de-DE")))
     }
 
     @Test

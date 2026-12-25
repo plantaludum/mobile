@@ -49,11 +49,11 @@ class FeedbackRepositoryTest {
         version: String = "1.3.0",
         environment: String = "dev",
     ) = DefaultFeedbackRepository(
-        apiClient = ApiClient(engine) { token },
+        apiClient = ApiClient(engine, languageTags = { listOf("en") }) { token },
         accountGate = AccountGate(FakeProfileSource(token?.let { "account-1" })) { gateCalls++ },
         appVersion = AppVersion { version },
         deviceInfo = DeviceInfo { device },
-        deviceLanguage = DeviceLanguage { "fr-FR" },
+        deviceLanguage = DeviceLanguage { listOf("fr-FR") },
         environment = environment,
     )
 

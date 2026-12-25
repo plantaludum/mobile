@@ -11,6 +11,7 @@ import org.plantaludum.mobileapp.core.domain.DevicePlatform
 import org.plantaludum.mobileapp.core.domain.EmptyResult
 import org.plantaludum.mobileapp.core.domain.Result
 import org.plantaludum.mobileapp.core.i18n.DeviceLanguage
+import org.plantaludum.mobileapp.core.i18n.tag
 import org.plantaludum.mobileapp.features.feedback.domain.Feedback
 import org.plantaludum.mobileapp.features.feedback.domain.FeedbackError
 import org.plantaludum.mobileapp.features.feedback.domain.FeedbackRepository

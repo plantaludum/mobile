@@ -15,7 +15,7 @@ data class QuizPage(
 /** The discovery feed: list, cache and offline fallback. Text search has its own repository. */
 interface QuizRepository {
     /**
-     * Loads [size] quizzes at zero-based [page] from the feed, ordered `createdAt DESC, id ASC`.
+     * Loads [size] quizzes at zero-based [page] from the feed, in the order of the server.
      *
      * Network first; on failure a non-empty cache is served page by page (best-effort
      * offline). An error is returned only when no cache can answer.

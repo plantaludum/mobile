@@ -10,9 +10,13 @@ import androidx.room.Upsert
 @Dao
 interface QuizDao {
 
-    /** Same order as the default API sort (`createdAt DESC`), with a stable id tie-break. */
+    /**
+     * The order in which the server returned the quizzes. The app does not know the ranking rule
+     * of the feed, so it must not sort the cache by another column first. The creation date and
+     * the id only order the rows that share a position, which are the rows cached before schema v13.
+     */
     @Transaction
-    @Query("SELECT * FROM quiz ORDER BY createdAt DESC, id ASC")
+    @Query("SELECT * FROM quiz ORDER BY feedPosition ASC, createdAt DESC, id ASC")
     suspend fun getQuizzesWithTaxons(): List<QuizWithTaxons>
 
     @Upsert
@@ -20,10 +24,10 @@ interface QuizDao {
 
     // Insert-or-update that never clobbers the locally-set isFavorite flag.
     @Query(
-        "INSERT INTO quiz(id, name, isFavorite, cachedAt, createdAt, authorName, isOfficial, authorId) " +
-            "VALUES(:id, :name, 0, :cachedAt, :createdAt, :authorName, :isOfficial, :authorId) " +
+        "INSERT INTO quiz(id, name, isFavorite, cachedAt, createdAt, authorName, isOfficial, authorId, feedPosition) " +
+            "VALUES(:id, :name, 0, :cachedAt, :createdAt, :authorName, :isOfficial, :authorId, :feedPosition) " +
             "ON CONFLICT(id) DO UPDATE SET name = :name, cachedAt = :cachedAt, createdAt = :createdAt, " +
-            "authorName = :authorName, isOfficial = :isOfficial, authorId = :authorId"
+            "authorName = :authorName, isOfficial = :isOfficial, authorId = :authorId, feedPosition = :feedPosition"
     )
     suspend fun upsertQuizKeepingFavorite(
         id: String,
@@ -33,6 +37,7 @@ interface QuizDao {
         authorName: String?,
         isOfficial: Boolean,
         authorId: String?,
+        feedPosition: Int,
     )
 
     // Drop quizzes that left the feed, but keep favorited ones for offline. Cascades their cross-refs.
@@ -72,8 +77,24 @@ interface QuizDao {
         val keep = quizzes.map { it.id }
         upsertTaxons(taxons)
         deleteStaleQuizzes(keep)
-        quizzes.forEach { upsertQuizKeepingFavorite(it.id, it.name, it.cachedAt, it.createdAt, it.authorName, it.isOfficial, it.authorId) }
+        quizzes.forEach { it.upsertKeepingFavorite() }
         deleteCrossRefsFor(keep)
         insertCrossRefs(crossRefs)
     }
+
+    /** Adds a next page to the current feed: the quizzes of the pages loaded before stay as they are. */
+    @Transaction
+    suspend fun addToFeed(
+        quizzes: List<QuizEntity>,
+        taxons: List<TaxonEntity>,
+        crossRefs: List<QuizTaxonCrossRef>,
+    ) {
+        upsertTaxons(taxons)
+        quizzes.forEach { it.upsertKeepingFavorite() }
+        deleteCrossRefsFor(quizzes.map { it.id })
+        insertCrossRefs(crossRefs)
+    }
+
+    private suspend fun QuizEntity.upsertKeepingFavorite() =
+        upsertQuizKeepingFavorite(id, name, cachedAt, createdAt, authorName, isOfficial, authorId, feedPosition)
 }

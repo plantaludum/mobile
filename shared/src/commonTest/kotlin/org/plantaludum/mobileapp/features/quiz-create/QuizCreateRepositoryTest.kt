@@ -42,7 +42,7 @@ class QuizCreateRepositoryTest {
         respond(body, status, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
     }
 
-    private fun repository(engine: MockEngine) = DefaultQuizCreateRepository(ApiClient(engine) { "token-1" })
+    private fun repository(engine: MockEngine) = DefaultQuizCreateRepository(ApiClient(engine, languageTags = { listOf("en") }) { "token-1" })
 
     private fun OutgoingContent.json(): JsonObject = Json.parseToJsonElement((this as TextContent).text).jsonObject
 

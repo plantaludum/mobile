@@ -13,33 +13,52 @@ import kotlin.test.assertEquals
 class AcceptLanguagePluginTest {
 
     private val engine = MockEngine { respondOk() }
-    private var tag = "de-DE"
-    private val client = HttpClient(engine) { install(acceptLanguagePlugin { tag }) }
+    private var tags = listOf("de-DE")
+    private val client = HttpClient(engine) { install(acceptLanguagePlugin { tags }) }
 
     private fun sentLanguages() = engine.requestHistory.map { it.headers[HttpHeaders.AcceptLanguage] }
 
     @Test
-    fun theTagIsReadAgainForEachRequest() = runTest {
+    fun aSingleLanguageIsSentAlone() = runTest {
         client.get("http://api.test/a")
-        tag = "fr-FR"
-        client.get("http://api.test/b")
 
-        assertEquals(listOf("de-DE", "fr-FR"), sentLanguages())
+        assertEquals(listOf("de-DE"), sentLanguages())
+    }
+
+    @Test
+    fun severalLanguagesAreSentInTheirOrderWithoutQualityValues() = runTest {
+        tags = listOf("en-US", "fr-FR", "de-DE")
+        client.get("http://api.test/a")
+
+        assertEquals(listOf("en-US,fr-FR,de-DE"), sentLanguages())
+    }
+
+    @Test
+    fun theTagsAreReadAgainForEachRequest() = runTest {
+        client.get("http://api.test/a")
+        tags = listOf("fr-FR")
+        client.get("http://api.test/b")
+        tags = listOf("fr-FR", "it-IT")
+        client.get("http://api.test/c")
+
+        assertEquals(listOf("de-DE", "fr-FR", "fr-FR,it-IT"), sentLanguages())
     }
 
     @Test
     fun anExplicitHeaderIsKept() = runTest {
+        tags = listOf("de-DE", "fr-FR")
         client.get("http://api.test/a") { header(HttpHeaders.AcceptLanguage, "it") }
 
         assertEquals(listOf("it"), sentLanguages())
     }
 
     @Test
-    fun theApiClientSendsTheDeviceLanguage() = runTest {
-        val api = ApiClient(engine, languageTag = { tag }) { null }
+    fun theApiClientSendsTheDeviceLanguages() = runTest {
+        tags = listOf("fr-FR", "de-DE")
+        val api = ApiClient(engine, languageTags = { tags }) { null }
         api.quizzes.searchQuizzes()
         api.close()
 
-        assertEquals(listOf("de-DE"), sentLanguages())
+        assertEquals(listOf("fr-FR,de-DE"), sentLanguages())
     }
 }

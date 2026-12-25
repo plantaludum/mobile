@@ -49,7 +49,7 @@ private class FakeQuizDao : QuizDao {
 
     override suspend fun getQuizzesWithTaxons(): List<QuizWithTaxons> =
         quizzes.values
-            .sortedWith(compareByDescending<QuizEntity> { it.createdAt }.thenBy { it.id })
+            .sortedWith(compareBy<QuizEntity> { it.feedPosition }.thenByDescending { it.createdAt }.thenBy { it.id })
             .map { quiz ->
                 val linked = crossRefs.filter { it.quizId == quiz.id }.mapNotNull { taxons[it.taxonId] }
                 QuizWithTaxons(quiz, linked)
@@ -67,14 +67,15 @@ private class FakeQuizDao : QuizDao {
         authorName: String?,
         isOfficial: Boolean,
         authorId: String?,
+        feedPosition: Int,
     ) {
         val existing = quizzes[id]
         quizzes[id] = existing?.copy(
             name = name, cachedAt = cachedAt, createdAt = createdAt, authorName = authorName, isOfficial = isOfficial,
-            authorId = authorId,
+            authorId = authorId, feedPosition = feedPosition,
         ) ?: QuizEntity(
             id = id, name = name, isFavorite = false, cachedAt = cachedAt, createdAt = createdAt,
-            authorName = authorName, isOfficial = isOfficial, authorId = authorId,
+            authorName = authorName, isOfficial = isOfficial, authorId = authorId, feedPosition = feedPosition,
         )
     }
 
@@ -140,6 +141,18 @@ private class FakeLocalDataSource(
         policy: TaxonCachePolicy,
     ) {
         cached = quizzes
+        taxons.forEach { this.taxons[it.taxonId] = it }
+        lastPolicy = policy
+    }
+
+    override suspend fun addFeedPage(
+        quizzes: List<Quiz>,
+        firstPosition: Int,
+        taxons: List<TaxonMetadata>,
+        now: Long,
+        policy: TaxonCachePolicy,
+    ) {
+        cached = (cached + quizzes).distinctBy { it.id }
         taxons.forEach { this.taxons[it.taxonId] = it }
         lastPolicy = policy
     }
@@ -237,11 +250,12 @@ private fun repository(
     local: QuizLocalDataSource,
     now: Long = NOW,
     policy: TaxonCachePolicy = TaxonCachePolicy(),
+    deviceTags: () -> List<String> = { listOf("fr-FR") },
 ) = DefaultQuizRepository(
     quizRemoteDataSource = remote,
     quizLocalDataSource = local,
     taxonMetadataResolver = TaxonMetadataResolver(local),
-    deviceLanguage = DeviceLanguage { "fr-FR" },
+    deviceLanguage = DeviceLanguage(deviceTags),
     taxonCachePolicy = policy,
     timeProvider = FixedTime(now),
 )
@@ -301,7 +315,7 @@ class QuizCacheTest {
     }
 
     @Test
-    fun cacheOrdersByCreationThenId() = runBlocking {
+    fun theCacheKeepsTheOrderReceivedWhateverTheCreationDates() = runBlocking {
         val local = RoomQuizLocalDataSource(FakeQuizDao())
         val quizzes = listOf(
             quiz("a", "1", createdAt = "2026-01-01T10:00:00"),
@@ -312,7 +326,47 @@ class QuizCacheTest {
 
         local.replaceFeed(quizzes, quizzes.flatMap { it.species }.map { taxonMeta(it.taxonId, NOW) }, NOW, TaxonCachePolicy())
 
-        assertEquals(listOf("b", "c", "d", "a"), local.getCachedQuizzes().map { it.id })
+        assertEquals(listOf("a", "b", "c", "d"), local.getCachedQuizzes().map { it.id })
+    }
+
+    @Test
+    fun rowsThatShareAPositionAreOrderedByCreationThenId() = runBlocking {
+        val dao = FakeQuizDao()
+        listOf("a" to "2026-01-01T10:00:00", "b" to "2026-03-01T10:00:00", "c" to "2026-02-01T10:00:00", "d" to "2026-02-01T10:00:00")
+            .forEach { (id, createdAt) -> dao.quizzes[id] = QuizEntity(id = id, name = id, isFavorite = false, cachedAt = 1L, createdAt = createdAt) }
+
+        assertEquals(listOf("b", "c", "d", "a"), RoomQuizLocalDataSource(dao).getCachedQuizzes().map { it.id })
+    }
+
+    @Test
+    fun aQuizIsCachedAtThePageNumberTimesThePageSizePlusItsIndex() = runBlocking {
+        val dao = FakeQuizDao()
+        val local = RoomQuizLocalDataSource(dao)
+        val first = listOf(quiz("a", "1"), quiz("b", "2"))
+        val second = listOf(quiz("c", "3"), quiz("d", "4"))
+        val taxons = (first + second).flatMap { it.species }.map { taxonMeta(it.taxonId, NOW) }
+
+        local.replaceFeed(first, taxons, NOW, TaxonCachePolicy())
+        local.addFeedPage(second, firstPosition = 2, taxons, NOW, TaxonCachePolicy())
+
+        assertEquals(mapOf("a" to 0, "b" to 1, "c" to 2, "d" to 3), dao.quizzes.mapValues { it.value.feedPosition })
+        assertEquals(listOf("a", "b", "c", "d"), local.getCachedQuizzes().map { it.id })
+        assertEquals(listOf("Vern 3"), local.getCachedQuizzes()[2].species.map { it.vernacularName })
+    }
+
+    @Test
+    fun aFirstPageReplacesTheCachedPositions() = runBlocking {
+        val dao = FakeQuizDao()
+        val local = RoomQuizLocalDataSource(dao)
+        val all = listOf(quiz("a", "1"), quiz("b", "2"), quiz("c", "3"))
+        val taxons = all.flatMap { it.species }.map { taxonMeta(it.taxonId, NOW) }
+        local.replaceFeed(all.take(2), taxons, NOW, TaxonCachePolicy())
+        local.addFeedPage(all.drop(2), firstPosition = 2, taxons, NOW, TaxonCachePolicy())
+
+        local.replaceFeed(listOf(all[2], all[0]), taxons, NOW, TaxonCachePolicy())
+
+        assertEquals(mapOf("c" to 0, "a" to 1), dao.quizzes.mapValues { it.value.feedPosition })
+        assertEquals(listOf("c", "a"), local.getCachedQuizzes().map { it.id })
     }
 
     // --- Taxon cache: TTL + stale serving ---
@@ -475,6 +529,105 @@ class QuizCacheTest {
         assertEquals(listOf("a", "b"), first.quizzes.map { it.id })
         assertEquals(listOf("c", "d"), second.quizzes.map { it.id })
         assertEquals(listOf("a", "b", "c", "d"), local.cached.map { it.id }, "pages must accumulate in the cache")
+    }
+
+    private fun feedPage(page: Int, totalPages: Int, vararg quizzes: QuizDtoOut) =
+        Result.Success(QuizPageDto(items = quizzes.toList(), page = page, size = 2, totalElements = totalPages * 2L, totalPages = totalPages))
+
+    @Test
+    fun theCachedFeedKeepsTheOrderOfTheServerOverTwoPages() = runBlocking {
+        val remote = FakeRemoteDataSource(
+            mutableMapOf(
+                0 to feedPage(0, 2, dtoQuiz("old-french", "2026-01-01T10:00:00", taxonId = "1"), dtoQuiz("older-french", "2025-06-01T10:00:00", taxonId = "2")),
+                1 to feedPage(1, 2, dtoQuiz("english", "2026-02-01T10:00:00", taxonId = "3"), dtoQuiz("recent-finnish", "2026-03-01T10:00:00", taxonId = "4")),
+            )
+        )
+        val local = RoomQuizLocalDataSource(FakeQuizDao())
+        val repo = repository(remote, local)
+        repo.getQuizzes(0, 2)
+        repo.getQuizzes(1, 2)
+
+        remote.pages.clear()
+        val first = (repo.getQuizzes(0, 2) as Result.Success).data
+        val second = (repo.getQuizzes(1, 2) as Result.Success).data
+
+        assertTrue(first.isFromCache && second.isFromCache)
+        assertEquals(listOf("old-french", "older-french"), first.quizzes.map { it.id })
+        assertEquals(listOf("english", "recent-finnish"), second.quizzes.map { it.id })
+    }
+
+    @Test
+    fun aFirstPageLoadedAgainReplacesTheCachedOrder() = runBlocking {
+        val remote = FakeRemoteDataSource(
+            mutableMapOf(
+                0 to feedPage(0, 2, dtoQuiz("a", "2026-01-01T10:00:00", taxonId = "1"), dtoQuiz("b", "2026-03-01T10:00:00", taxonId = "2")),
+                1 to feedPage(1, 2, dtoQuiz("c", "2026-02-01T10:00:00", taxonId = "3"), dtoQuiz("d", "2026-04-01T10:00:00", taxonId = "4")),
+            )
+        )
+        val dao = FakeQuizDao()
+        val repo = repository(remote, RoomQuizLocalDataSource(dao))
+        repo.getQuizzes(0, 2)
+        repo.getQuizzes(1, 2)
+
+        remote.pages[0] = feedPage(0, 1, dtoQuiz("d", "2026-04-01T10:00:00", taxonId = "4"), dtoQuiz("a", "2026-01-01T10:00:00", taxonId = "1"))
+        repo.getQuizzes(0, 2)
+        remote.pages.clear()
+
+        assertEquals(mapOf("d" to 0, "a" to 1), dao.quizzes.mapValues { it.value.feedPosition })
+        assertEquals(listOf("d", "a"), (repo.getQuizzes(0, 2) as Result.Success).data.quizzes.map { it.id })
+    }
+
+    @Test
+    fun theCachedOrderStaysWhenTheDeviceLanguageChangesWithoutNetwork() = runBlocking {
+        var deviceTags = listOf("fr-FR")
+        val remote = FakeRemoteDataSource(
+            mutableMapOf(0 to feedPage(0, 1, dtoQuiz("old-french", "2026-01-01T10:00:00", taxonId = "1"), dtoQuiz("recent-german", "2026-03-01T10:00:00", taxonId = "2")))
+        )
+        val repo = repository(remote, RoomQuizLocalDataSource(FakeQuizDao()), deviceTags = { deviceTags })
+        repo.getQuizzes(0, 2)
+
+        deviceTags = listOf("de-DE")
+        remote.pages.clear()
+
+        assertEquals(listOf("old-french", "recent-german"), (repo.getQuizzes(0, 2) as Result.Success).data.quizzes.map { it.id })
+    }
+
+    private suspend fun vernacularNameOfTheFeedCard(cachedFor: String, deviceTags: List<String>): String? {
+        val remote = FakeRemoteDataSource(mutableMapOf(0 to feedPage(0, 1, dtoQuiz("a", "2026-01-01T10:00:00", taxonId = "1"))))
+        val local = FakeLocalDataSource(taxons = mutableMapOf("1" to taxonMeta("1", cachedAt = NOW).copy(vernacularLanguage = cachedFor)))
+        val page = repository(remote, local, deviceTags = { deviceTags }).getQuizzes(0, 2) as Result.Success
+        return page.data.quizzes.single().species.single().vernacularName
+    }
+
+    @Test
+    fun aNameCachedForTheSameLanguagesInTheSameOrderIsKept() = runBlocking {
+        assertEquals("Vern 1", vernacularNameOfTheFeedCard(cachedFor = "fr,de", deviceTags = listOf("fr-FR", "de-DE")))
+    }
+
+    @Test
+    fun aNameCachedBeforeTheSecondLanguageChangedIsReplaced() = runBlocking {
+        assertEquals("Remote vern 1", vernacularNameOfTheFeedCard(cachedFor = "fr,de", deviceTags = listOf("fr-FR", "it-IT")))
+        assertEquals("Remote vern 1", vernacularNameOfTheFeedCard(cachedFor = "fr,de", deviceTags = listOf("de-DE", "fr-FR")))
+    }
+
+    @Test
+    fun aNameCachedForAnotherRegionOfTheSameLanguageIsKept() = runBlocking {
+        assertEquals("Vern 1", vernacularNameOfTheFeedCard(cachedFor = "fr", deviceTags = listOf("fr-CH")))
+    }
+
+    @Test
+    fun aNameCachedForASingleLanguageIsReplacedOnADeviceWithSeveral() = runBlocking {
+        assertEquals("Remote vern 1", vernacularNameOfTheFeedCard(cachedFor = "fr", deviceTags = listOf("fr-FR", "de-DE")))
+    }
+
+    @Test
+    fun aNameIsCachedUnderTheWholeListOfLanguages() = runBlocking {
+        val remote = FakeRemoteDataSource(mutableMapOf(0 to feedPage(0, 1, dtoQuiz("a", "2026-01-01T10:00:00", taxonId = "1"))))
+        val local = FakeLocalDataSource()
+
+        repository(remote, local, deviceTags = { listOf("fr-FR", "de-DE") }).getQuizzes(0, 2)
+
+        assertEquals("fr,de", local.taxons.getValue("1").vernacularLanguage)
     }
 
     @Test

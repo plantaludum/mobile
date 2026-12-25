@@ -36,7 +36,7 @@ class ApiClientTest {
     @Test
     fun searchTargetsOneApiV1PrefixUnderTheConfiguredBaseUrl() = runTest {
         val engine = engine()
-        val client = ApiClient(engine) { "test-token" }
+        val client = ApiClient(engine, languageTags = { listOf("en") }) { "test-token" }
 
         val response = client.quizzes.searchQuizzes(
             page = 0,
@@ -63,7 +63,7 @@ class ApiClientTest {
     @Test
     fun bearerTokenIsSentOnTheFirstRequest() = runTest {
         val engine = engine()
-        val client = ApiClient(engine) { "test-token" }
+        val client = ApiClient(engine, languageTags = { listOf("en") }) { "test-token" }
 
         client.users.getUserInfo()
 
@@ -77,7 +77,7 @@ class ApiClientTest {
     @Test
     fun noTokenMeansNoAuthorizationHeader() = runTest {
         val engine = engine()
-        val client = ApiClient(engine) { null }
+        val client = ApiClient(engine, languageTags = { listOf("en") }) { null }
 
         client.quizzes.searchQuizzes()
 
@@ -93,7 +93,7 @@ class ApiClientTest {
             body = """{"error":{"type":"routing_unknown","message":"no route for GET /api/v1/quizzes/search"}}""",
             status = HttpStatusCode.NotFound,
         )
-        val client = ApiClient(engine) { null }
+        val client = ApiClient(engine, languageTags = { listOf("en") }) { null }
 
         val response = client.users.getUserInfo()
 

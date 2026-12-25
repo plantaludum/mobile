@@ -11,11 +11,23 @@ interface QuizLocalDataSource {
     suspend fun getTaxons(taxonIds: List<String>): List<TaxonMetadata>
 
     /**
-     * Replaces the cached feed with [quizzes] (all pages loaded so far) and upserts the
-     * taxons resolved for the page. [policy] bounds the taxon cache after the write.
+     * Replaces the cached feed with [quizzes], the first page in the order of the server, and
+     * upserts the taxons resolved for the page. [policy] bounds the taxon cache after the write.
      */
     suspend fun replaceFeed(
         quizzes: List<Quiz>,
+        taxons: List<TaxonMetadata>,
+        now: Long,
+        policy: TaxonCachePolicy = TaxonCachePolicy(),
+    )
+
+    /**
+     * Adds [quizzes], a next page in the order of the server, to the cached feed.
+     * [firstPosition] is the position in the feed of the first quiz of the page.
+     */
+    suspend fun addFeedPage(
+        quizzes: List<Quiz>,
+        firstPosition: Int,
         taxons: List<TaxonMetadata>,
         now: Long,
         policy: TaxonCachePolicy = TaxonCachePolicy(),

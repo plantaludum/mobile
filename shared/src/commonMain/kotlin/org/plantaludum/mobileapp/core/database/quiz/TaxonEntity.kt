@@ -19,8 +19,10 @@ data class TaxonEntity(
     val commonName: String? = null,
     val vernacularName: String? = null,
     /**
-     * Language that was requested when [vernacularName] was fetched, not the language of the served name:
-     * the API can answer in English. Null (rows from before v6) is stale for every language.
+     * Languages that were requested when [vernacularName] was fetched, as the primary subtags in the
+     * order of preference, joined by commas. It is not the language of the served name: the API can
+     * answer in a language further down the list or in English. Null (rows from before v6) is stale
+     * for every list.
      */
     val vernacularLanguage: String? = null,
     val imageUrl: String? = null,

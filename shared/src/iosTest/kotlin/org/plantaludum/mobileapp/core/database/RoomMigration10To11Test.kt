@@ -96,7 +96,7 @@ class RoomMigration10To11Test {
             assertEquals(favorite, database.favoriteDao().getFavorite("q2"))
 
             // The new column is written by both statements that list their columns by hand.
-            database.quizDao().upsertQuizKeepingFavorite("q1", "Flore", 6, "2026-01-01T10:00:00", "jane.doe", false, "author-1")
+            database.quizDao().upsertQuizKeepingFavorite("q1", "Flore", 6, "2026-01-01T10:00:00", "jane.doe", false, "author-1", 0)
             assertEquals("author-1", database.quizDao().getQuizzesWithTaxons().single().quiz.authorId)
             database.favoriteDao().updateSnapshot("q2", "Arbres", null, "alex", false, null, "author-2")
             assertEquals(favorite.copy(authorId = "author-2"), database.favoriteDao().getFavorite("q2"))

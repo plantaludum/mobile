@@ -87,7 +87,7 @@ private class RecordingRemote(
 
 /**
  * Cache fake that fails loudly if the search path touches the Explorer feed cache:
- * reading [getCachedQuizzes] or writing [replaceFeed] is forbidden on search.
+ * reading [getCachedQuizzes] or writing [replaceFeed] or [addFeedPage] is forbidden on search.
  */
 private class FeedCacheForbiddenLocal(
     val taxons: MutableMap<String, TaxonMetadata> = mutableMapOf(),
@@ -113,15 +113,26 @@ private class FeedCacheForbiddenLocal(
     ) {
         forbiddenCalls += "replaceFeed"
     }
+
+    override suspend fun addFeedPage(
+        quizzes: List<Quiz>,
+        firstPosition: Int,
+        taxons: List<TaxonMetadata>,
+        now: Long,
+        policy: TaxonCachePolicy,
+    ) {
+        forbiddenCalls += "addFeedPage"
+    }
 }
 
 private fun repository(
     remote: QuizSearchRemoteDataSource,
     local: QuizLocalDataSource,
+    deviceTags: List<String> = listOf("fr-FR"),
 ) = DefaultSearchQuizRepository(
     quizSearchRemoteDataSource = remote,
     taxonMetadataResolver = TaxonMetadataResolver(local),
-    deviceLanguage = DeviceLanguage { "fr-FR" },
+    deviceLanguage = DeviceLanguage { deviceTags },
     taxonCachePolicy = TaxonCachePolicy(),
     timeProvider = TimeProvider { NOW },
 )
@@ -173,7 +184,7 @@ class SearchRepositoryNoCacheTest {
         assertEquals(
             emptyList(),
             local.forbiddenCalls,
-            "search must not call getCachedQuizzes/replaceFeed",
+            "search must not call getCachedQuizzes/replaceFeed/addFeedPage",
         )
     }
 
@@ -210,6 +221,33 @@ class SearchRepositoryNoCacheTest {
         assertTrue(!page.isFromCache, "search results are always server data")
         assertEquals(1, page.totalPages)
         assertEquals("La flore du printemps", page.quizzes.single().name)
+    }
+
+    private suspend fun vernacularNameOfTheCard(cachedFor: String, deviceTags: List<String>): String? {
+        val local = FeedCacheForbiddenLocal(taxons = mutableMapOf("1" to taxonMeta("1").copy(vernacularLanguage = cachedFor)))
+        val page = repository(RecordingRemote(), local, deviceTags).searchQuizzes("flore") as Result.Success
+        return page.data.quizzes.single().species.single().vernacularName
+    }
+
+    @Test
+    fun aNameCachedForTheSameLanguagesInTheSameOrderIsKept() = runBlocking {
+        assertEquals("Cached vern 1", vernacularNameOfTheCard(cachedFor = "fr,de", deviceTags = listOf("fr-FR", "de-DE")))
+    }
+
+    @Test
+    fun aNameCachedBeforeTheSecondLanguageChangedIsReplaced() = runBlocking {
+        assertEquals("Remote vern 1", vernacularNameOfTheCard(cachedFor = "fr,de", deviceTags = listOf("fr-FR", "it-IT")))
+        assertEquals("Remote vern 1", vernacularNameOfTheCard(cachedFor = "fr,de", deviceTags = listOf("de-DE", "fr-FR")))
+    }
+
+    @Test
+    fun aNameCachedForAnotherRegionOfTheSameLanguageIsKept() = runBlocking {
+        assertEquals("Cached vern 1", vernacularNameOfTheCard(cachedFor = "fr", deviceTags = listOf("fr-CH")))
+    }
+
+    @Test
+    fun aNameCachedForASingleLanguageIsReplacedOnADeviceWithSeveral() = runBlocking {
+        assertEquals("Remote vern 1", vernacularNameOfTheCard(cachedFor = "fr", deviceTags = listOf("fr-FR", "de-DE")))
     }
 
     @Test

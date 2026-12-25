@@ -43,7 +43,7 @@ class AccountSwitchSyncTest {
         remote = favoriteRemote,
         profileSource = profile,
         taxonMetadataResolver = TaxonMetadataResolver(EmptyQuizLocalDataSource()),
-        deviceLanguage = DeviceLanguage { "fr-FR" },
+        deviceLanguage = DeviceLanguage { listOf("fr-FR") },
         appScope = this,
         timeProvider = TimeProvider { now++ },
         accountGate = gate,

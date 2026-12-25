@@ -10,3 +10,8 @@ import platform.Foundation.preferredLanguages
 actual fun getSystemLanguageTag(): String = NSLocale.preferredLanguages.firstOrNull() as? String ?: "en"
 
 actual fun getSystemLanguage(): String = primaryLanguageSubtag(getSystemLanguageTag())
+
+actual fun getSystemLanguageTags(): List<String> = languageTagsOf(NSLocale.preferredLanguages)
+
+internal fun languageTagsOf(preferredLanguages: List<*>): List<String> =
+    preferredLanguages.filterIsInstance<String>().ifEmpty { listOf("en") }

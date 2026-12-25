@@ -8,7 +8,6 @@ import org.plantaludum.api.sdk.api.QuizStatisticsApi
 import org.plantaludum.api.sdk.api.StatusApi
 import org.plantaludum.api.sdk.api.UserProfilesApi
 import org.plantaludum.mobileapp.config.BuildKonfig
-import org.plantaludum.mobileapp.core.i18n.getSystemLanguageTag
 import org.plantaludum.mobileapp.core.network.ApiOutcomes
 import org.plantaludum.mobileapp.core.network.apiOutcomesPlugin
 
@@ -24,7 +23,7 @@ import org.plantaludum.mobileapp.core.network.apiOutcomesPlugin
  */
 class ApiClient(
     engine: HttpClientEngine,
-    languageTag: () -> String = ::getSystemLanguageTag,
+    languageTags: () -> List<String>,
     apiOutcomes: ApiOutcomes = ApiOutcomes(),
     accessTokenProvider: suspend () -> String?,
 ): PlantaludumClient(
@@ -37,7 +36,7 @@ class ApiClient(
         install(Logging) {
             level = LogLevel.INFO
         }
-        install(acceptLanguagePlugin(languageTag))
+        install(acceptLanguagePlugin(languageTags))
         install(apiOutcomesPlugin(apiOutcomes))
     }
 ) {

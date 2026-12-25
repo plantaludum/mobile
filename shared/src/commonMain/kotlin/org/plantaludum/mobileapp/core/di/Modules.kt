@@ -23,7 +23,7 @@ import org.plantaludum.mobileapp.core.domain.SystemCalendar
 import org.plantaludum.mobileapp.core.domain.SystemTimeProvider
 import org.plantaludum.mobileapp.core.domain.TimeProvider
 import org.plantaludum.mobileapp.core.i18n.DeviceLanguage
-import org.plantaludum.mobileapp.core.i18n.getSystemLanguageTag
+import org.plantaludum.mobileapp.core.i18n.getSystemLanguageTags
 import org.plantaludum.mobileapp.core.network.ApiOutcomes
 import org.plantaludum.mobileapp.core.network.ApiStatusProbe
 import org.plantaludum.mobileapp.core.network.ConnectionMonitor
@@ -58,7 +58,7 @@ val sharedModule = module {
         val deviceLanguage = get<DeviceLanguage>()
         ApiClient(
             engine = get(),
-            languageTag = deviceLanguage::tag,
+            languageTags = deviceLanguage::tags,
             apiOutcomes = get(),
             accessTokenProvider = { session.validAccessToken() }
         )
@@ -81,7 +81,7 @@ val sharedModule = module {
     single { TaxonCachePolicy() }
     single<TimeProvider> { SystemTimeProvider }
     single<Calendar> { SystemCalendar }
-    single { DeviceLanguage(::getSystemLanguageTag) }
+    single { DeviceLanguage(::getSystemLanguageTags) }
     // DataStore allows one active instance per file, so every reader of the preferences file
     // shares this one.
     single<DataStore<Preferences>> { createPreferencesDataStore(dataStorePath()) }

@@ -19,6 +19,7 @@ import org.plantaludum.mobileapp.core.database.favorite.FavoriteDao
 import org.plantaludum.mobileapp.core.database.favorite.FavoriteQuizEntity
 import org.plantaludum.mobileapp.core.domain.TimeProvider
 import org.plantaludum.mobileapp.core.i18n.DeviceLanguage
+import org.plantaludum.mobileapp.core.i18n.tag
 import org.plantaludum.mobileapp.core.preferences.UserPreferences
 import kotlin.test.Test
 import kotlin.test.assertEquals

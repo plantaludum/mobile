@@ -42,6 +42,7 @@ class GamePhotoRepositoryTest {
                 onRequest(Sent(request.url.encodedPath, request.method, request.body.toByteArray().decodeToString()))
                 respond(body, status, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
             },
+            languageTags = { listOf("en") },
         ) { null },
     )
 
@@ -85,7 +86,7 @@ class GamePhotoRepositoryTest {
 
     @Test
     fun withoutNetworkTheDrawFailsAsNoInternet() = runTest {
-        val offline = DefaultGamePhotoRepository(ApiClient(MockEngine { throw IllegalStateException("offline") }) { null })
+        val offline = DefaultGamePhotoRepository(ApiClient(MockEngine { throw IllegalStateException("offline") }, languageTags = { listOf("en") }) { null })
         assertEquals(Result.Error(GamePhotoError.Failed(DataError.Remote.NO_INTERNET)), offline.draw("q1", 4, emptyMap()))
     }
 

@@ -51,7 +51,7 @@ class FeedRemoteDataSourceTest {
         val body =
             """{"items":[{"type":"QUIZ","quiz":$QUIZ_JSON}],"page":0,"size":20,"totalElements":1,"totalPages":1}"""
         val engine = engine(body)
-        val client = ApiClient(engine) { null }
+        val client = ApiClient(engine, languageTags = { listOf("en") }) { null }
 
         val result = PlantaludumQuizRemoteDataSource(client).getFeed(page = 0, size = 20)
 
@@ -76,7 +76,7 @@ class FeedRemoteDataSourceTest {
             ],"page":0,"size":20,"totalElements":2,"totalPages":1}
         """
         val engine = engine(body)
-        val client = ApiClient(engine) { null }
+        val client = ApiClient(engine, languageTags = { listOf("en") }) { null }
 
         val page = (PlantaludumQuizRemoteDataSource(client).getFeed(0, 20) as Result.Success).data
 
@@ -89,7 +89,7 @@ class FeedRemoteDataSourceTest {
     @Test
     fun aServerFailureIsReturnedAsAnError() = runTest {
         val engine = engine("""{"error":"boom"}""", HttpStatusCode.InternalServerError)
-        val client = ApiClient(engine) { null }
+        val client = ApiClient(engine, languageTags = { listOf("en") }) { null }
 
         val result = PlantaludumQuizRemoteDataSource(client).getFeed(0, 20)
 

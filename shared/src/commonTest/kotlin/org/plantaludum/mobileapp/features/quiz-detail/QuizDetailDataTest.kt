@@ -49,7 +49,7 @@ class QuizDetailDataTest {
         respond(body, status, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
     }
 
-    private fun source(engine: MockEngine) = PlantaludumQuizDetailRemoteDataSource(ApiClient(engine) { null })
+    private fun source(engine: MockEngine) = PlantaludumQuizDetailRemoteDataSource(ApiClient(engine, languageTags = { listOf("en") }) { null })
 
     @Test
     fun theDetailIsReadFromItsOwnPathWithoutParameters() = runTest {

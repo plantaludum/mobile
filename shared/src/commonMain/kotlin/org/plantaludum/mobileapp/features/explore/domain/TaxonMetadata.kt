@@ -11,7 +11,7 @@ data class TaxonMetadata(
     val taxonId: String,
     val scientificName: String,
     val vernacularName: String?,
-    /** Language requested when the entry was fetched; null when unknown. */
+    /** Languages requested when the entry was fetched, joined by commas in the order of preference; null when unknown. */
     val vernacularLanguage: String?,
     val imageUrl: String?,
     val attributionText: String?,

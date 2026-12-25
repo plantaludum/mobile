@@ -6,7 +6,7 @@ import org.plantaludum.mobileapp.core.domain.DataError
 import org.plantaludum.mobileapp.core.domain.Result
 import org.plantaludum.mobileapp.core.domain.TimeProvider
 import org.plantaludum.mobileapp.core.i18n.DeviceLanguage
-import org.plantaludum.mobileapp.core.i18n.language
+import org.plantaludum.mobileapp.core.i18n.languages
 import org.plantaludum.mobileapp.features.explore.data.mappers.toQuiz
 import org.plantaludum.mobileapp.features.explore.data.network.QuizSearchRemoteDataSource
 import org.plantaludum.mobileapp.features.explore.data.repository.TaxonMetadataResolver
@@ -36,8 +36,8 @@ class DefaultSearchQuizRepository(
         page: Int,
         size: Int,
     ): Result<QuizPage, DataError.Remote> {
-        // Read before the request so that freshness is judged for the language sent with it.
-        val language = deviceLanguage.language()
+        // Read before the request so that freshness is judged for the languages sent with it.
+        val languages = deviceLanguage.languages()
         return when (
             val remote = quizSearchRemoteDataSource.searchQuizzes(
                 name = name,
@@ -52,7 +52,7 @@ class DefaultSearchQuizRepository(
                     species = remote.data.items.flatMap { it.species },
                     now = timeProvider.nowMillis(),
                     policy = taxonCachePolicy,
-                    language = language,
+                    languages = languages,
                 )
                 Result.Success(
                     QuizPage(

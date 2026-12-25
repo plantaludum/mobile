@@ -5,7 +5,7 @@ data class Quiz(
     val id: String,
     val name: String,
     val species: List<QuizSpecies>,
-    /** Server creation timestamp (ISO-8601); the default list order is `createdAt DESC, id ASC`. */
+    /** Server creation timestamp (ISO-8601). */
     val createdAt: String = "",
     /**
      * Author username as published by the API (`includeAuthor=true`); null when unknown, and

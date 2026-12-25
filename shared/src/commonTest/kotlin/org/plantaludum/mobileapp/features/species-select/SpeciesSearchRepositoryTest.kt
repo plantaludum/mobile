@@ -47,7 +47,7 @@ class SpeciesSearchRepositoryTest {
         respond(body, status, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
     }
 
-    private fun repository(engine: MockEngine) = DefaultSpeciesSearchRepository(ApiClient(engine) { "token-1" })
+    private fun repository(engine: MockEngine) = DefaultSpeciesSearchRepository(ApiClient(engine, languageTags = { listOf("en") }) { "token-1" })
 
     @Test
     fun theRequestCarriesTheTermThePageSizeAndTheExcludedIds() = runTest {

@@ -33,6 +33,22 @@ class RoomQuizLocalDataSource(
     ) {
         val rows = quizzes.toCache(now)
         quizDao.replaceFeed(rows.quizzes, taxons.map { it.toEntity(now) }, rows.crossRefs)
+        boundTaxons(policy)
+    }
+
+    override suspend fun addFeedPage(
+        quizzes: List<Quiz>,
+        firstPosition: Int,
+        taxons: List<TaxonMetadata>,
+        now: Long,
+        policy: TaxonCachePolicy,
+    ) {
+        val rows = quizzes.toCache(now, firstPosition)
+        quizDao.addToFeed(rows.quizzes, taxons.map { it.toEntity(now) }, rows.crossRefs)
+        boundTaxons(policy)
+    }
+
+    private suspend fun boundTaxons(policy: TaxonCachePolicy) {
         val overflow = quizDao.countTaxons() - policy.maxEntries
         if (overflow > 0) quizDao.deleteLeastRecentlyUsedTaxons(overflow)
     }

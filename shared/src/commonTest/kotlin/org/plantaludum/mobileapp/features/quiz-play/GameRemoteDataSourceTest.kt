@@ -34,7 +34,7 @@ class GameRemoteDataSourceTest {
         respond(body, status, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
     }
 
-    private fun source(engine: MockEngine) = PlantaludumGameRemoteDataSource(ApiClient(engine) { "token" })
+    private fun source(engine: MockEngine) = PlantaludumGameRemoteDataSource(ApiClient(engine, languageTags = { listOf("en") }) { "token" })
 
     @Test
     fun everyStatusOfTheServerMapsToAnOutcomeOfTheQueue() = runTest {

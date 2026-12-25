@@ -27,7 +27,7 @@ class StatusProbeTest {
             dispatcher = StandardTestDispatcher(testScheduler)
             addHandler { respond("", handler()) }
         }
-        return ApiStatusProbe(ApiClient(engine, apiOutcomes = outcomes) { null }.status)
+        return ApiStatusProbe(ApiClient(engine, languageTags = { listOf("en") }, apiOutcomes = outcomes) { null }.status)
     }
 
     @Test

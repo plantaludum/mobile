@@ -17,7 +17,7 @@ import org.plantaludum.mobileapp.core.domain.DataError
 import org.plantaludum.mobileapp.core.domain.Result
 import org.plantaludum.mobileapp.core.domain.TimeProvider
 import org.plantaludum.mobileapp.core.i18n.DeviceLanguage
-import org.plantaludum.mobileapp.core.i18n.language
+import org.plantaludum.mobileapp.core.i18n.languages
 import org.plantaludum.mobileapp.features.explore.data.mappers.toQuiz
 import org.plantaludum.mobileapp.features.explore.data.repository.TaxonMetadataResolver
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
@@ -96,7 +96,7 @@ class DefaultFavoriteRepository(
 
     override suspend fun likedPage(page: Int, size: Int): Result<QuizPage, DataError.Remote> {
         val subject = syncMutex.withLock { currentSubject() }
-        val language = deviceLanguage.language()
+        val languages = deviceLanguage.languages()
         return when (val remotePage = remote.likedQuizzes(page, size)) {
             is Result.Error -> remotePage
             is Result.Success -> {
@@ -104,7 +104,7 @@ class DefaultFavoriteRepository(
                     species = remotePage.data.items.flatMap { it.species },
                     now = timeProvider.nowMillis(),
                     policy = taxonCachePolicy,
-                    language = language,
+                    languages = languages,
                 )
                 val quizzes = remotePage.data.items.map { it.toQuiz(taxons) }
                 if (subject != null) {
