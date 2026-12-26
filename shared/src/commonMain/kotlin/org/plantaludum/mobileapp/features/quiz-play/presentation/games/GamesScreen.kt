@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -38,6 +39,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Menu
 import com.composables.icons.lucide.Plus
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -49,6 +52,7 @@ import org.plantaludum.mobileapp.core.domain.TimeProvider
 import org.plantaludum.mobileapp.core.i18n.LocaleFormatter
 import org.plantaludum.mobileapp.core.i18n.PlatformLocaleFormatter
 import org.plantaludum.mobileapp.core.i18n.RelativeDay
+import org.plantaludum.mobileapp.core.ui.ScrollToTopEffect
 import org.plantaludum.mobileapp.core.ui.components.PhotoCredit
 import org.plantaludum.mobileapp.core.ui.components.PhotoCreditsButton
 import org.plantaludum.mobileapp.core.ui.components.PhotoCreditsSheet
@@ -96,6 +100,7 @@ fun GamesScreenRoot(
     onExploreClick: () -> Unit = {},
     onResumeGame: (quizId: String, settings: GameSettings, gameId: String) -> Unit = { _, _, _ -> },
     onStartGame: (quizId: String, settings: GameSettings) -> Unit = { _, _ -> },
+    scrollToTopRequests: Flow<Unit> = emptyFlow(),
     viewModel: GamesViewModel = koinViewModel(),
     timeProvider: TimeProvider = koinInject(),
 ) {
@@ -133,6 +138,7 @@ fun GamesScreenRoot(
         nowEpochMillis = now,
         contentPadding = contentPadding,
         avatarUrl = accountAvatarUrl(),
+        scrollToTopRequests = scrollToTopRequests,
     )
 }
 
@@ -151,7 +157,10 @@ fun GamesScreen(
     formatter: LocaleFormatter = PlatformLocaleFormatter,
     /** The avatar of the signed-in account, shown on the avatar button. */
     avatarUrl: String? = null,
+    scrollToTopRequests: Flow<Unit> = emptyFlow(),
 ) {
+    val listState = rememberLazyListState()
+    ScrollToTopEffect(scrollToTopRequests) { listState.animateScrollToItem(0) }
     val snackbars = remember { SnackbarHostState() }
     val message = state.message
     LaunchedEffect(message) {
@@ -211,6 +220,7 @@ fun GamesScreen(
         },
     ) { innerPadding ->
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize().padding(innerPadding).testTag(GAMES_LIST_TAG),
             // The room under the last item lets it scroll clear of the creation button.
             contentPadding = PaddingValues(top = 8.dp, bottom = if (canCreate) FAB_CLEARANCE else 24.dp),

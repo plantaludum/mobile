@@ -32,6 +32,7 @@ import org.plantaludum.mobileapp.core.analytics.ConsentStore
 import org.plantaludum.mobileapp.core.analytics.RecordingAnalytics
 import org.plantaludum.mobileapp.core.analytics.di.consentModule
 import org.plantaludum.mobileapp.core.auth.model.SessionState
+import org.plantaludum.mobileapp.core.auth.service.AccessTokenSource
 import org.plantaludum.mobileapp.core.auth.service.AccountDeletionStore
 import org.plantaludum.mobileapp.core.auth.service.AccountGate
 import org.plantaludum.mobileapp.core.auth.service.DataStoreAccountDeletionStore
@@ -137,6 +138,7 @@ internal class TestApp(
     private val boundaries = module {
         single { database }
         single<ProfileSource> { get<SessionRepository>() }
+        single<AccessTokenSource> { get<SessionRepository>() }
         single<AccountAvatarSource> { StoredAccountAvatarSource(profileSource = get(), dao = get()) }
         single<UserPreferences> { FakeUserPreferences() }
         single { language }

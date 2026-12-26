@@ -43,11 +43,13 @@ Under `shared/src/commonIntegrationTest/kotlin/org/plantaludum/mobileapp/integra
 | `harness/AccountProfileReplies.kt` | The replies of the two endpoints that the app asks for when a session starts and that a screen of a signed-in user asks for, and the avatar addresses. |
 | `harness/ProfileSectionReplies.kt` | The replies of the two sections of the profile of a signed-in user, and the JSON of a quiz, a game and a page. |
 | `harness/ShellReplies.kt` | The first page of Explore and the answers to what the app shell of a signed-in user sends by itself: the syncs and the profile of the account. |
+| `harness/ShellNavigation.kt` | `tapTab` and `awaitSelectedTab`, for the bottom bar of the app shell. |
 | `harness/*Test.kt` | Tests of the harness itself. |
 
 `androidDeviceTest` and `iosTest` hold the `actual` Room builders, under the same
 `integration/harness` package, and the tests of a platform `actual` that needs a device, such as
-`DeviceInfoAndroidTest`. Never copy a scenario there.
+`DeviceInfoAndroidTest`. Never copy a scenario there. A scenario that needs the Android system back is
+written in `androidDeviceTest` only, as `TabBackTest`: iOS has no back on the first screen of a tab.
 
 ## Add a scenario
 
@@ -154,7 +156,8 @@ Write an integration scenario for a user action that crosses layers.
 - **Navigation**: a scenario about what links screens passes the production `AppShell()` to
   `setScreen`. It opens on Explore, which asks for the first page of the feed: script
   `GET /api/v1/feed?page=0&size=20&includeTaxon=true&includeTaxonPreview=true&includeAuthor=true`.
-  A quiz of that feed needs the taxon of each of its species, or no species at all. Call
+  A quiz of that feed needs the taxon of each of its species, or no species at all. Move between tabs
+  with `tapTab(TopLevelDestination.Games)`: the title of a screen has the same text as its tab. Call
   `app.storeConsent(true)` before `setScreen` to read the screen views in `app.analytics.screens`.
   The profile of another account asks for three answers when it opens: give it
   `userProfileReplies(userId, username, ...)` or `userProfileGoneReplies(userId)`

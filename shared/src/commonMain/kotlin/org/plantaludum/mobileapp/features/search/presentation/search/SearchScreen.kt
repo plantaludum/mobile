@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -47,6 +48,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.plantaludum.mobileapp.core.ui.ScrollToTopEffect
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
 import org.plantaludum.mobileapp.features.explore.domain.QuizFilters
 import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
@@ -76,12 +78,15 @@ import plantaludum.shared.generated.resources.search_too_short
 /** Number of trailing items within which reaching the end triggers the next page. */
 private const val LOAD_MORE_THRESHOLD = 3
 
+internal const val SEARCH_LIST_TAG = "search-list"
+
 @Composable
 fun SearchScreenRoot(
     contentPadding: PaddingValues = PaddingValues(),
     onShowAllQuizzes: () -> Unit = {},
     onQuizClick: (String) -> Unit = {},
     onAuthorClick: (authorId: String, authorName: String) -> Unit = { _, _ -> },
+    scrollToTopRequests: Flow<Unit> = emptyFlow(),
     viewModel: SearchViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -99,6 +104,7 @@ fun SearchScreenRoot(
         contentPadding = contentPadding,
         onShowAllQuizzes = onShowAllQuizzes,
         scrollToTopEvents = viewModel.scrollToTopEvents,
+        scrollToTopRequests = scrollToTopRequests,
     )
 }
 
@@ -116,6 +122,7 @@ fun SearchScreen(
     contentPadding: PaddingValues = PaddingValues(),
     onShowAllQuizzes: () -> Unit = {},
     scrollToTopEvents: Flow<Unit> = emptyFlow(),
+    scrollToTopRequests: Flow<Unit> = emptyFlow(),
 ) {
     val listState = rememberLazyListState()
 
@@ -126,6 +133,8 @@ fun SearchScreen(
     LaunchedEffect(scrollToTopEvents) {
         scrollToTopEvents.collect { listState.scrollToItem(0) }
     }
+
+    ScrollToTopEffect(scrollToTopRequests) { listState.animateScrollToItem(0) }
 
     // Infinite scroll: ask for the next page shortly before the end of the loaded list.
     val shouldLoadMore by remember(state.quizzes.size, state.page, state.endReached) {
@@ -197,7 +206,7 @@ fun SearchScreen(
 
                 else -> LazyColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().testTag(SEARCH_LIST_TAG),
                 ) {
                     items(state.quizzes, key = { it.id }) { quiz ->
                         QuizCard(

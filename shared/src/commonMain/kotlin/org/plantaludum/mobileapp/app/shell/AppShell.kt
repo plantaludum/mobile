@@ -60,6 +60,10 @@ import org.plantaludum.mobileapp.features.favorites.presentation.FavoritesScreen
 import org.plantaludum.mobileapp.features.feedback.presentation.feedback.FeedbackScreenRoot
 import org.plantaludum.mobileapp.features.search.presentation.search.SearchScreenRoot
 import kotlin.reflect.KClass
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -171,11 +175,25 @@ fun AppShell(
         }
     }
 
+    // Without replay: a request sent while the screen of the tab is not composed must be lost,
+    // otherwise its list would jump to the top when the user returns to the tab.
+    val reselectedTabs = remember { MutableSharedFlow<TopLevelDestination>(extraBufferCapacity = 1) }
+    val scrollToTopRequests: @Composable (TopLevelDestination) -> Flow<Unit> = { tab ->
+        remember(tab) { reselectedTabs.filter { it == tab }.map { } }
+    }
+
     // The system back closes the drawer first. Composed inside the two destinations that open the
     // drawer, after their screen: a handler composed in the shell beside the NavHost loses to the
     // back of the navigation, which would return from Games to Explore under the open drawer.
     val drawerBackHandler: @Composable () -> Unit = {
         SystemBackHandler(enabled = drawerShown) { scope.launch { drawerState.close() } }
+    }
+
+    // Back from the first screen of a tab saves the tab, as a tap on Explore does. The default back
+    // of the navigation would drop its state. Composed first in the destination of each tab other
+    // than Explore, so that a handler of its screen or of the drawer wins.
+    val tabBackHandler: @Composable () -> Unit = {
+        SystemBackHandler(enabled = true) { nestedNav.navigateToTab(ExploreRoute) }
     }
 
     ModalNavigationDrawer(
@@ -213,7 +231,7 @@ fun AppShell(
             contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Bottom),
             bottomBar = {
                 if (showsNavigationBar(isCurrent)) {
-                    AppNavigationBar(navController = nestedNav)
+                    AppNavigationBar(navController = nestedNav, onScrollToTop = { reselectedTabs.tryEmit(it) })
                 }
             },
         ) { innerPadding ->
@@ -230,6 +248,7 @@ fun AppShell(
                         onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, TopLevelDestination.Explore)) },
                         onAuthorClick = { id, name -> nestedNav.navigate(UserProfileRoute(id, name, TopLevelDestination.Explore)) },
                         onCreateQuizClick = { nestedNav.navigate(CreateQuizRoute(TopLevelDestination.Explore)) },
+                        scrollToTopRequests = scrollToTopRequests(TopLevelDestination.Explore),
                     )
                     drawerBackHandler()
                 }
@@ -339,18 +358,22 @@ fun AppShell(
                         onLeave = { nestedNav.popBackStack<GameRoute>(inclusive = true) },
                     )
                 }
-                composable<RankingRoute>(typeMap = RouteArgumentTypes) { PlaceholderScreen(Res.string.feed_tab_ranking, innerPadding) }
+                composable<RankingRoute>(typeMap = RouteArgumentTypes) {
+                    tabBackHandler()
+                    PlaceholderScreen(Res.string.feed_tab_ranking, innerPadding)
+                }
                 composable<SearchRoute>(typeMap = RouteArgumentTypes) {
+                    tabBackHandler()
                     SearchScreenRoot(
                         contentPadding = innerPadding,
-                        // "See all quizzes" from an offline filtered search opens the
-                        // Explorer tab; Search keeps its term and filters (saveState/restoreState).
-                        onShowAllQuizzes = { nestedNav.navigateToTab(ExploreRoute) },
+                        onShowAllQuizzes = { nestedNav.navigateToExploreList() },
                         onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, TopLevelDestination.Search)) },
                         onAuthorClick = { id, name -> nestedNav.navigate(UserProfileRoute(id, name, TopLevelDestination.Search)) },
+                        scrollToTopRequests = scrollToTopRequests(TopLevelDestination.Search),
                     )
                 }
                 composable<GamesRoute>(typeMap = RouteArgumentTypes) {
+                    tabBackHandler()
                     val gamesViewModel = koinViewModel<GamesViewModel>()
                     val gamesState by gamesViewModel.state.collectAsStateWithLifecycle()
                     val origin = TopLevelDestination.Games
@@ -363,11 +386,12 @@ fun AppShell(
                         onFavoritesClick = { nestedNav.navigate(FavoritesRoute(origin)) },
                         onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, origin)) },
                         onCreateQuizClick = { nestedNav.navigate(CreateQuizRoute(origin)) },
-                        onExploreClick = { nestedNav.navigateToTab(ExploreRoute) },
+                        onExploreClick = { nestedNav.navigateToExploreList() },
                         onResumeGame = { quizId, settings, gameId -> nestedNav.navigate(settings.toGameRoute(quizId, gameId)) },
                         onStartGame = { quizId, settings ->
                             nestedNav.navigate(settings.toGameRoute(quizId, announcedPlants = announcedPlants))
                         },
+                        scrollToTopRequests = scrollToTopRequests(origin),
                         viewModel = gamesViewModel,
                     )
                     gamesState.settings?.let { request ->
@@ -383,7 +407,10 @@ fun AppShell(
                     }
                     drawerBackHandler()
                 }
-                composable<BiodexRoute>(typeMap = RouteArgumentTypes) { PlaceholderScreen(Res.string.feed_tab_biodex, innerPadding) }
+                composable<BiodexRoute>(typeMap = RouteArgumentTypes) {
+                    tabBackHandler()
+                    PlaceholderScreen(Res.string.feed_tab_biodex, innerPadding)
+                }
                 composable<ProfileRoute>(typeMap = RouteArgumentTypes) { entry ->
                     val origin = entry.toRoute<ProfileRoute>().origin
                     ProfileScreenRoot(
@@ -396,7 +423,7 @@ fun AppShell(
                         onOpenGameHistory = { nestedNav.navigate(GameHistoryRoute(origin)) { launchSingleTop = true } },
                         onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, origin)) },
                         onCreateQuizClick = { nestedNav.navigate(CreateQuizRoute(origin)) },
-                        onExploreClick = { nestedNav.navigateToTab(ExploreRoute) },
+                        onExploreClick = { nestedNav.navigateToExploreList() },
                     )
                 }
                 composable<MyQuizzesRoute>(typeMap = RouteArgumentTypes) { entry ->
@@ -441,7 +468,7 @@ fun AppShell(
                         contentPadding = innerPadding,
                         onBack = { nestedNav.popBackStack() },
                         onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, origin)) },
-                        onExploreClick = { nestedNav.navigateToTab(ExploreRoute) },
+                        onExploreClick = { nestedNav.navigateToExploreList() },
                     )
                 }
                 composable<SettingsRoute>(typeMap = RouteArgumentTypes) { entry ->

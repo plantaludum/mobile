@@ -4,6 +4,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableIntStateOf
 import org.plantaludum.mobileapp.core.ui.components.ConnectionStatusIcon
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,11 +52,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Menu
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.plantaludum.mobileapp.core.auth.components.AvatarButton
 import org.plantaludum.mobileapp.core.auth.components.accountAvatarUrl
+import org.plantaludum.mobileapp.core.ui.ScrollToTopEffect
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
 import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
 import org.plantaludum.mobileapp.features.explore.presentation.feed.components.CreationFabMenu
@@ -79,6 +83,7 @@ import plantaludum.shared.generated.resources.feed_tab_explore
 private const val LOAD_MORE_THRESHOLD = 3
 
 internal const val FEED_MENU_TAG = "feed-menu"
+internal const val FEED_LIST_TAG = "feed-list"
 
 @Composable
 fun FeedScreenRoot(
@@ -89,6 +94,7 @@ fun FeedScreenRoot(
     onQuizClick: (String) -> Unit = {},
     onAuthorClick: (authorId: String, authorName: String) -> Unit = { _, _ -> },
     onCreateQuizClick: () -> Unit = {},
+    scrollToTopRequests: Flow<Unit> = emptyFlow(),
     viewModel: FeedViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -109,6 +115,7 @@ fun FeedScreenRoot(
         },
         contentPadding = contentPadding,
         avatarUrl = accountAvatarUrl(),
+        scrollToTopRequests = scrollToTopRequests,
     )
 }
 
@@ -119,6 +126,7 @@ fun FeedScreen(
     contentPadding: PaddingValues = PaddingValues(),
     /** The avatar of the signed-in account, shown on the avatar button. */
     avatarUrl: String? = null,
+    scrollToTopRequests: Flow<Unit> = emptyFlow(),
 ) {
     // Collapses to the small height while scrolled, expands again only at the top.
     val scrollBehavior =
@@ -132,6 +140,14 @@ fun FeedScreen(
             listState.scrollToItem(0)
             seenListResets = state.listResets
         }
+    }
+
+    ScrollToTopEffect(scrollToTopRequests) {
+        listState.animateScrollToItem(0)
+        // The top bar follows gestures only, so it would stay collapsed over the top of the list.
+        val topBar = scrollBehavior.state
+        topBar.contentOffset = 0f
+        animate(initialValue = topBar.heightOffset, targetValue = 0f) { offset, _ -> topBar.heightOffset = offset }
     }
 
     // Infinite scroll: ask for the next page shortly before the end of the loaded list.
@@ -208,7 +224,7 @@ fun FeedScreen(
 
                     else -> LazyColumn(
                         state = listState,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().testTag(FEED_LIST_TAG),
                     ) {
                         item { FavoritesShortcut(onClick = { onAction(FeedAction.OnFavoritesClick) }) }
                         item { FeedFilters() }

@@ -158,7 +158,12 @@ internal fun ReportScreenViews(
         ScreenViews(analytics, { consent.sending.value }, { consent.consent.value == Consent.Accepted })
     }
     DisposableEffect(navController, screenViews) {
-        val listener = NavController.OnDestinationChangedListener { _, destination: NavDestination, _ ->
+        var shownEntryId: String? = null
+        val listener = NavController.OnDestinationChangedListener { controller, destination: NavDestination, _ ->
+            // Clearing the saved screens of a tab notifies the listeners although the screen stays the same.
+            val entryId = controller.currentBackStackEntry?.id
+            if (entryId != null && entryId == shownEntryId) return@OnDestinationChangedListener
+            shownEntryId = entryId
             screenViews.shown(screenNameOf { route -> destination.hasRoute(route) })
         }
         navController.addOnDestinationChangedListener(listener)

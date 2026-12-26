@@ -19,6 +19,7 @@ import plantaludum.shared.generated.resources.feed_tab_explore
 import plantaludum.shared.generated.resources.feed_tab_games
 import plantaludum.shared.generated.resources.feed_tab_ranking
 import plantaludum.shared.generated.resources.feed_tab_search
+import kotlin.reflect.KClass
 
 /**
  * Every destination of the shell's nested NavHost. Sealed, so that `screenName` must name each
@@ -108,6 +109,14 @@ data class UserProfileRoute(val userId: String, val username: String, val origin
 /** Public quizzes of the account [userId], pushed from its profile, whose [origin] it takes and passes on to the detail it opens. */
 @Serializable
 data class PublicQuizzesRoute(val userId: String, val username: String, val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
+
+/** Every route of the shell that is not the first screen of a tab. */
+internal val PUSHED_ROUTES: List<KClass<out ShellRoute>> = listOf(
+    ProfileRoute::class, SettingsRoute::class, FeedbackRoute::class, CreditsRoute::class, PhotoCreditsRoute::class,
+    LibrariesRoute::class, AcknowledgementsRoute::class, LibraryRoute::class, AccountRoute::class, MyQuizzesRoute::class,
+    GameHistoryRoute::class, FavoritesRoute::class, CreateQuizRoute::class, EditQuizRoute::class, SpeciesSelectRoute::class,
+    QuizDetailRoute::class, UserProfileRoute::class, PublicQuizzesRoute::class, GameRoute::class,
+)
 
 /** The tab a pushed [route] was opened from, or null for a route that carries no origin. */
 internal fun originOf(route: Any?): TopLevelDestination? = when (route) {
