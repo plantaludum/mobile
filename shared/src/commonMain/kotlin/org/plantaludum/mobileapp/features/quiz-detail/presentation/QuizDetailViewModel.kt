@@ -22,6 +22,10 @@ import org.plantaludum.mobileapp.features.`quiz-detail`.domain.QuizDetail
 import org.plantaludum.mobileapp.features.`quiz-detail`.domain.QuizDetailRepository
 import org.plantaludum.mobileapp.features.`quiz-detail`.domain.QuizDetailResult
 import org.plantaludum.mobileapp.features.`quiz-detail`.domain.toQuiz
+import org.plantaludum.mobileapp.core.auth.service.ProfileSource
+import org.plantaludum.mobileapp.core.domain.Result
+import org.plantaludum.mobileapp.features.`quiz-create`.domain.QuizDeleteRepository
+import org.plantaludum.mobileapp.features.`quiz-create`.presentation.QuizDeletion
 import org.plantaludum.mobileapp.features.favorites.domain.FavoriteRepository
 
 /** Pause between two silent loads while species are PENDING; the API waits up to 4 s itself. */
@@ -38,10 +42,12 @@ class QuizDetailViewModel(
     private val quizId: String,
     private val repository: QuizDetailRepository,
     private val favoriteRepository: FavoriteRepository,
+    private val profileSource: ProfileSource,
+    private val quizDeletion: QuizDeleteRepository,
     private val connection: ConnectionRestored = NoConnectionRestored,
 ) : ViewModel() {
 
-    /** What the API answered, before the favorite state is applied. */
+    /** What the API answered, before the favorite state and the account are applied. */
     private val _state = MutableStateFlow<QuizDetailState>(QuizDetailState.Loading)
 
     /**
@@ -49,8 +55,8 @@ class QuizDetailViewModel(
      * is the only source of the favorite state: copying it when the detail loads would keep a stale
      * value whenever the store emits while the request is still in flight.
      */
-    val state: StateFlow<QuizDetailState> = combine(_state, favoriteRepository.favoriteIds) { screen, ids ->
-        screen.withFavorite(quizId in ids)
+    val state: StateFlow<QuizDetailState> = combine(_state, favoriteRepository.favoriteIds, profileSource.profile) { screen, ids, profile ->
+        screen.withFavorite(quizId in ids).withOwner(profile?.subject)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, QuizDetailState.Loading)
 
     private val _events = Channel<QuizDetailEvent>(Channel.BUFFERED)
@@ -68,8 +74,12 @@ class QuizDetailViewModel(
             QuizDetailAction.OnRetry -> load()
             QuizDetailAction.OnToggleFavorite -> toggleFavorite()
             QuizDetailAction.OnPlayClick -> play()
+            QuizDetailAction.OnQuizChanged -> load()
+            QuizDetailAction.OnDeleteClick -> updateContent { copy(deletion = QuizDeletion(quizId, detail.name)) }
+            QuizDetailAction.OnDeleteDismissed -> updateContent { if (deletion?.isDeleting == true) this else copy(deletion = null) }
+            QuizDetailAction.OnDeleteConfirmed -> delete()
             // Navigation belongs to the screen root.
-            QuizDetailAction.OnBack, is QuizDetailAction.OnAuthorClick -> Unit
+            QuizDetailAction.OnBack, QuizDetailAction.OnEditClick, is QuizDetailAction.OnAuthorClick -> Unit
         }
     }
 
@@ -121,6 +131,25 @@ class QuizDetailViewModel(
         }
     }
 
+    private fun delete() {
+        val deletion = (_state.value as? QuizDetailState.Content)?.deletion ?: return
+        if (deletion.isDeleting) return
+        updateContent { copy(deletion = deletion.copy(isDeleting = true, error = null)) }
+        viewModelScope.launch {
+            when (val result = quizDeletion.delete(quizId)) {
+                is Result.Success -> {
+                    loadJob?.cancel()
+                    updateContent { copy(deletion = null) }
+                    _events.send(QuizDetailEvent.Deleted(deletion.quizName))
+                }
+                is Result.Error -> updateContent { copy(deletion = deletion.copy(isDeleting = false, error = result.error)) }
+            }
+        }
+    }
+
+    private fun updateContent(change: QuizDetailState.Content.() -> QuizDetailState.Content) =
+        _state.update { (it as? QuizDetailState.Content)?.change() ?: it }
+
     private fun play() {
         val event = when (_state.value) {
             is QuizDetailState.Content -> QuizDetailEvent.OpenGameSettings
@@ -144,6 +173,12 @@ class QuizDetailViewModel(
     private fun QuizDetailState.withFavorite(isFavorite: Boolean): QuizDetailState = when (this) {
         is QuizDetailState.Content -> copy(isFavorite = isFavorite)
         is QuizDetailState.Snapshot -> copy(isFavorite = isFavorite)
+        else -> this
+    }
+
+    /** The offline snapshot never has an owner: neither an edit nor a deletion works without a connection. */
+    private fun QuizDetailState.withOwner(subject: String?): QuizDetailState = when (this) {
+        is QuizDetailState.Content -> copy(isOwn = subject != null && !detail.isOfficial && detail.authorId == subject)
         else -> this
     }
 }

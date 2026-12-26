@@ -5,6 +5,7 @@ import org.plantaludum.mobileapp.core.ui.components.PhotoCredit
 import org.plantaludum.mobileapp.core.ui.components.photoCreditText
 import org.plantaludum.mobileapp.features.`my-quizzes`.domain.MyQuiz
 import org.plantaludum.mobileapp.features.`my-quizzes`.domain.MyQuizzesFilter
+import org.plantaludum.mobileapp.features.`quiz-create`.presentation.QuizDeletion
 
 data class MyQuizzesState(
     val filter: MyQuizzesFilter = MyQuizzesFilter.ALL,
@@ -19,6 +20,8 @@ data class MyQuizzesState(
     val isLoadingNextPage: Boolean = false,
     /** A next page failed: the quizzes already listed stay, with "Retry" under them. */
     val hasNextPageFailed: Boolean = false,
+    /** The deletion asked by a row; null when its dialog is closed. */
+    val deletion: QuizDeletion? = null,
 ) {
     private val isLoadedEmpty: Boolean get() = !isLoading && failure == null && quizzes.isEmpty()
 
@@ -49,6 +52,22 @@ sealed interface MyQuizzesAction {
     data object OnNearEnd : MyQuizzesAction
     data object OnRetryNextPageClick : MyQuizzesAction
 
-    /** The screen is shown again after the creation form published a quiz. */
-    data object OnQuizCreated : MyQuizzesAction
+    /** The swipe of a row toward the end, or its accessibility action: opens the edit form. */
+    data class OnEditClick(val quizId: String) : MyQuizzesAction
+
+    /** The swipe of a row toward the start, or its accessibility action: asks for a confirmation. */
+    data class OnDeleteClick(val quiz: MyQuiz) : MyQuizzesAction
+    data object OnDeleteConfirmed : MyQuizzesAction
+    data object OnDeleteDismissed : MyQuizzesAction
+
+    /** The screen is shown again after a quiz was created, edited or deleted from another screen. */
+    data object OnQuizzesChanged : MyQuizzesAction
+
+    /** The screen is shown again after the detail deleted a quiz. */
+    data class OnQuizDeletedFromDetail(val quizName: String) : MyQuizzesAction
+}
+
+/** One-shot effects for the screen. */
+sealed interface MyQuizzesEvent {
+    data class ShowQuizDeleted(val quizName: String) : MyQuizzesEvent
 }

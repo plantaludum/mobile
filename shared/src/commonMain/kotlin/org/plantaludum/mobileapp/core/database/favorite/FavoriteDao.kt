@@ -59,6 +59,12 @@ interface FavoriteDao {
     @Query("DELETE FROM favorite_pending_op WHERE quizId = :quizId")
     suspend fun deletePendingOp(quizId: String)
 
+    @Transaction
+    suspend fun forget(quizId: String) {
+        deletePendingOp(quizId)
+        deleteFavorite(quizId)
+    }
+
     /**
      * Closes [sent] once the server answered. Nothing happens if a newer toggle replaced the
      * operation while the request was in flight (other wanted state or other account), so that

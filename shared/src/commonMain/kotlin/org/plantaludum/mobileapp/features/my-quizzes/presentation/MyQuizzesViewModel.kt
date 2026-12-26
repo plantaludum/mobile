@@ -5,21 +5,27 @@ import org.plantaludum.mobileapp.core.network.NoConnectionRestored
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.plantaludum.mobileapp.core.domain.Result
 import org.plantaludum.mobileapp.core.domain.toLoadFailure
+import org.plantaludum.mobileapp.features.`my-quizzes`.domain.MY_QUIZZES_PAGE_SIZE
 import org.plantaludum.mobileapp.features.`my-quizzes`.domain.MyQuizzesFilter
 import org.plantaludum.mobileapp.features.`my-quizzes`.domain.MyQuizzesRepository
+import org.plantaludum.mobileapp.features.`quiz-create`.domain.QuizDeleteRepository
+import org.plantaludum.mobileapp.features.`quiz-create`.presentation.QuizDeletion
 
 /** The quizzes of the signed-in user, read from the network page after page. Nothing is kept on the device. */
 class MyQuizzesViewModel(
     private val quizzes: MyQuizzesRepository,
+    private val quizDeletion: QuizDeleteRepository,
     private val connection: ConnectionRestored = NoConnectionRestored,
 ) : ViewModel() {
 
@@ -32,6 +38,9 @@ class MyQuizzesViewModel(
 
     private val _state = MutableStateFlow(MyQuizzesState())
     val state: StateFlow<MyQuizzesState> = _state.asStateFlow()
+
+    private val _events = Channel<MyQuizzesEvent>(Channel.BUFFERED)
+    val events = _events.receiveAsFlow()
 
     init {
         loadFirstPage()
@@ -54,14 +63,54 @@ class MyQuizzesViewModel(
             MyQuizzesAction.OnRetryClick -> loadFirstPage()
             MyQuizzesAction.OnNearEnd -> if (!_state.value.hasNextPageFailed) loadNextPage()
             MyQuizzesAction.OnRetryNextPageClick -> loadNextPage()
-            MyQuizzesAction.OnQuizCreated -> {
+            MyQuizzesAction.OnQuizzesChanged -> {
                 // The number on "All" is out of date: it is read again with the list.
                 _state.update { it.copy(total = null) }
                 loadFirstPage()
             }
+            is MyQuizzesAction.OnQuizDeletedFromDetail -> showDeleted(action.quizName)
+            is MyQuizzesAction.OnDeleteClick -> _state.update { it.copy(deletion = QuizDeletion(action.quiz.id, action.quiz.name)) }
+            MyQuizzesAction.OnDeleteDismissed -> _state.update { if (it.deletion?.isDeleting == true) it else it.copy(deletion = null) }
+            MyQuizzesAction.OnDeleteConfirmed -> delete()
             // Navigation, handled by the screen root.
-            MyQuizzesAction.OnBackClick, MyQuizzesAction.OnCreateClick, is MyQuizzesAction.OnQuizClick -> Unit
+            is MyQuizzesAction.OnEditClick, MyQuizzesAction.OnBackClick, MyQuizzesAction.OnCreateClick, is MyQuizzesAction.OnQuizClick -> Unit
         }
+    }
+
+    private fun delete() {
+        val deletion = _state.value.deletion ?: return
+        if (deletion.isDeleting) return
+        _state.update { it.copy(deletion = deletion.copy(isDeleting = true, error = null)) }
+        viewModelScope.launch {
+            when (val result = quizDeletion.delete(deletion.quizId)) {
+                is Result.Success -> {
+                    removeFromList(deletion.quizId)
+                    showDeleted(deletion.quizName)
+                }
+                is Result.Error -> _state.update { it.copy(deletion = deletion.copy(isDeleting = false, error = result.error)) }
+            }
+        }
+    }
+
+    private fun removeFromList(quizId: String) {
+        val hadNextPageInFlight = _state.value.isLoadingNextPage
+        if (hadNextPageInFlight) request?.cancel()
+        _state.update { state ->
+            state.copy(
+                quizzes = state.quizzes.filterNot { it.id == quizId },
+                total = state.total?.let { (it - 1).coerceAtLeast(0) },
+                isLoadingNextPage = false,
+                deletion = null,
+            )
+        }
+        // The deletion moves each following quiz of the server up by one, so the first quiz not
+        // listed yet is now on the page that holds the end of the list.
+        nextPage = _state.value.quizzes.size / MY_QUIZZES_PAGE_SIZE
+        if (hadNextPageInFlight || _state.value.quizzes.isEmpty()) loadNextPage()
+    }
+
+    private fun showDeleted(quizName: String) {
+        viewModelScope.launch { _events.send(MyQuizzesEvent.ShowQuizDeleted(quizName)) }
     }
 
     private fun loadFirstPage() {

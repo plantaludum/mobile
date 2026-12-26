@@ -22,6 +22,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -46,6 +48,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -66,8 +69,12 @@ import org.plantaludum.mobileapp.features.`my-quizzes`.domain.MyQuizPhoto
 import org.plantaludum.mobileapp.features.`my-quizzes`.domain.MyQuizzesFilter
 import org.plantaludum.mobileapp.features.`my-quizzes`.domain.QuizVisibility
 import org.plantaludum.mobileapp.features.`my-quizzes`.presentation.components.MyQuizRow
+import org.plantaludum.mobileapp.features.`my-quizzes`.presentation.components.SwipeActionsBox
+import org.plantaludum.mobileapp.features.`quiz-create`.presentation.QuizDeletionDialog
+import org.plantaludum.mobileapp.features.`quiz-create`.presentation.QuizzesChangedResult
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.create_menu_quiz
+import plantaludum.shared.generated.resources.delete_quiz_done
 import plantaludum.shared.generated.resources.my_quizzes_error
 import plantaludum.shared.generated.resources.my_quizzes_filter_all
 import plantaludum.shared.generated.resources.my_quizzes_filter_all_count
@@ -92,17 +99,12 @@ internal const val MY_QUIZZES_EMPTY_CREATE_TAG = "my-quizzes-empty-create"
 
 internal fun myQuizzesFilterTag(filter: MyQuizzesFilter) = "my-quizzes-filter-${filter.name}"
 
-/** What the creation form leaves to the screen it was opened from, on the saved state of its back stack entry. */
-object QuizCreatedResult {
-    /** True once a quiz was published and until the screen under the form took it into account. */
-    const val KEY = "quiz_created"
-}
-
 /**
  * Quizzes of the signed-in user. The navigation belongs to the caller: [onQuizClick] opens the
- * detail of a quiz and [onCreateQuizClick] the creation form. [createdResult] is the saved state
- * of the back stack entry of this screen, where the form says that it published a quiz: the list
- * is then loaded again, and only then, so that a return from a detail keeps the filter and the position.
+ * detail of a quiz, [onEditQuiz] its edit form and [onCreateQuizClick] the creation form.
+ * [changedResult] is the saved state of the back stack entry of this screen, where the other
+ * screens leave a [QuizzesChangedResult]: the list is then loaded again, and only then, so that a
+ * return from a detail keeps the filter and the position.
  */
 @Composable
 fun MyQuizzesScreenRoot(
@@ -110,17 +112,32 @@ fun MyQuizzesScreenRoot(
     onBack: () -> Unit = {},
     onQuizClick: (quizId: String) -> Unit = {},
     onCreateQuizClick: () -> Unit = {},
-    createdResult: SavedStateHandle? = null,
+    onEditQuiz: (quizId: String) -> Unit = {},
+    changedResult: SavedStateHandle? = null,
     viewModel: MyQuizzesViewModel = koinViewModel(),
     timeProvider: TimeProvider = koinInject(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    if (createdResult != null) {
-        val created by createdResult.getStateFlow(QuizCreatedResult.KEY, false).collectAsStateWithLifecycle()
-        LaunchedEffect(created) {
-            if (!created) return@LaunchedEffect
-            createdResult[QuizCreatedResult.KEY] = false
-            viewModel.onAction(MyQuizzesAction.OnQuizCreated)
+    if (changedResult != null) {
+        val changed by changedResult.getStateFlow(QuizzesChangedResult.CHANGED, false).collectAsStateWithLifecycle()
+        LaunchedEffect(changed) {
+            if (!changed) return@LaunchedEffect
+            changedResult[QuizzesChangedResult.CHANGED] = false
+            viewModel.onAction(MyQuizzesAction.OnQuizzesChanged)
+        }
+        val deletedName by changedResult.getStateFlow<String?>(QuizzesChangedResult.DELETED_NAME, null).collectAsStateWithLifecycle()
+        LaunchedEffect(deletedName) {
+            val name = deletedName ?: return@LaunchedEffect
+            changedResult[QuizzesChangedResult.DELETED_NAME] = null
+            viewModel.onAction(MyQuizzesAction.OnQuizDeletedFromDetail(name))
+        }
+    }
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is MyQuizzesEvent.ShowQuizDeleted -> snackbarHostState.showSnackbar(getString(Res.string.delete_quiz_done, event.quizName))
+            }
         }
     }
     // Read again at each return to the screen, so that "today" does not outlive midnight in the background.
@@ -136,17 +153,20 @@ fun MyQuizzesScreenRoot(
                 MyQuizzesAction.OnBackClick -> onBack()
                 MyQuizzesAction.OnCreateClick -> onCreateQuizClick()
                 is MyQuizzesAction.OnQuizClick -> onQuizClick(action.quizId)
+                is MyQuizzesAction.OnEditClick -> onEditQuiz(action.quizId)
                 else -> viewModel.onAction(action)
             }
         },
         nowEpochMillis = now,
+        snackbarHostState = snackbarHostState,
         contentPadding = contentPadding,
     )
 }
 
 /**
  * My quizzes screen (mockup "Mes quiz"). The photos of the rows are too small for a credit, so
- * "Photo credits" lists them at the end of the screen. A row has no menu.
+ * "Photo credits" lists them at the end of the screen. A row has no menu: a swipe toward the end
+ * edits its quiz and a swipe toward the start deletes it, after a confirmation.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -154,6 +174,7 @@ fun MyQuizzesScreen(
     state: MyQuizzesState,
     onAction: (MyQuizzesAction) -> Unit,
     nowEpochMillis: Long,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     contentPadding: PaddingValues = PaddingValues(),
     formatter: LocaleFormatter = PlatformLocaleFormatter,
 ) {
@@ -171,6 +192,7 @@ fun MyQuizzesScreen(
         containerColor = MaterialTheme.colorScheme.surface,
         // The shell reserves the bottom bar through contentPadding; the top bar handles the top inset.
         contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(Res.string.profile_my_quizzes)) },
@@ -242,12 +264,18 @@ fun MyQuizzesScreen(
                     }
                 }
                 items(state.quizzes, key = { it.id }) { quiz ->
-                    MyQuizRow(
-                        quiz = quiz,
-                        editedDay = quiz.updatedAt?.let { formatter.relativeDay(it.toEpochMilliseconds(), nowEpochMillis) },
-                        weekdayInLowercase = weekdayInLowercase,
-                        onClick = { onAction(MyQuizzesAction.OnQuizClick(quiz.id)) },
-                    )
+                    SwipeActionsBox(
+                        onEdit = { onAction(MyQuizzesAction.OnEditClick(quiz.id)) },
+                        onDelete = { onAction(MyQuizzesAction.OnDeleteClick(quiz)) },
+                    ) { rowModifier ->
+                        MyQuizRow(
+                            quiz = quiz,
+                            editedDay = quiz.updatedAt?.let { formatter.relativeDay(it.toEpochMilliseconds(), nowEpochMillis) },
+                            weekdayInLowercase = weekdayInLowercase,
+                            onClick = { onAction(MyQuizzesAction.OnQuizClick(quiz.id)) },
+                            modifier = rowModifier,
+                        )
+                    }
                 }
                 if (state.isLoadingNextPage || state.hasNextPageFailed) {
                     item(key = "next-page") {
@@ -261,6 +289,13 @@ fun MyQuizzesScreen(
                 if (credits.isNotEmpty()) item(key = "credits") { PhotoCreditsButton(onClick = { showCredits = true }) }
             }
         }
+    }
+    state.deletion?.let { deletion ->
+        QuizDeletionDialog(
+            deletion = deletion,
+            onConfirm = { onAction(MyQuizzesAction.OnDeleteConfirmed) },
+            onDismiss = { onAction(MyQuizzesAction.OnDeleteDismissed) },
+        )
     }
     if (showCredits) PhotoCreditsSheet(credits, onDismiss = { showCredits = false })
 }

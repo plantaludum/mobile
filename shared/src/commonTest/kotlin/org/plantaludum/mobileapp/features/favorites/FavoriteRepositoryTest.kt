@@ -418,4 +418,20 @@ class FavoriteRepositoryTest {
 
         assertEquals(listOf<AnalyticsEvent>(AnalyticsEvent.FavoriteAdded("q1")), analytics.events)
     }
+
+    @Test
+    fun aForgottenQuizLeavesTheDeviceWithItsPendingOperationAndNothingIsSent() = runTest {
+        dao.upsertFavorite(FavoriteQuizEntity(quizId = "q1", likedAt = "2026-01-01T00:00:00.000Z", ownerSubject = USER))
+        dao.upsertFavorite(FavoriteQuizEntity(quizId = "q2", likedAt = "2026-01-02T00:00:00.000Z", ownerSubject = USER))
+        dao.upsertPendingOp(FavoritePendingOpEntity("q1", USER, true, 1))
+        dao.upsertPendingOp(FavoritePendingOpEntity("q2", USER, true, 2))
+        val repo = repository()
+
+        repo.forget("q1")
+        advanceUntilIdle()
+
+        assertEquals(setOf("q2"), repo.favoriteIds.first())
+        assertEquals(setOf("q2"), dao.ops.keys.toSet())
+        assertEquals(emptyList(), remote.calls)
+    }
 }

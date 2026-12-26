@@ -25,6 +25,13 @@ import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.QuizDetailS
 import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.QuizDetailViewModel
 import org.plantaludum.mobileapp.features.favorites.FakeFavoriteRepository
 import org.plantaludum.mobileapp.features.favorites.quiz
+import org.plantaludum.mobileapp.core.domain.Result
+import org.plantaludum.mobileapp.features.favorites.FakeProfileSource
+import org.plantaludum.mobileapp.features.`quiz-create`.FakeQuizDeleteRepository
+import org.plantaludum.mobileapp.features.`quiz-create`.domain.QuizDeleteError
+import kotlinx.coroutines.CompletableDeferred
+import kotlin.test.assertFalse
+import kotlinx.coroutines.test.TestScope
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -44,8 +51,11 @@ class QuizDetailViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
+    private val profile = FakeProfileSource()
+    private val deletion = FakeQuizDeleteRepository()
+
     private fun viewModel(repository: FakeQuizDetailRepository, favorites: FakeFavoriteRepository = FakeFavoriteRepository()) =
-        QuizDetailViewModel("q1", repository, favorites)
+        QuizDetailViewModel("q1", repository, favorites, profile, deletion)
 
     private fun loaded(vararg availability: org.plantaludum.mobileapp.features.`quiz-detail`.domain.ObservationsAvailability) =
         QuizDetailResult.Loaded(quizDetail("q1", *availability))
@@ -201,7 +211,7 @@ class QuizDetailViewModelTest {
         // detail was loading.
         val favorites = FakeFavoriteRepository()
         val repository = GatedRepository(loaded(READY))
-        val viewModel = QuizDetailViewModel("q1", repository, favorites)
+        val viewModel = QuizDetailViewModel("q1", repository, favorites, profile, deletion)
         runCurrent()
 
         favorites.toggle(quiz("q1"))
@@ -229,7 +239,7 @@ class QuizDetailViewModelTest {
 
     private val connection = FakeConnectionRestored()
 
-    private fun restorable(repository: FakeQuizDetailRepository) = QuizDetailViewModel("q1", repository, FakeFavoriteRepository(), connection)
+    private fun restorable(repository: FakeQuizDetailRepository) = QuizDetailViewModel("q1", repository, FakeFavoriteRepository(), profile, deletion, connection)
 
     @Test
     fun theSavedDetailIsReplacedByTheFullOneWhenTheConnectionIsRestored() = runTest(dispatcher) {
@@ -301,5 +311,113 @@ class QuizDetailViewModelTest {
         advanceUntilIdle()
 
         assertEquals(1, repository.loads)
+    }
+
+    // --- Author menu ---
+
+    private val own = quizDetail("q1", READY).copy(authorId = "me")
+
+    private fun TestScope.shown(result: QuizDetailResult): QuizDetailViewModel =
+        viewModel(FakeQuizDetailRepository(result)).also { advanceUntilIdle() }
+
+    @Test
+    fun onlyTheAuthorOfACommunityQuizOwnsIt() = runTest(dispatcher) {
+        val viewModel = shown(QuizDetailResult.Loaded(own))
+        assertFalse(viewModel.content.isOwn, "guest")
+
+        profile.signIn("me")
+        advanceUntilIdle()
+        assertTrue(viewModel.content.isOwn, "author")
+
+        assertFalse(shown(QuizDetailResult.Loaded(own.copy(isOfficial = true))).content.isOwn, "official quiz")
+        assertFalse(shown(QuizDetailResult.Loaded(own.copy(authorId = null))).content.isOwn, "unknown author")
+        assertIs<QuizDetailState.Snapshot>(shown(QuizDetailResult.OfflineSnapshot(quiz("q1").copy(authorId = "me"))).state.value)
+
+        profile.signIn("someone-else")
+        advanceUntilIdle()
+        assertFalse(viewModel.content.isOwn, "another account")
+    }
+
+    @Test
+    fun aGuestDoesNotOwnAQuizWithoutAnAuthor() = runTest(dispatcher) {
+        assertFalse(shown(QuizDetailResult.Loaded(own.copy(authorId = null))).content.isOwn)
+    }
+
+    @Test
+    fun anEditedQuizIsLoadedAgainBehindTheLoadingState() = runTest(dispatcher) {
+        val repository = FakeQuizDetailRepository(QuizDetailResult.Loaded(own), QuizDetailResult.Loaded(own.copy(name = "Renamed")))
+        val viewModel = viewModel(repository)
+        advanceUntilIdle()
+        val states = mutableListOf<QuizDetailState>()
+        val collecting = launch { viewModel.state.collect { states += it } }
+        runCurrent()
+
+        viewModel.onAction(QuizDetailAction.OnQuizChanged)
+        advanceUntilIdle()
+        collecting.cancel()
+
+        assertEquals(listOf("Quiz q1", null, "Renamed"), states.map { (it as? QuizDetailState.Content)?.detail?.name })
+        assertEquals(QuizDetailState.Loading, states[1])
+    }
+
+    @Test
+    fun aReloadThatFailsAfterAnEditShowsTheErrorAndNotTheFormerContent() = runTest(dispatcher) {
+        val viewModel = viewModel(FakeQuizDetailRepository(QuizDetailResult.Loaded(own), QuizDetailResult.Error(DataError.Remote.SERVER)))
+        advanceUntilIdle()
+
+        viewModel.onAction(QuizDetailAction.OnQuizChanged)
+        advanceUntilIdle()
+
+        assertEquals(QuizDetailState.Error(DataError.Remote.SERVER), viewModel.state.value)
+    }
+
+    @Test
+    fun aConfirmedDeletionIsSentOnceThenLeavesTheDetail() = runTest(dispatcher) {
+        val viewModel = shown(QuizDetailResult.Loaded(own))
+        deletion.gate = CompletableDeferred()
+
+        viewModel.onAction(QuizDetailAction.OnDeleteClick)
+        advanceUntilIdle()
+        assertEquals("Quiz q1", viewModel.content.deletion?.quizName)
+        assertTrue(deletion.deleted.isEmpty())
+
+        viewModel.onAction(QuizDetailAction.OnDeleteConfirmed)
+        viewModel.onAction(QuizDetailAction.OnDeleteConfirmed)
+        viewModel.onAction(QuizDetailAction.OnDeleteDismissed)
+        advanceUntilIdle()
+        assertEquals(true, viewModel.content.deletion?.isDeleting)
+
+        deletion.gate!!.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(listOf("q1"), deletion.deleted)
+        assertEquals(QuizDetailEvent.Deleted("Quiz q1"), viewModel.events.first())
+    }
+
+    @Test
+    fun aCancelledDeletionSendsNothing() = runTest(dispatcher) {
+        val viewModel = shown(QuizDetailResult.Loaded(own))
+
+        viewModel.onAction(QuizDetailAction.OnDeleteClick)
+        viewModel.onAction(QuizDetailAction.OnDeleteDismissed)
+        advanceUntilIdle()
+
+        assertNull(viewModel.content.deletion)
+        assertTrue(deletion.deleted.isEmpty())
+    }
+
+    @Test
+    fun aFailedDeletionKeepsTheDetailAndSaysWhy() = runTest(dispatcher) {
+        for (error in QuizDeleteError.entries) {
+            deletion.answer = Result.Error(error)
+            val viewModel = shown(QuizDetailResult.Loaded(own))
+
+            viewModel.onAction(QuizDetailAction.OnDeleteClick)
+            viewModel.onAction(QuizDetailAction.OnDeleteConfirmed)
+            advanceUntilIdle()
+
+            assertEquals(error, viewModel.content.deletion?.error)
+            assertEquals(false, viewModel.content.deletion?.isDeleting)
+            assertNull(withTimeoutOrNull(1) { viewModel.events.first() })
+        }
     }
 }

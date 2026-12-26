@@ -21,6 +21,12 @@ interface FavoriteRepository {
     suspend fun toggle(quiz: Quiz)
 
     /**
+     * Removes the quiz from the device, with its operation that waits to be sent. Nothing is sent:
+     * this is for a quiz that the server has deleted, and its likes with it.
+     */
+    suspend fun forget(quizId: String)
+
+    /**
      * Sends the pending operations of the signed-in account, then reads its server likes once per
      * session and reconciles the store. Does nothing while anonymous.
      */

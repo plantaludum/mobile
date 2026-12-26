@@ -4,6 +4,7 @@ import org.plantaludum.mobileapp.core.domain.DataError
 import org.plantaludum.mobileapp.features.`quiz-detail`.domain.ObservationsAvailability
 import org.plantaludum.mobileapp.features.`quiz-detail`.domain.QuizDetail
 import org.plantaludum.mobileapp.features.`quiz-detail`.domain.QuizDetailSpecies
+import org.plantaludum.mobileapp.features.`quiz-create`.presentation.QuizDeletion
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
 
 /** Retries of a detail with PENDING species, silent and spaced, before giving up. */
@@ -17,6 +18,10 @@ sealed interface QuizDetailState {
         val isFavorite: Boolean,
         /** Retries already made for PENDING species. */
         val pendingRetries: Int = 0,
+        /** The signed-in account wrote this quiz, so it can edit and delete it. */
+        val isOwn: Boolean = false,
+        /** The deletion asked from the menu; null when its dialog is closed. */
+        val deletion: QuizDeletion? = null,
     ) : QuizDetailState {
         /**
          * Once the retries are spent, a species still PENDING is shown as unavailable. This is a
@@ -42,6 +47,17 @@ sealed interface QuizDetailAction {
     data object OnPlayClick : QuizDetailAction
     data object OnBack : QuizDetailAction
 
+    /** "Edit" of the author menu: opens the edit form. */
+    data object OnEditClick : QuizDetailAction
+
+    /** "Delete" of the author menu: asks for a confirmation. */
+    data object OnDeleteClick : QuizDetailAction
+    data object OnDeleteConfirmed : QuizDetailAction
+    data object OnDeleteDismissed : QuizDetailAction
+
+    /** The screen is shown again after the quiz was edited. */
+    data object OnQuizChanged : QuizDetailAction
+
     /** A tap on "By {author}": opens the profile of the author. */
     data class OnAuthorClick(val authorId: String, val authorName: String) : QuizDetailAction
 }
@@ -53,4 +69,7 @@ sealed interface QuizDetailEvent {
 
     /** "Start a game" on the offline snapshot of a favorite, which has too few photos for a game. */
     data object ShowConnectionNeeded : QuizDetailEvent
+
+    /** The quiz no longer exists: the detail closes, and the screen under it names the quiz. */
+    data class Deleted(val quizName: String) : QuizDetailEvent
 }

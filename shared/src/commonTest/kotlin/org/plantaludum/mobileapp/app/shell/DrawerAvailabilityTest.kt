@@ -24,7 +24,7 @@ class DrawerAvailabilityTest {
         listOf(
             ProfileRoute::class, SettingsRoute::class, AccountRoute::class, FeedbackRoute::class, MyQuizzesRoute::class, GameHistoryRoute::class,
             UserProfileRoute::class, PublicQuizzesRoute::class,
-            FavoritesRoute::class, CreateQuizRoute::class, SpeciesSelectRoute::class, QuizDetailRoute::class, GameRoute::class,
+            FavoritesRoute::class, CreateQuizRoute::class, EditQuizRoute::class, SpeciesSelectRoute::class, QuizDetailRoute::class, GameRoute::class,
         ).forEach { route ->
             assertFalse(opensDrawer { it == route }, route.simpleName)
         }

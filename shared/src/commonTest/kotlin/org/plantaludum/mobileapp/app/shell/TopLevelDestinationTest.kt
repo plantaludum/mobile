@@ -26,6 +26,7 @@ class TopLevelDestinationTest {
     private fun pushedRoutes(origin: TopLevelDestination): List<Any> =
         listOf(
             QuizDetailRoute("q1", origin), FavoritesRoute(origin), ProfileRoute(origin), CreateQuizRoute(origin),
+            EditQuizRoute("q1", origin),
             SettingsRoute(origin), AccountRoute(origin), FeedbackRoute(origin),
         )
 
@@ -40,7 +41,7 @@ class TopLevelDestinationTest {
 
     @Test
     fun aPushedRouteWithoutAnOriginBelongsToExplore() {
-        listOf(QuizDetailRoute("q1"), FavoritesRoute(), ProfileRoute(), CreateQuizRoute(), SettingsRoute(), AccountRoute(), FeedbackRoute()).forEach { route ->
+        listOf(QuizDetailRoute("q1"), FavoritesRoute(), ProfileRoute(), CreateQuizRoute(), EditQuizRoute("q1"), SettingsRoute(), AccountRoute(), FeedbackRoute()).forEach { route ->
             assertEquals(TopLevelDestination.Explore, selectedTab(originOf(route)) { it == route::class }, "$route")
         }
     }

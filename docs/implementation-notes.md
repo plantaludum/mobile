@@ -43,6 +43,8 @@ a note when the code it describes changes.
 - Parse and format date-only API values in UTC, otherwise a negative device offset moves the day.
 - The shell has one NavHost for every tab, so a pushed route must carry its origin for the bottom bar to keep the right tab selected.
 - The detail has no offline banner either. On `ConnectionRestored.restored`, `QuizDetailViewModel` loads again from the saved snapshot and from the error state, never from "no longer available" nor from a detail received from the server. From the snapshot the reload shows no loading state: the snapshot stays on screen until the full detail arrives, and stays when the reload fails.
+- `Content.isOwn` compares `authorId` with `ProfileSource.profile`, so the author menu follows a sign-in or a sign-out without a reload. The offline snapshot never has the menu, even for a quiz of the user: an edit and a deletion both need the server.
+- After an edit the detail loads again behind the loading state, not silently: a reload that fails shows the error state, never the content from before the edit.
 
 ## quiz-favorites
 
@@ -59,6 +61,13 @@ a note when the code it describes changes.
 
 - The mobile MIN_SPECIES and MAX_SPECIES constants mirror the API domain by hand: no test compares them across the two repositories, unlike the API contract constants, so change them together.
 - `safeCall` turns 400, 401 and 403 into one `UNKNOWN` error. A feature that needs a distinct message must read the HTTP status itself, as `DefaultQuizCreateRepository` does.
+- The creation form and the edit form are one screen and one view model (`CreateQuizViewModel`), in the mode given by `editedQuizId`. A rule added to one applies to the other.
+- The form to edit merges two reads: `getQuiz` has the order, the visibility and the pinned observations, `getQuizDetail` has the names. `PUT` replaces the species as sent, so a species that stays must be sent with its `observationIds`, otherwise its pinned photos are lost.
+- A visibility that the form does not offer (`UNLISTED`, `FRIEND`, or one that this version does not know) opens as Private and counts as a change: saving makes the quiz private.
+- The last save wins: nothing warns an author who edits the same quiz on two devices.
+- `SystemBackHandler` is installed only while the form differs from the stored quiz, so an untouched form keeps the usual back. A creation form never asks before it closes.
+- Every deletion goes through `QuizDeleteRepository`, from the detail and from My quizzes alike. A 404 is a success, because the quiz is gone. It calls `FavoriteRepository.forget`, which removes the favorite and its pending operation from the device and sends nothing: the server removed the likes with the quiz.
+- The feed cache is left as it is after an edit or a deletion: Explore and Search show the former name, or the deleted quiz, until they load again, and a tap on a deleted quiz says that it is no longer available.
 
 ## species-search
 
@@ -123,7 +132,7 @@ a note when the code it describes changes.
 ## app-navigation
 
 - Switch to a top-level tab only with navigateToTab; a plain navigate stacks a copy of the tab and loses its saved state.
-- All tabs share one flat nested NavHost, so a pushed screen belongs to no tab. `QuizDetailRoute`, `FavoritesRoute`, `ProfileRoute`, `MyQuizzesRoute`, `GameHistoryRoute`, `UserProfileRoute`, `PublicQuizzesRoute`, `SettingsRoute`, `AccountRoute` and `CreateQuizRoute` carry an `origin`, the tab the user started from, and a screen passes its own origin to the screens it opens. Give an origin to a new pushed route and add it to `originOf` and to `pushedRoute` (`AppNavigationBar`), otherwise no tab is selected. An origin has a default value, so that a route saved by an earlier version can still be read.
+- All tabs share one flat nested NavHost, so a pushed screen belongs to no tab. `QuizDetailRoute`, `FavoritesRoute`, `ProfileRoute`, `MyQuizzesRoute`, `GameHistoryRoute`, `UserProfileRoute`, `PublicQuizzesRoute`, `SettingsRoute`, `AccountRoute`, `CreateQuizRoute` and `EditQuizRoute` carry an `origin`, the tab the user started from, and a screen passes its own origin to the screens it opens. Give an origin to a new pushed route and add it to `originOf` and to `pushedRoute` (`AppNavigationBar`), otherwise no tab is selected. An origin has a default value, so that a route saved by an earlier version can still be read.
 - An enum argument of a route works by itself on Android only. On iOS the graph fails when it is built, at the first composition of the shell. The enum must be `@Serializable`, be listed in `RouteArgumentTypes` (`app/shell/RouteArguments.kt`), and every `composable<...>` of the shell passes `typeMap = RouteArgumentTypes`. `RouteArgumentsTest` (`iosTest`) builds a graph with these routes; add a new route with an enum to it.
 - The profile is a pushed screen, not a tab: open it with a plain navigate and launchSingleTop. navigateToTab would pop the screen under it, so going back would not return there.
 - The root `NavHost` is composed once, with the start destination decided by `AppEntry`. After that the root navigation reacts to events only: a sign-in on the Welcome screen opens `Route.Main`, a session that ends after being authenticated opens the Welcome screen. A guest choice stored on the Welcome screen moves nothing by itself.
@@ -136,7 +145,7 @@ a note when the code it describes changes.
 - `UserProfileRoute(userId, username, origin)` is pushed from the author of a card (Explore, Search, favorites) and from "By {author}" of a quiz detail, with the origin of that screen. It is pushed by a plain navigate, without `launchSingleTop`: a profile can be stacked several times, as profile → quiz → profile of another author, and back unwinds one screen at a time. Each entry has its own view model, so a profile under another one keeps its content.
 - `PublicQuizzesRoute(userId, username, origin)` is pushed from the title of the "Public quizzes" section, with the username the server gave. Both routes keep the bottom bar, stay out of `HIDDEN_NAV_ROUTES`, and open a quiz detail with their own origin. "Back" of an account that no longer exists is a plain `popBackStack`.
 - The `username` of these two routes is only what the screen shows first. Their screen views are built from the names `user_profile` and `public_quizzes` alone, so neither the id nor the name reaches the usage statistics.
-- The creation form sets `QuizCreatedResult.KEY` on the `savedStateHandle` of the previous entry when a quiz is created. My quizzes reads it once it is shown again and reloads; the other screens that open the form ignore it.
+- A creation, an edit and a deletion from the detail set `QuizzesChangedResult.CHANGED` on the `savedStateHandle` of the previous entry, and on My quizzes when it is further down the stack (`reportQuizzesChanged` in `AppShell`). My quizzes and the quiz detail read it once they are shown again and reload; the other screens ignore it. A deletion from the detail also leaves `DELETED_NAME` on the previous entry, for the message of My quizzes.
 - A sign-in from the settings of a guest sends `SettingsEvent.SignedIn`, and the shell calls the same `onSignedInFromProfile(origin)` as the guest profile: the rebuilt shell shows the profile of the account, not the settings.
 - `AppShell` hosts the navigation drawer: a `ModalNavigationDrawer` around its `Scaffold`, so that the sheet and its scrim cover the bottom bar. The drawer is not a route and not a dialog destination: nothing is under it on the back stack and it sends no screen view. Its state is not saved, so it is closed after a rotation.
 - `opensDrawer` (`AppShell.kt`), next to `showsNavigationBar`, decides where the swipe opens the drawer: on `ExploreRoute` and `GamesRoute` only, the two screens that draw the menu button and receive `onMenuClick`. `gesturesEnabled` is also true while the drawer is shown, so that it can always be swiped closed. Give the button to a new tab and add its route to `DRAWER_ROUTES` together; `DrawerAvailabilityTest` lists every route.
@@ -198,9 +207,12 @@ a note when the code it describes changes.
 - `MyQuiz` is a model of its own, with the visibility and the edit instant. The domain `Quiz` of Explore has neither, on purpose: its cards and cache tables never show them.
 - A filter sends `visibility` (`GLOBAL`, `PRIVATE`, `UNLISTED`). `QuizVisibility.FRIENDS` exists to label a quiz, but has no filter. A visibility that this version does not know is read as private, from the API and from a row kept.
 - `updatedAt` has no zone in the contract: `serverDateTime` reads it as UTC, the zone of the deployed server, and keeps an offset when there is one. A date that cannot be read is left out of the row.
-- The number of "All" is the `totalElements` of the unfiltered first page. Under a filter the view model asks for it once, apart from the page shown, and again after a creation.
+- The number of "All" is the `totalElements` of the unfiltered first page. Under a filter the view model asks for it once, apart from the page shown, and again after a creation, an edit or a deletion made on another screen.
 - The screen is network only, in pages of 20. The profile keeps the total and the 10 latest quizzes in `account_profile_section` (see user-profiles).
 - One request of the list runs at a time: selecting a filter cancels the request of the former one, so its late answer never writes the state.
+- A deletion made on the list removes the row and lowers the total without a reload. The quizzes of the server then move up by one, so the next page is computed again from the number of rows listed; keeping the former page number would skip a quiz.
+- `SwipeActionsBox` replaces the Material `SwipeToDismissBox`, whose veto callback is deprecated and runs before the finger is lifted, and which a short fling is enough to dismiss. The action runs on release past half the width, whatever the speed, and the row always comes back.
+- The swipe toward the end is the edit, because it shares the start edge with the system back gesture: a gesture mistaken for the other destroys nothing. A right-to-left layout mirrors both. The same two actions are custom accessibility actions of the row.
 - `ExtendedFloatingActionButton` clears the semantics of its text. Give its icon the label as content description, otherwise the button has no name for a screen reader.
 
 ## app-settings

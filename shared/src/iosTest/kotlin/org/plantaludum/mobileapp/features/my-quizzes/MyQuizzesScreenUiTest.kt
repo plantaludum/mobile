@@ -1,6 +1,7 @@
 package org.plantaludum.mobileapp.features.`my-quizzes`
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -18,7 +19,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.semantics.SemanticsActions
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.plantaludum.mobileapp.core.domain.LoadFailure
@@ -61,6 +66,8 @@ import plantaludum.shared.generated.resources.my_quizzes_visibility_public
 import plantaludum.shared.generated.resources.my_quizzes_visibility_unlisted
 import plantaludum.shared.generated.resources.play_summary_plants
 import plantaludum.shared.generated.resources.profile_cd_back
+import plantaludum.shared.generated.resources.quiz_action_delete
+import plantaludum.shared.generated.resources.quiz_action_edit
 import plantaludum.shared.generated.resources.profile_error_network
 import plantaludum.shared.generated.resources.profile_my_quizzes
 import plantaludum.shared.generated.resources.profile_my_quizzes_empty
@@ -94,6 +101,8 @@ private class MyQuizzesTexts {
     var loading = ""
     var errorNetwork = ""
     var error = ""
+    var edit = ""
+    var delete = ""
 
     @Composable
     fun Read() {
@@ -119,6 +128,8 @@ private class MyQuizzesTexts {
         loading = stringResource(Res.string.profile_my_quizzes_loading)
         errorNetwork = stringResource(Res.string.profile_error_network)
         error = stringResource(Res.string.my_quizzes_error)
+        edit = stringResource(Res.string.quiz_action_edit)
+        delete = stringResource(Res.string.quiz_action_delete)
     }
 }
 
@@ -333,5 +344,65 @@ class MyQuizzesScreenUiTest {
         waitForIdle()
 
         assertTrue(MyQuizzesAction.OnNearEnd in actions)
+    }
+
+    private val quizA = listed.quizzes.first()
+
+    @Test
+    fun aFullSwipeAsksForTheActionOfItsDirectionAndTheRowComesBack() = screenTest(listed) { _, actions ->
+        val row = onNodeWithTag(myQuizTag("a"))
+        val place = row.getUnclippedBoundsInRoot()
+
+        row.performTouchInput { swipeLeft() }
+        waitForIdle()
+        assertEquals(listOf<MyQuizzesAction>(MyQuizzesAction.OnDeleteClick(quizA)), actions)
+        assertEquals(place, row.getUnclippedBoundsInRoot())
+
+        row.performTouchInput { swipeRight() }
+        waitForIdle()
+        assertEquals(MyQuizzesAction.OnEditClick("a"), actions.last())
+        assertEquals(2, actions.size)
+        assertEquals(place, row.getUnclippedBoundsInRoot())
+    }
+
+    @Test
+    fun aShortSwipeDoesNothingEvenWhenItIsFast() = screenTest(listed) { _, actions ->
+        val row = onNodeWithTag(myQuizTag("a"))
+        val place = row.getUnclippedBoundsInRoot()
+
+        row.performTouchInput { swipeLeft(startX = right, endX = right - width / 4f, durationMillis = 40) }
+        row.performTouchInput { swipeRight(startX = left, endX = left + width / 4f, durationMillis = 40) }
+        waitForIdle()
+
+        assertEquals(emptyList(), actions)
+        assertEquals(place, row.getUnclippedBoundsInRoot())
+    }
+
+    @Test
+    fun theUncoveredSpaceNamesTheActionBeforeTheSwipeReachesIt() = screenTest(listed) { texts, _ ->
+        val row = onNodeWithTag(myQuizTag("a"))
+
+        row.performTouchInput {
+            down(center)
+            moveBy(Offset(-width * 0.4f, 0f))
+        }
+        waitForIdle()
+        onNodeWithText(texts.delete).assertIsDisplayed()
+        onNodeWithText(texts.edit).assertDoesNotExist()
+
+        row.performTouchInput { moveBy(Offset(width * 0.8f, 0f)) }
+        waitForIdle()
+        onNodeWithText(texts.edit).assertIsDisplayed()
+        onNodeWithText(texts.delete).assertDoesNotExist()
+        row.performTouchInput { cancel() }
+    }
+
+    @Test
+    fun aScreenReaderOffersTheTwoActionsOnTheRow() = screenTest(listed) { texts, actions ->
+        val offered = onNodeWithTag(myQuizTag("a")).fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertEquals(listOf(texts.edit, texts.delete), offered.map { it.label })
+
+        runOnUiThread { offered.forEach { it.action() } }
+        assertEquals(listOf(MyQuizzesAction.OnEditClick("a"), MyQuizzesAction.OnDeleteClick(quizA)), actions)
     }
 }

@@ -136,6 +136,30 @@
     <string name="create_species_remove_message">« %1$s » ne fera plus partie du quiz.</string>
     <string name="create_species_remove_confirm">Supprimer</string>
 
+    <!-- Editing and deleting a quiz -->
+    <string name="quiz_action_edit">Modifier</string>
+    <string name="quiz_action_delete">Supprimer</string>
+    <string name="detail_cd_more_actions">Plus d’actions</string>
+    <string name="edit_screen_title">Modifier le quiz</string>
+    <string name="edit_action_save">Enregistrer</string>
+    <string name="edit_saving">Enregistrement…</string>
+    <string name="edit_load_error">Le quiz n’a pas pu être chargé. Veuillez réessayer.</string>
+    <string name="edit_error_server">Le serveur n’a pas pu enregistrer le quiz. Réessayez plus tard.</string>
+    <string name="edit_error_auth">Votre session a expiré ou ne permet pas de modifier ce quiz. Reconnectez-vous.</string>
+    <string name="edit_error_not_found">Ce quiz n’existe plus.</string>
+    <string name="edit_discard_title">Abandonner les modifications ?</string>
+    <string name="edit_discard_message">Vos modifications de ce quiz ne sont pas enregistrées.</string>
+    <string name="edit_discard_confirm">Abandonner</string>
+    <string name="edit_discard_dismiss">Continuer la modification</string>
+    <string name="delete_quiz_title">Supprimer « %1$s » ?</string>
+    <string name="delete_quiz_message">Le quiz sera supprimé pour tout le monde. Cette action est définitive.</string>
+    <string name="delete_quiz_confirm">Supprimer</string>
+    <string name="delete_quiz_cancel">Annuler</string>
+    <string name="delete_quiz_in_progress">Suppression…</string>
+    <string name="delete_quiz_error_network">Le quiz n’a pas pu être supprimé. Vérifiez votre connexion et réessayez.</string>
+    <string name="delete_quiz_error">Le quiz n’a pas pu être supprimé. Réessayez plus tard.</string>
+    <string name="delete_quiz_done">« %1$s » a été supprimé.</string>
+
     <!-- Playing a quiz -->
     <string name="detail_play_needs_connection">Une connexion est nécessaire pour jouer.</string>
     <string name="play_settings_tab_simple">Simple</string>

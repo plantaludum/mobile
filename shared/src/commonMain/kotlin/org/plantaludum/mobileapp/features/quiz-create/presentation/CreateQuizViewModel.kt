@@ -14,24 +14,35 @@ import org.plantaludum.mobileapp.core.analytics.Analytics
 import org.plantaludum.mobileapp.core.analytics.AnalyticsEvent
 import org.plantaludum.mobileapp.core.analytics.NoOpAnalytics
 import org.plantaludum.mobileapp.core.domain.Result
+import org.plantaludum.mobileapp.core.domain.map
+import org.plantaludum.mobileapp.core.domain.onSuccess
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.DraftSpecies
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.MAX_SPECIES
+import org.plantaludum.mobileapp.features.`quiz-create`.domain.QuizCreateError
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.QuizCreateRepository
+import org.plantaludum.mobileapp.features.`quiz-create`.domain.QuizVisibilityChoice
 
 /**
- * The quiz creation form. The form lives only here: leaving the screen drops it, because there is
- * no draft.
+ * The form of a quiz: it creates one, or edits [editedQuizId] when it is given. The form lives only
+ * here: leaving the screen drops it, because there is no draft.
  */
 class CreateQuizViewModel(
     private val repository: QuizCreateRepository,
     private val analytics: Analytics = NoOpAnalytics,
+    private val editedQuizId: String? = null,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(CreateQuizState())
+    private val _state = MutableStateFlow(
+        if (editedQuizId == null) CreateQuizState() else CreateQuizState(mode = QuizFormMode.Edit, load = QuizFormLoad.Loading),
+    )
     val state: StateFlow<CreateQuizState> = _state.asStateFlow()
 
     private val _events = Channel<CreateQuizEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
+
+    init {
+        if (editedQuizId != null) load(editedQuizId)
+    }
 
     fun onAction(action: CreateQuizAction) {
         when (action) {
@@ -47,16 +58,59 @@ class CreateQuizViewModel(
             CreateQuizAction.OnRemovalDismissed -> _state.update { it.copy(pendingRemoval = null) }
             CreateQuizAction.OnAddSpeciesClick -> openSpeciesSelect()
             CreateQuizAction.OnSubmit -> submit()
-            // Navigation belongs to the screen root.
-            CreateQuizAction.OnBack -> Unit
+            CreateQuizAction.OnBack -> leave()
+            CreateQuizAction.OnDiscardConfirmed -> {
+                _state.update { it.copy(pendingDiscard = false) }
+                send(CreateQuizEvent.Close)
+            }
+            CreateQuizAction.OnDiscardDismissed -> _state.update { it.copy(pendingDiscard = false) }
+            CreateQuizAction.OnRetryLoad -> if (editedQuizId != null && _state.value.load is QuizFormLoad.Failed) load(editedQuizId)
         }
+    }
+
+    private fun load(quizId: String) {
+        _state.update { it.copy(load = QuizFormLoad.Loading) }
+        viewModelScope.launch {
+            when (val result = repository.load(quizId)) {
+                is Result.Success -> _state.update { form ->
+                    form.copy(
+                        load = QuizFormLoad.Ready,
+                        original = result.data,
+                        name = result.data.name,
+                        visibility = result.data.visibility ?: QuizVisibilityChoice.Private,
+                        // After a process death on the species screen, its selection comes back while
+                        // the form loads again.
+                        species = mergeSpecies(result.data.species, form.species),
+                    )
+                }
+                is Result.Error -> _state.update {
+                    it.copy(
+                        load = if (result.error == QuizCreateError.NotFound) QuizFormLoad.NotFound else QuizFormLoad.Failed(result.error),
+                    )
+                }
+            }
+        }
+    }
+
+    private fun leave() {
+        val form = _state.value
+        when {
+            // Leaving during a save would hide its outcome.
+            form.mode == QuizFormMode.Edit && form.isSubmitting -> Unit
+            form.isDirty -> _state.update { it.copy(pendingDiscard = true) }
+            else -> send(CreateQuizEvent.Close)
+        }
+    }
+
+    private fun send(event: CreateQuizEvent) {
+        viewModelScope.launch { _events.send(event) }
     }
 
     private fun openSpeciesSelect() {
         val form = _state.value
         // The button is disabled at the cap; this guard keeps a stale tap from opening the screen.
         if (form.isAtCapacity) return
-        viewModelScope.launch { _events.send(CreateQuizEvent.OpenSpeciesSelect(form.taxonIds, form.remainingSlots)) }
+        send(CreateQuizEvent.OpenSpeciesSelect(form.taxonIds, form.remainingSlots))
     }
 
     /**
@@ -81,15 +135,21 @@ class CreateQuizViewModel(
         if (!form.canSubmit) return
         _state.update { it.copy(isSubmitting = true, error = null) }
         viewModelScope.launch {
-            when (val result = repository.create(form.name.trim(), form.visibility, form.taxonIds)) {
-                // isSubmitting stays true so that the form cannot create a second quiz before the
+            val result = if (editedQuizId == null) create(form) else save(editedQuizId, form)
+            when (result) {
+                // isSubmitting stays true so that the form cannot send a second request before the
                 // screen navigates away.
-                is Result.Success -> {
-                    analytics.capture(AnalyticsEvent.QuizCreated(speciesCount = form.taxonIds.size))
-                    _events.send(CreateQuizEvent.Created(result.data))
-                }
+                is Result.Success -> _events.send(result.data)
                 is Result.Error -> _state.update { it.copy(isSubmitting = false, error = result.error) }
             }
         }
     }
+
+    private suspend fun create(form: CreateQuizState): Result<CreateQuizEvent, QuizCreateError> =
+        repository.create(form.name.trim(), form.visibility, form.taxonIds)
+            .onSuccess { analytics.capture(AnalyticsEvent.QuizCreated(speciesCount = form.taxonIds.size)) }
+            .map { CreateQuizEvent.Created(it) }
+
+    private suspend fun save(quizId: String, form: CreateQuizState): Result<CreateQuizEvent, QuizCreateError> =
+        repository.update(quizId, form.name.trim(), form.visibility, form.species).map { CreateQuizEvent.Saved }
 }

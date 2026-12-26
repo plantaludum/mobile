@@ -53,6 +53,7 @@ private class FakeFavorites(vararg quizzes: Quiz) : FavoriteRepository {
     override val favoriteIds: Flow<Set<String>> = this.quizzes.map { all -> all.map { it.id }.toSet() }
     override fun observeFavoriteQuizzes(): Flow<List<Quiz>> = quizzes
     override suspend fun toggle(quiz: Quiz) = Unit
+    override suspend fun forget(quizId: String) = Unit
     override suspend fun sync() = Unit
     override suspend fun rememberSnapshots(quizzes: List<Quiz>) = Unit
     override suspend fun likedPage(page: Int, size: Int): Result<QuizPage, DataError.Remote> = Result.Error(DataError.Remote.UNKNOWN)

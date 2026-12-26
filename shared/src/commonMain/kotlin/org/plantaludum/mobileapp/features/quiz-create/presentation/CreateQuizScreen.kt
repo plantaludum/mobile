@@ -42,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,11 +68,16 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.plantaludum.mobileapp.core.ui.SystemBackHandler
 import org.plantaludum.mobileapp.core.ui.components.SectionTitle
 import org.plantaludum.mobileapp.core.ui.components.SectionTitleDefaults
 import org.plantaludum.mobileapp.core.ui.components.TonalTextField
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
+import org.plantaludum.mobileapp.features.explore.presentation.feed.ErrorState
+import org.plantaludum.mobileapp.features.explore.presentation.feed.LoadingState
+import org.plantaludum.mobileapp.features.explore.presentation.feed.MessageState
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.DraftSpecies
+import org.plantaludum.mobileapp.features.`quiz-create`.domain.EditableQuiz
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.MAX_SPECIES
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.MIN_SPECIES
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.QuizCreateError
@@ -100,6 +106,19 @@ import plantaludum.shared.generated.resources.create_visibility_public
 import plantaludum.shared.generated.resources.create_visibility_public_desc
 import plantaludum.shared.generated.resources.create_visibility_title
 import plantaludum.shared.generated.resources.detail_species_count
+import plantaludum.shared.generated.resources.edit_action_save
+import plantaludum.shared.generated.resources.edit_discard_confirm
+import plantaludum.shared.generated.resources.edit_discard_dismiss
+import plantaludum.shared.generated.resources.edit_discard_message
+import plantaludum.shared.generated.resources.edit_discard_title
+import plantaludum.shared.generated.resources.edit_error_auth
+import plantaludum.shared.generated.resources.edit_error_not_found
+import plantaludum.shared.generated.resources.edit_error_server
+import plantaludum.shared.generated.resources.edit_load_error
+import plantaludum.shared.generated.resources.edit_saving
+import plantaludum.shared.generated.resources.edit_screen_title
+import plantaludum.shared.generated.resources.detail_not_found
+import plantaludum.shared.generated.resources.feed_error_network
 import plantaludum.shared.generated.resources.favorites_cd_back
 
 @Composable
@@ -107,17 +126,22 @@ fun CreateQuizScreenRoot(
     contentPadding: PaddingValues = PaddingValues(),
     onBack: () -> Unit = {},
     onCreated: (quizId: String) -> Unit = {},
+    onSaved: () -> Unit = {},
     onAddSpecies: (excludedTaxonIds: List<String>, remainingSlots: Int) -> Unit = { _, _ -> },
     /** Saved state of this screen's navigation entry, where the species screen leaves its selection. */
     speciesResult: SavedStateHandle? = null,
     viewModel: CreateQuizViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val currentOnBack by rememberUpdatedState(onBack)
+    val currentOnSaved by rememberUpdatedState(onSaved)
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 is CreateQuizEvent.OpenSpeciesSelect -> onAddSpecies(event.excludedTaxonIds, event.remainingSlots)
                 is CreateQuizEvent.Created -> onCreated(event.quizId)
+                CreateQuizEvent.Saved -> currentOnSaved()
+                CreateQuizEvent.Close -> currentOnBack()
             }
         }
     }
@@ -130,15 +154,11 @@ fun CreateQuizScreenRoot(
             SpeciesSelectionResult.decode(value)?.let { viewModel.onAction(CreateQuizAction.OnSpeciesAdded(it)) }
         }
     }
-    CreateQuizScreen(
-        state = state,
-        onAction = { action -> if (action == CreateQuizAction.OnBack) onBack() else viewModel.onAction(action) },
-        contentPadding = contentPadding,
-    )
+    CreateQuizScreen(state = state, onAction = viewModel::onAction, contentPadding = contentPadding)
 }
 
 /**
- * Quiz creation form (Figma `469:6116`, species list `52:4099`). Deviations from the mockup are
+ * Quiz form, in its creation or its edit mode (Figma `469:6116`, species list `52:4099`). Deviations from the mockup are
  * deliberate: no "Friends" visibility, Private by default, no trailing close
  * icon, and the "4 species minimum" hint while the draft has fewer species.
  */
@@ -149,6 +169,8 @@ fun CreateQuizScreen(
     onAction: (CreateQuizAction) -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
+    // Without a change to lose, the system back keeps its own behavior and animation.
+    SystemBackHandler(enabled = state.isDirty) { onAction(CreateQuizAction.OnBack) }
     Scaffold(
         // contentPadding holds the system bottom inset, because the shell shows no navigation bar here.
         // Consuming it keeps imePadding from adding that height again when the keyboard opens.
@@ -157,7 +179,16 @@ fun CreateQuizScreen(
         contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(Res.string.create_screen_title)) },
+                title = {
+                    Text(
+                        stringResource(
+                            when (state.mode) {
+                                QuizFormMode.Create -> Res.string.create_screen_title
+                                QuizFormMode.Edit -> Res.string.edit_screen_title
+                            },
+                        ),
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = { onAction(CreateQuizAction.OnBack) }) {
                         Icon(Lucide.ChevronLeft, contentDescription = stringResource(Res.string.favorites_cd_back))
@@ -166,40 +197,20 @@ fun CreateQuizScreen(
             )
         },
     ) { innerPadding ->
-        val density = LocalDensity.current
-        var actionBarHeight by remember { mutableStateOf(0.dp) }
-        // The action bar is drawn over the scrolling content, so the content ends with room for it.
-        Box(Modifier.fillMaxSize().padding(innerPadding).imePadding()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp),
-            ) {
-                TonalTextField(
-                    value = state.name,
-                    onValueChange = { onAction(CreateQuizAction.OnNameChange(it)) },
-                    label = { Text(stringResource(Res.string.create_name_label)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                )
-                VisibilitySection(state.visibility) { onAction(CreateQuizAction.OnVisibilityChange(it)) }
-                SpeciesSection(
-                    species = state.species,
-                    canAdd = !state.isAtCapacity,
-                    onAddSpecies = { onAction(CreateQuizAction.OnAddSpeciesClick) },
-                    onRemove = { onAction(CreateQuizAction.OnRemoveSpeciesClick(it)) },
-                )
-                Spacer(Modifier.height(actionBarHeight))
+        when (state.load) {
+            QuizFormLoad.Ready -> QuizForm(state, onAction, Modifier.padding(innerPadding))
+            QuizFormLoad.Loading -> Box(Modifier.padding(innerPadding)) { LoadingState() }
+            is QuizFormLoad.Failed -> Box(Modifier.padding(innerPadding)) {
+                ErrorState(stringResource(state.load.error.loadMessage())) { onAction(CreateQuizAction.OnRetryLoad) }
             }
-            ActionBar(
-                state = state,
-                onAction = onAction,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .onSizeChanged { actionBarHeight = with(density) { it.height.toDp() } },
-            )
+            QuizFormLoad.NotFound -> Column(
+                Modifier.fillMaxSize().padding(innerPadding),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Box(Modifier.height(120.dp)) { MessageState(stringResource(Res.string.detail_not_found)) }
+                Button(onClick = { onAction(CreateQuizAction.OnBack) }) { Text(stringResource(Res.string.favorites_cd_back)) }
+            }
         }
         state.pendingRemoval?.let { species ->
             RemoveSpeciesDialog(
@@ -208,6 +219,51 @@ fun CreateQuizScreen(
                 onDismiss = { onAction(CreateQuizAction.OnRemovalDismissed) },
             )
         }
+        if (state.pendingDiscard) {
+            DiscardDialog(
+                onConfirm = { onAction(CreateQuizAction.OnDiscardConfirmed) },
+                onDismiss = { onAction(CreateQuizAction.OnDiscardDismissed) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuizForm(state: CreateQuizState, onAction: (CreateQuizAction) -> Unit, modifier: Modifier = Modifier) {
+    val density = LocalDensity.current
+    var actionBarHeight by remember { mutableStateOf(0.dp) }
+    // The action bar is drawn over the scrolling content, so the content ends with room for it.
+    Box(modifier.fillMaxSize().imePadding()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            TonalTextField(
+                value = state.name,
+                onValueChange = { onAction(CreateQuizAction.OnNameChange(it)) },
+                label = { Text(stringResource(Res.string.create_name_label)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            )
+            VisibilitySection(state.visibility) { onAction(CreateQuizAction.OnVisibilityChange(it)) }
+            SpeciesSection(
+                species = state.species,
+                canAdd = !state.isAtCapacity,
+                onAddSpecies = { onAction(CreateQuizAction.OnAddSpeciesClick) },
+                onRemove = { onAction(CreateQuizAction.OnRemoveSpeciesClick(it)) },
+            )
+            Spacer(Modifier.height(actionBarHeight))
+        }
+        ActionBar(
+            state = state,
+            onAction = onAction,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .onSizeChanged { actionBarHeight = with(density) { it.height.toDp() } },
+        )
     }
 }
 
@@ -361,7 +417,27 @@ private fun RemoveSpeciesDialog(species: DraftSpecies, onConfirm: () -> Unit, on
     )
 }
 
-/** "Create the quiz" and "Cancel" on one row, on a gradient over the end of the form (Figma `469:6116`). */
+@Composable
+private fun DiscardDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.edit_discard_title)) },
+        text = { Text(stringResource(Res.string.edit_discard_message)) },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) {
+                Text(stringResource(Res.string.edit_discard_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.edit_discard_dismiss)) }
+        },
+    )
+}
+
+/** "Create the quiz" or "Save", and "Cancel", on one row, on a gradient over the end of the form (Figma `469:6116`). */
 @Composable
 private fun ActionBar(state: CreateQuizState, onAction: (CreateQuizAction) -> Unit, modifier: Modifier = Modifier) {
     // The species section shows the hint; the disabled button also reads it, because a disabled
@@ -382,7 +458,7 @@ private fun ActionBar(state: CreateQuizState, onAction: (CreateQuizAction) -> Un
     ) {
         state.error?.let { error ->
             Text(
-                stringResource(error.message()),
+                stringResource(error.message(state.mode)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -396,9 +472,17 @@ private fun ActionBar(state: CreateQuizState, onAction: (CreateQuizAction) -> Un
                 if (state.isSubmitting) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(Res.string.create_publishing), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        stringResource(if (state.mode == QuizFormMode.Edit) Res.string.edit_saving else Res.string.create_publishing),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 } else {
-                    Text(stringResource(Res.string.create_action_publish), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        stringResource(if (state.mode == QuizFormMode.Edit) Res.string.edit_action_save else Res.string.create_action_publish),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
             // Leaving during the request would hide its outcome; the quiz could be created unseen.
@@ -413,12 +497,19 @@ private fun ActionBar(state: CreateQuizState, onAction: (CreateQuizAction) -> Un
     }
 }
 
-private fun QuizCreateError.message(): StringResource = when (this) {
-    QuizCreateError.Network -> Res.string.create_error_network
-    QuizCreateError.Server, QuizCreateError.Unknown -> Res.string.create_error_server
-    QuizCreateError.Validation -> Res.string.create_error_validation
-    QuizCreateError.Auth -> Res.string.create_error_auth
+private fun QuizCreateError.message(mode: QuizFormMode): StringResource {
+    val isEdit = mode == QuizFormMode.Edit
+    return when (this) {
+        QuizCreateError.Network -> Res.string.create_error_network
+        QuizCreateError.Server, QuizCreateError.Unknown -> if (isEdit) Res.string.edit_error_server else Res.string.create_error_server
+        QuizCreateError.Validation -> Res.string.create_error_validation
+        QuizCreateError.Auth -> if (isEdit) Res.string.edit_error_auth else Res.string.create_error_auth
+        QuizCreateError.NotFound -> Res.string.edit_error_not_found
+    }
 }
+
+private fun QuizCreateError.loadMessage(): StringResource =
+    if (this == QuizCreateError.Network) Res.string.feed_error_network else Res.string.edit_load_error
 
 @Preview
 @Composable
@@ -438,4 +529,30 @@ private fun CreateQuizReadyPreview() {
             onAction = {},
         )
     }
+}
+
+private val previewQuiz = EditableQuiz(
+    name = "Trees of the Jura",
+    visibility = QuizVisibilityChoice.Public,
+    species = List(MIN_SPECIES) { DraftSpecies("$it", vernacularName = "Silver fir", scientificNameFull = "Abies alba Mill.") },
+)
+
+private val previewEdit = CreateQuizState(
+    mode = QuizFormMode.Edit,
+    original = previewQuiz,
+    name = "Trees of the Alps",
+    visibility = QuizVisibilityChoice.Public,
+    species = previewQuiz.species,
+)
+
+@Preview
+@Composable
+private fun EditQuizPreview() {
+    PlantaludumTheme { CreateQuizScreen(previewEdit, onAction = {}) }
+}
+
+@Preview(locale = "fr")
+@Composable
+private fun EditQuizDiscardPreview() {
+    PlantaludumTheme { CreateQuizScreen(previewEdit.copy(pendingDiscard = true), onAction = {}) }
 }

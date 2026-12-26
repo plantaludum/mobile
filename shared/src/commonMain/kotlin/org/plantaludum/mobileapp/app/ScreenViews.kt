@@ -13,6 +13,7 @@ import org.plantaludum.mobileapp.app.shell.AcknowledgementsRoute
 import org.plantaludum.mobileapp.app.shell.BiodexRoute
 import org.plantaludum.mobileapp.app.shell.CreateQuizRoute
 import org.plantaludum.mobileapp.app.shell.CreditsRoute
+import org.plantaludum.mobileapp.app.shell.EditQuizRoute
 import org.plantaludum.mobileapp.app.shell.ExploreRoute
 import org.plantaludum.mobileapp.app.shell.FavoritesRoute
 import org.plantaludum.mobileapp.app.shell.GameHistoryRoute
@@ -66,6 +67,7 @@ internal val ShellRoute.screenName: String
         is FavoritesRoute -> "favorites"
         is QuizDetailRoute -> "quiz_detail"
         is CreateQuizRoute -> "quiz_create"
+        is EditQuizRoute -> "quiz_edit"
         is SpeciesSelectRoute -> "species_select"
         // The question, the comparison and the result are steps of this one destination.
         is GameRoute -> "game"
@@ -108,6 +110,7 @@ internal val SCREEN_NAMES: List<Pair<KClass<*>, String>> = listOf(
     FavoritesRoute::class to "favorites",
     QuizDetailRoute::class to "quiz_detail",
     CreateQuizRoute::class to "quiz_create",
+    EditQuizRoute::class to "quiz_edit",
     SpeciesSelectRoute::class to "species_select",
     GameRoute::class to "game",
 )

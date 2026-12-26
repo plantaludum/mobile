@@ -129,6 +129,7 @@ internal class FakeFavoriteRepository(
     private val ids = MutableStateFlow(initial)
     val toggled = mutableListOf<String>()
     val snapshots = mutableListOf<String>()
+    val forgotten = mutableListOf<String>()
     var syncCalls = 0
     var pages: MutableMap<Int, Result<org.plantaludum.mobileapp.features.explore.domain.QuizPage, DataError.Remote>> = mutableMapOf()
     val requestedPages = mutableListOf<Int>()
@@ -138,6 +139,10 @@ internal class FakeFavoriteRepository(
     override suspend fun toggle(quiz: Quiz) {
         toggled += quiz.id
         ids.value = if (quiz.id in ids.value) ids.value - quiz.id else ids.value + quiz.id
+    }
+    override suspend fun forget(quizId: String) {
+        forgotten += quizId
+        ids.value = ids.value - quizId
     }
     override suspend fun sync() { syncCalls++ }
     override suspend fun rememberSnapshots(quizzes: List<Quiz>) { snapshots += quizzes.map { it.id } }

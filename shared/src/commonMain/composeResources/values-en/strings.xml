@@ -136,6 +136,30 @@
     <string name="create_species_remove_message">“%1$s” will no longer be part of the quiz.</string>
     <string name="create_species_remove_confirm">Remove</string>
 
+    <!-- Editing and deleting a quiz -->
+    <string name="quiz_action_edit">Edit</string>
+    <string name="quiz_action_delete">Delete</string>
+    <string name="detail_cd_more_actions">More actions</string>
+    <string name="edit_screen_title">Edit the quiz</string>
+    <string name="edit_action_save">Save</string>
+    <string name="edit_saving">Saving…</string>
+    <string name="edit_load_error">The quiz could not be loaded. Please try again.</string>
+    <string name="edit_error_server">The server could not save the quiz. Try again later.</string>
+    <string name="edit_error_auth">Your session has expired or does not allow editing this quiz. Sign in again.</string>
+    <string name="edit_error_not_found">This quiz no longer exists.</string>
+    <string name="edit_discard_title">Discard the changes?</string>
+    <string name="edit_discard_message">Your changes to this quiz are not saved.</string>
+    <string name="edit_discard_confirm">Discard</string>
+    <string name="edit_discard_dismiss">Keep editing</string>
+    <string name="delete_quiz_title">Delete “%1$s”?</string>
+    <string name="delete_quiz_message">The quiz will be deleted for everyone. This cannot be undone.</string>
+    <string name="delete_quiz_confirm">Delete</string>
+    <string name="delete_quiz_cancel">Cancel</string>
+    <string name="delete_quiz_in_progress">Deleting…</string>
+    <string name="delete_quiz_error_network">The quiz could not be deleted. Check your connection and try again.</string>
+    <string name="delete_quiz_error">The quiz could not be deleted. Try again later.</string>
+    <string name="delete_quiz_done">“%1$s” was deleted.</string>
+
     <!-- Playing a quiz -->
     <string name="detail_play_needs_connection">A connection is needed to play.</string>
     <string name="play_settings_tab_simple">Simple</string>

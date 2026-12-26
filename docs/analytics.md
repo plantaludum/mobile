@@ -43,6 +43,7 @@ The names are in `app/ScreenViews.kt`.
 | `favorites` | Favorites |
 | `quiz_detail` | Detail of a quiz |
 | `quiz_create` | Creation form of a quiz |
+| `quiz_edit` | Edit form of a quiz |
 | `species_select` | Choice of the species of a quiz |
 | `game` | A game: the question, the comparison and the result are one screen |
 

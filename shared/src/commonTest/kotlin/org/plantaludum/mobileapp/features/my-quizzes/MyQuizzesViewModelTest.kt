@@ -19,6 +19,10 @@ import org.plantaludum.mobileapp.features.`my-quizzes`.domain.QuizVisibility
 import org.plantaludum.mobileapp.features.`my-quizzes`.presentation.MyQuizzesAction
 import org.plantaludum.mobileapp.features.`my-quizzes`.presentation.MyQuizzesState
 import org.plantaludum.mobileapp.features.`my-quizzes`.presentation.MyQuizzesViewModel
+import org.plantaludum.mobileapp.features.`quiz-create`.FakeQuizDeleteRepository
+import org.plantaludum.mobileapp.features.`quiz-create`.domain.QuizDeleteError
+import org.plantaludum.mobileapp.features.`my-quizzes`.presentation.MyQuizzesEvent
+import kotlinx.coroutines.flow.first
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -39,15 +43,16 @@ class MyQuizzesViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private val repository = FakeMyQuizzesRepository()
+    private val deletion = FakeQuizDeleteRepository()
 
     private val all = MyQuizzesFilter.ALL
     private val public = MyQuizzesFilter.PUBLIC
     private val private = MyQuizzesFilter.PRIVATE
 
-    private fun quizzes(range: IntRange, visibility: QuizVisibility = QuizVisibility.PUBLIC) =
+    private fun quizzes(range: Iterable<Int>, visibility: QuizVisibility = QuizVisibility.PUBLIC) =
         range.map { myQuiz("q$it", visibility) }.toTypedArray()
 
-    private fun TestScope.viewModel(): MyQuizzesViewModel = MyQuizzesViewModel(repository).also { advanceUntilIdle() }
+    private fun TestScope.viewModel(): MyQuizzesViewModel = MyQuizzesViewModel(repository, deletion).also { advanceUntilIdle() }
 
     private fun TestScope.select(viewModel: MyQuizzesViewModel, filter: MyQuizzesFilter) {
         viewModel.onAction(MyQuizzesAction.OnFilterSelect(filter))
@@ -72,7 +77,7 @@ class MyQuizzesViewModelTest {
         repository.answers[all to 0] = Result.Success(myQuizPage(*quizzes(1..4), total = 4))
         val gate = hold(all)
 
-        val viewModel = MyQuizzesViewModel(repository)
+        val viewModel = MyQuizzesViewModel(repository, deletion)
         advanceUntilIdle()
         assertEquals(MyQuizzesState(), viewModel.state.value)
         assertTrue(viewModel.state.value.isLoading)
@@ -255,7 +260,7 @@ class MyQuizzesViewModelTest {
 
         repository.answers[all to 0] = Result.Success(myQuizPage(*quizzes(0..4), total = 5))
         repository.answers[private to 0] = Result.Success(myQuizPage(myQuiz("q0", QuizVisibility.PRIVATE), myQuiz("q4", QuizVisibility.PRIVATE)))
-        viewModel.onAction(MyQuizzesAction.OnQuizCreated)
+        viewModel.onAction(MyQuizzesAction.OnQuizzesChanged)
         advanceUntilIdle()
 
         assertEquals(private, viewModel.state.value.filter)
@@ -277,7 +282,7 @@ class MyQuizzesViewModelTest {
 
     private val connection = FakeConnectionRestored()
 
-    private fun TestScope.restorable(): MyQuizzesViewModel = MyQuizzesViewModel(repository, connection).also { advanceUntilIdle() }
+    private fun TestScope.restorable(): MyQuizzesViewModel = MyQuizzesViewModel(repository, deletion, connection).also { advanceUntilIdle() }
 
     @Test
     fun aFailedFirstPageIsRequestedAgainWhenTheConnectionIsRestored() = runTest(dispatcher) {
@@ -319,5 +324,134 @@ class MyQuizzesViewModelTest {
 
         assertEquals(listOf(all to 0), repository.pageCalls)
         assertEquals(before, viewModel.state.value)
+    }
+
+    // --- Deletion ---
+
+    private fun TestScope.delete(viewModel: MyQuizzesViewModel, id: String) {
+        viewModel.onAction(MyQuizzesAction.OnDeleteClick(viewModel.state.value.quizzes.first { it.id == id }))
+        viewModel.onAction(MyQuizzesAction.OnDeleteConfirmed)
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun aSwipeToDeleteOnlyAsksAndACancelKeepsTheRow() = runTest(dispatcher) {
+        repository.answers[all to 0] = Result.Success(myQuizPage(*quizzes(1..3)))
+        val viewModel = viewModel()
+
+        viewModel.onAction(MyQuizzesAction.OnDeleteClick(myQuiz("q2")))
+        assertEquals("Quiz q2", viewModel.state.value.deletion?.quizName)
+        viewModel.onAction(MyQuizzesAction.OnDeleteDismissed)
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.deletion)
+        assertEquals(listOf("q1", "q2", "q3"), viewModel.ids)
+        assertTrue(deletion.deleted.isEmpty())
+    }
+
+    @Test
+    fun aDeletedRowLeavesTheListWithoutAReload() = runTest(dispatcher) {
+        repository.answers[all to 0] = Result.Success(myQuizPage(*quizzes(1..5)))
+        repository.answers[public to 0] = Result.Success(myQuizPage(*quizzes(1..3)))
+        val viewModel = viewModel()
+        select(viewModel, public)
+        val requests = repository.pageCalls.size
+
+        delete(viewModel, "q2")
+
+        val state = viewModel.state.value
+        assertEquals(listOf("q1", "q3"), viewModel.ids)
+        assertEquals(4, state.total)
+        assertEquals(public, state.filter)
+        assertNull(state.deletion)
+        assertEquals(requests, repository.pageCalls.size)
+        assertEquals(MyQuizzesEvent.ShowQuizDeleted("Quiz q2"), viewModel.events.first())
+    }
+
+    @Test
+    fun theLastQuizDeletedGivesTheEmptyState() = runTest(dispatcher) {
+        repository.answers[all to 0] = Result.Success(myQuizPage(myQuiz("q1")))
+        val viewModel = viewModel()
+
+        delete(viewModel, "q1")
+
+        assertTrue(viewModel.state.value.hasNoQuiz)
+        assertEquals(0, viewModel.state.value.total)
+    }
+
+    @Test
+    fun theDialogIsLockedAndASecondTapSendsNothingWhileTheDeletionRuns() = runTest(dispatcher) {
+        repository.answers[all to 0] = Result.Success(myQuizPage(*quizzes(1..2)))
+        val viewModel = viewModel()
+        deletion.gate = CompletableDeferred()
+
+        delete(viewModel, "q1")
+        viewModel.onAction(MyQuizzesAction.OnDeleteConfirmed)
+        viewModel.onAction(MyQuizzesAction.OnDeleteDismissed)
+        advanceUntilIdle()
+
+        assertEquals(true, viewModel.state.value.deletion?.isDeleting)
+        assertEquals(listOf("q1"), deletion.deleted)
+    }
+
+    @Test
+    fun aFailedDeletionKeepsTheRowAndSaysWhy() = runTest(dispatcher) {
+        repository.answers[all to 0] = Result.Success(myQuizPage(*quizzes(1..2)))
+        deletion.answer = Result.Error(QuizDeleteError.NO_CONNECTION)
+        val viewModel = viewModel()
+
+        delete(viewModel, "q1")
+
+        assertEquals(QuizDeleteError.NO_CONNECTION, viewModel.state.value.deletion?.error)
+        assertEquals(listOf("q1", "q2"), viewModel.ids)
+        assertEquals(2, viewModel.state.value.total)
+    }
+
+    @Test
+    fun noQuizIsSkippedByTheNextPageAfterADeletion() = runTest(dispatcher) {
+        repository.answers[all to 0] = Result.Success(myQuizPage(*quizzes(1..20), totalPages = 2, total = 25))
+        val viewModel = viewModel()
+        delete(viewModel, "q3")
+        // The server now holds q21 at the end of its first page.
+        repository.answers[all to 0] = Result.Success(myQuizPage(*quizzes((1..2) + (4..21)), totalPages = 2, total = 24))
+        repository.answers[all to 1] = Result.Success(myQuizPage(*quizzes(22..25), page = 1, totalPages = 2, total = 24))
+
+        viewModel.onAction(MyQuizzesAction.OnNearEnd)
+        advanceUntilIdle()
+        viewModel.onAction(MyQuizzesAction.OnNearEnd)
+        advanceUntilIdle()
+
+        assertEquals(((1..2) + (4..25)).map { "q$it" }, viewModel.ids)
+    }
+
+    @Test
+    fun aQuizDeletedFromItsDetailIsNamedAndTheListIsLoadedAgain() = runTest(dispatcher) {
+        repository.answers[all to 0] = Result.Success(myQuizPage(*quizzes(1..5)))
+        val viewModel = viewModel()
+        repository.answers[all to 0] = Result.Success(myQuizPage(*quizzes(2..5)))
+
+        viewModel.onAction(MyQuizzesAction.OnQuizzesChanged)
+        viewModel.onAction(MyQuizzesAction.OnQuizDeletedFromDetail("Quiz q1"))
+        advanceUntilIdle()
+
+        assertEquals(4, viewModel.state.value.total)
+        assertEquals(listOf("q2", "q3", "q4", "q5"), viewModel.ids)
+        assertEquals(MyQuizzesEvent.ShowQuizDeleted("Quiz q1"), viewModel.events.first())
+    }
+
+    @Test
+    fun aQuizMadePrivateLeavesThePublicFilterAfterTheEdit() = runTest(dispatcher) {
+        repository.answers[all to 0] = Result.Success(myQuizPage(*quizzes(1..3)))
+        repository.answers[public to 0] = Result.Success(myQuizPage(*quizzes(1..3)))
+        val viewModel = viewModel()
+        select(viewModel, public)
+        repository.answers[public to 0] = Result.Success(myQuizPage(*quizzes(2..3)))
+
+        viewModel.onAction(MyQuizzesAction.OnQuizzesChanged)
+        advanceUntilIdle()
+
+        assertEquals(public, viewModel.state.value.filter)
+        assertEquals(listOf("q2", "q3"), viewModel.ids)
+        assertEquals(3, viewModel.state.value.total)
     }
 }

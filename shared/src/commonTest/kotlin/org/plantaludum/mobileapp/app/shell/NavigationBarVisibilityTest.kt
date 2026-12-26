@@ -9,6 +9,7 @@ class NavigationBarVisibilityTest {
     @Test
     fun theFormAndTheSpeciesSelectionHideTheBar() {
         assertFalse(showsNavigationBar { it == CreateQuizRoute::class })
+        assertFalse(showsNavigationBar { it == EditQuizRoute::class })
         assertFalse(showsNavigationBar { it == SpeciesSelectRoute::class })
     }
 

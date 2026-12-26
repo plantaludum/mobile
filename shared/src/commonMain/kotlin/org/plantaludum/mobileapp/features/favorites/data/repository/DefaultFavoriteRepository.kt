@@ -74,6 +74,8 @@ class DefaultFavoriteRepository(
         appScope.launch { sync() }
     }
 
+    override suspend fun forget(quizId: String) = favoriteDao.forget(quizId)
+
     override suspend fun sync() = syncMutex.withLock {
         val subject = currentSubject() ?: return@withLock
         if (!flush(subject)) return@withLock

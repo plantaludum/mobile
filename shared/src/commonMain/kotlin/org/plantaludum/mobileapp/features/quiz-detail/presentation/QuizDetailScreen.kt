@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,13 +31,17 @@ import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.Brush
@@ -43,10 +49,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.ChevronLeft
+import com.composables.icons.lucide.EllipsisVertical
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Pencil
+import com.composables.icons.lucide.Trash2
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -55,6 +65,8 @@ import org.koin.core.parameter.parametersOf
 import org.plantaludum.mobileapp.core.i18n.LocaleFormatter
 import org.plantaludum.mobileapp.core.i18n.PlatformLocaleFormatter
 import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.components.SpeciesDetailCard
+import org.plantaludum.mobileapp.features.`quiz-create`.presentation.QuizDeletionDialog
+import org.plantaludum.mobileapp.features.`quiz-create`.presentation.QuizzesChangedResult
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
 import org.plantaludum.mobileapp.features.explore.presentation.feed.ErrorState
 import org.plantaludum.mobileapp.features.explore.presentation.feed.LoadingState
@@ -67,6 +79,9 @@ import org.plantaludum.mobileapp.features.explore.presentation.feed.toFeedError
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.detail_action_start
 import plantaludum.shared.generated.resources.detail_by_author
+import plantaludum.shared.generated.resources.detail_cd_more_actions
+import plantaludum.shared.generated.resources.quiz_action_delete
+import plantaludum.shared.generated.resources.quiz_action_edit
 import plantaludum.shared.generated.resources.detail_play_needs_connection
 import plantaludum.shared.generated.resources.detail_not_found
 import plantaludum.shared.generated.resources.detail_species_count
@@ -80,16 +95,30 @@ fun QuizDetailScreenRoot(
     onBack: () -> Unit = {},
     onPlay: () -> Unit = {},
     onAuthorClick: (authorId: String, authorName: String) -> Unit = { _, _ -> },
+    onEdit: () -> Unit = {},
+    onDeleted: (quizName: String) -> Unit = {},
+    /** Saved state of this screen's navigation entry, where the edit form says that it saved the quiz. */
+    changedResult: SavedStateHandle? = null,
     viewModel: QuizDetailViewModel = koinViewModel(key = "quiz-detail-$quizId", parameters = { parametersOf(quizId) }),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val currentOnPlay by rememberUpdatedState(onPlay)
+    val currentOnDeleted by rememberUpdatedState(onDeleted)
+    if (changedResult != null) {
+        val changed by changedResult.getStateFlow(QuizzesChangedResult.CHANGED, false).collectAsStateWithLifecycle()
+        LaunchedEffect(changed) {
+            if (!changed) return@LaunchedEffect
+            changedResult[QuizzesChangedResult.CHANGED] = false
+            viewModel.onAction(QuizDetailAction.OnQuizChanged)
+        }
+    }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 QuizDetailEvent.OpenGameSettings -> currentOnPlay()
                 QuizDetailEvent.ShowConnectionNeeded -> snackbarHostState.showSnackbar(getString(Res.string.detail_play_needs_connection))
+                is QuizDetailEvent.Deleted -> currentOnDeleted(event.quizName)
             }
         }
     }
@@ -98,6 +127,7 @@ fun QuizDetailScreenRoot(
         onAction = { action ->
             when (action) {
                 QuizDetailAction.OnBack -> onBack()
+                QuizDetailAction.OnEditClick -> onEdit()
                 is QuizDetailAction.OnAuthorClick -> onAuthorClick(action.authorId, action.authorName)
                 else -> viewModel.onAction(action)
             }
@@ -109,8 +139,8 @@ fun QuizDetailScreenRoot(
 
 /**
  * Quiz detail (Figma `890:4537`): title, author or official badge, species count, the species
- * with their images, and "Start a game" at the bottom. The trailing app-bar icon `97:2812` is not
- * drawn (out of scope); the heart is the only action.
+ * with their images, and "Start a game" at the bottom. The trailing app-bar icon `97:2812` opens
+ * the menu of the author, and is drawn on their own quiz only.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -154,6 +184,12 @@ fun QuizDetailScreen(
                     if (header != null) {
                         FavoriteButton(isFavorite = header.isFavorite, onClick = { onAction(QuizDetailAction.OnToggleFavorite) })
                     }
+                    if (state is QuizDetailState.Content && state.isOwn) {
+                        AuthorMenu(
+                            onEdit = { onAction(QuizDetailAction.OnEditClick) },
+                            onDelete = { onAction(QuizDetailAction.OnDeleteClick) },
+                        )
+                    }
                 },
                 scrollBehavior = scrollBehavior
             )
@@ -182,10 +218,51 @@ fun QuizDetailScreen(
                 }
             }
         }
+        (state as? QuizDetailState.Content)?.deletion?.let { deletion ->
+            QuizDeletionDialog(
+                deletion = deletion,
+                onConfirm = { onAction(QuizDetailAction.OnDeleteConfirmed) },
+                onDismiss = { onAction(QuizDetailAction.OnDeleteDismissed) },
+            )
+        }
     }
 }
 
 const val QUIZ_DETAIL_AUTHOR_TAG = "quiz_detail_author"
+const val QUIZ_DETAIL_MENU_TAG = "quiz_detail_menu"
+const val QUIZ_DETAIL_EDIT_TAG = "quiz_detail_edit"
+const val QUIZ_DETAIL_DELETE_TAG = "quiz_detail_delete"
+
+/** "Edit" and "Delete" of the author of the quiz. */
+@Composable
+private fun AuthorMenu(onEdit: () -> Unit, onDelete: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }, modifier = Modifier.testTag(QUIZ_DETAIL_MENU_TAG)) {
+            Icon(Lucide.EllipsisVertical, contentDescription = stringResource(Res.string.detail_cd_more_actions))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.quiz_action_edit)) },
+                leadingIcon = { Icon(Lucide.Pencil, contentDescription = null) },
+                onClick = {
+                    expanded = false
+                    onEdit()
+                },
+                modifier = Modifier.testTag(QUIZ_DETAIL_EDIT_TAG).semantics { role = Role.Button },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.quiz_action_delete)) },
+                leadingIcon = { Icon(Lucide.Trash2, contentDescription = null) },
+                onClick = {
+                    expanded = false
+                    onDelete()
+                },
+                modifier = Modifier.testTag(QUIZ_DETAIL_DELETE_TAG).semantics { role = Role.Button },
+            )
+        }
+    }
+}
 
 /**
  * "By {author}": a text button that opens the profile of the author with [onClick], plain text

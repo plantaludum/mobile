@@ -8,13 +8,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.plantaludum.mobileapp.core.domain.EmptyResult
 import org.plantaludum.mobileapp.core.domain.Result
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.DraftSpecies
+import org.plantaludum.mobileapp.features.`quiz-create`.domain.EditableQuiz
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.QuizCreateError
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.QuizCreateRepository
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.QuizVisibilityChoice
@@ -22,6 +25,7 @@ import org.plantaludum.mobileapp.features.`quiz-create`.presentation.CreateQuizA
 import org.plantaludum.mobileapp.features.`quiz-create`.presentation.CreateQuizEvent
 import org.plantaludum.mobileapp.features.`quiz-create`.presentation.CreateQuizState
 import org.plantaludum.mobileapp.features.`quiz-create`.presentation.CreateQuizViewModel
+import org.plantaludum.mobileapp.features.`quiz-create`.presentation.QuizFormLoad
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -44,6 +48,30 @@ private class FakeQuizCreateRepository(
         calls += Call(name, visibility, taxonIds)
         gate?.await()
         return answer
+    }
+
+    data class Update(val quizId: String, val name: String, val visibility: QuizVisibilityChoice, val species: List<DraftSpecies>)
+
+    val loads = mutableListOf<String>()
+    val updates = mutableListOf<Update>()
+    var loadAnswer: Result<EditableQuiz, QuizCreateError> = Result.Error(QuizCreateError.Unknown)
+    var updateAnswer: EmptyResult<QuizCreateError> = Result.Success(Unit)
+
+    override suspend fun load(quizId: String): Result<EditableQuiz, QuizCreateError> {
+        loads += quizId
+        gate?.await()
+        return loadAnswer
+    }
+
+    override suspend fun update(
+        quizId: String,
+        name: String,
+        visibility: QuizVisibilityChoice,
+        species: List<DraftSpecies>,
+    ): EmptyResult<QuizCreateError> {
+        updates += Update(quizId, name, visibility, species)
+        gate?.await()
+        return updateAnswer
     }
 }
 
@@ -340,5 +368,183 @@ class CreateQuizViewModelTest {
         advanceUntilIdle()
 
         assertTrue(analytics.calls.none { it is AnalyticsCall.Capture })
+    }
+
+    @Test
+    fun theCreationFormClosesAtOnceEvenWhenItIsFilled() = runTest(dispatcher) {
+        val viewModel = CreateQuizViewModel(FakeQuizCreateRepository())
+        viewModel.fill()
+
+        viewModel.onAction(CreateQuizAction.OnBack)
+
+        assertFalse(viewModel.state.value.pendingDiscard)
+        assertEquals(CreateQuizEvent.Close, viewModel.events.first())
+    }
+
+    // --- Edit mode ---
+
+    private fun stored(
+        count: Int = 6,
+        visibility: QuizVisibilityChoice? = QuizVisibilityChoice.Private,
+    ) = EditableQuiz("Alpine flowers", visibility, (1..count).map { draft("$it").copy(observationIds = listOf(it.toLong())) })
+
+    private val repository = FakeQuizCreateRepository()
+
+    private fun TestScope.editing(quiz: EditableQuiz = stored()): CreateQuizViewModel {
+        repository.loadAnswer = Result.Success(quiz)
+        return CreateQuizViewModel(repository, editedQuizId = "q1").also { advanceUntilIdle() }
+    }
+
+    private val CreateQuizViewModel.form get() = state.value
+
+    @Test
+    fun theEditFormLoadsThenShowsTheQuizInItsOrder() = runTest(dispatcher) {
+        repository.loadAnswer = Result.Success(stored())
+        repository.gate = CompletableDeferred()
+        val viewModel = CreateQuizViewModel(repository, editedQuizId = "q1")
+        runCurrent()
+        assertEquals(QuizFormLoad.Loading, viewModel.form.load)
+
+        repository.gate!!.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf("q1"), repository.loads)
+        assertEquals(QuizFormLoad.Ready, viewModel.form.load)
+        assertEquals("Alpine flowers", viewModel.form.name)
+        assertEquals(QuizVisibilityChoice.Private, viewModel.form.visibility)
+        assertEquals((1..6).map { "$it" }, viewModel.form.taxonIds)
+        assertFalse(viewModel.form.canSubmit)
+    }
+
+    @Test
+    fun aFailedLoadOffersARetryAndAMissingQuizDoesNot() = runTest(dispatcher) {
+        repository.loadAnswer = Result.Error(QuizCreateError.Network)
+        val viewModel = CreateQuizViewModel(repository, editedQuizId = "q1")
+        advanceUntilIdle()
+        assertEquals(QuizFormLoad.Failed(QuizCreateError.Network), viewModel.form.load)
+
+        repository.loadAnswer = Result.Error(QuizCreateError.NotFound)
+        viewModel.onAction(CreateQuizAction.OnRetryLoad)
+        advanceUntilIdle()
+        assertEquals(QuizFormLoad.NotFound, viewModel.form.load)
+
+        viewModel.onAction(CreateQuizAction.OnRetryLoad)
+        advanceUntilIdle()
+        assertEquals(2, repository.loads.size)
+        viewModel.onAction(CreateQuizAction.OnBack)
+        assertEquals(CreateQuizEvent.Close, viewModel.events.first())
+    }
+
+    @Test
+    fun aNameChangedThenRestoredIsNotADifference() = runTest(dispatcher) {
+        val viewModel = editing()
+
+        viewModel.onAction(CreateQuizAction.OnNameChange("Meadow flowers"))
+        assertTrue(viewModel.form.canSubmit)
+        viewModel.onAction(CreateQuizAction.OnNameChange(" Alpine flowers "))
+        assertFalse(viewModel.form.isDirty)
+        assertFalse(viewModel.form.canSubmit)
+    }
+
+    @Test
+    fun theSpeciesRulesOfTheCreationApplyToAnEdit() = runTest(dispatcher) {
+        val viewModel = editing(stored(count = 4))
+        viewModel.onAction(CreateQuizAction.OnSpeciesRemoved("1"))
+        assertFalse(viewModel.form.hasEnoughSpecies)
+        assertFalse(viewModel.form.canSubmit)
+
+        val five = editing(stored(count = 5))
+        five.onAction(CreateQuizAction.OnSpeciesAdded(listOf(draft("9"))))
+        assertEquals(listOf("1", "2", "3", "4", "5", "9"), five.form.taxonIds)
+        assertTrue(five.form.canSubmit)
+    }
+
+    @Test
+    fun aVisibilityThatIsNotOfferedOpensAsPrivateAndCountsAsADifference() = runTest(dispatcher) {
+        assertEquals(QuizVisibilityChoice.Public, editing(stored(visibility = QuizVisibilityChoice.Public)).form.visibility)
+
+        val shared = editing(stored(visibility = null))
+        assertEquals(QuizVisibilityChoice.Private, shared.form.visibility)
+        assertTrue(shared.form.canSubmit)
+
+        shared.onAction(CreateQuizAction.OnSubmit)
+        advanceUntilIdle()
+        assertEquals(QuizVisibilityChoice.Private, repository.updates.single().visibility)
+    }
+
+    @Test
+    fun aSaveSendsTheTrimmedNameAndThePinnedObservationsOnceForTwoTaps() = runTest(dispatcher) {
+        val analytics = RecordingAnalytics().apply { setEnabled(true) }
+        repository.loadAnswer = Result.Success(stored(count = 5))
+        val viewModel = CreateQuizViewModel(repository, analytics, editedQuizId = "q1")
+        advanceUntilIdle()
+        viewModel.onAction(CreateQuizAction.OnNameChange("  Meadow  "))
+        viewModel.onAction(CreateQuizAction.OnSpeciesRemoved("2"))
+        viewModel.onAction(CreateQuizAction.OnSpeciesAdded(listOf(draft("9"))))
+        repository.gate = CompletableDeferred()
+
+        viewModel.onAction(CreateQuizAction.OnSubmit)
+        viewModel.onAction(CreateQuizAction.OnSubmit)
+        runCurrent()
+        assertTrue(viewModel.form.isSubmitting)
+        viewModel.onAction(CreateQuizAction.OnBack)
+        assertFalse(viewModel.form.pendingDiscard)
+        repository.gate!!.complete(Unit)
+        advanceUntilIdle()
+
+        val sent = repository.updates.single()
+        assertEquals("q1", sent.quizId)
+        assertEquals("Meadow", sent.name)
+        assertEquals(listOf("1" to listOf(1L), "3" to listOf(3L), "4" to listOf(4L), "5" to listOf(5L), "9" to emptyList()), sent.species.map { it.taxonId to it.observationIds })
+        assertEquals(CreateQuizEvent.Saved, viewModel.events.first())
+        assertTrue(repository.calls.isEmpty())
+        assertTrue(analytics.events.isEmpty())
+    }
+
+    @Test
+    fun aFailedSaveKeepsTheFormUntilItIsChangedOrSavedAgain() = runTest(dispatcher) {
+        val errors = listOf(
+            QuizCreateError.Network, QuizCreateError.Validation, QuizCreateError.Auth, QuizCreateError.NotFound, QuizCreateError.Server,
+        )
+        for (error in errors) {
+            repository.updates.clear()
+            repository.updateAnswer = Result.Error(error)
+            val viewModel = editing()
+            viewModel.onAction(CreateQuizAction.OnNameChange("Meadow"))
+            viewModel.onAction(CreateQuizAction.OnSubmit)
+            advanceUntilIdle()
+
+            assertEquals(error, viewModel.form.error)
+            assertEquals("Meadow", viewModel.form.name)
+            assertEquals(QuizFormLoad.Ready, viewModel.form.load)
+            assertTrue(viewModel.form.canSubmit)
+            assertEquals(1, repository.updates.size)
+
+            viewModel.onAction(CreateQuizAction.OnNameChange("Meadows"))
+            assertNull(viewModel.form.error)
+        }
+    }
+
+    @Test
+    fun leavingAnEditAsksOnlyWhenSomethingWouldBeLost() = runTest(dispatcher) {
+        val viewModel = editing()
+        viewModel.onAction(CreateQuizAction.OnNameChange("Meadow"))
+
+        viewModel.onAction(CreateQuizAction.OnBack)
+        assertTrue(viewModel.form.pendingDiscard)
+
+        viewModel.onAction(CreateQuizAction.OnDiscardDismissed)
+        assertFalse(viewModel.form.pendingDiscard)
+        assertEquals("Meadow", viewModel.form.name)
+
+        viewModel.onAction(CreateQuizAction.OnBack)
+        viewModel.onAction(CreateQuizAction.OnDiscardConfirmed)
+        assertEquals(CreateQuizEvent.Close, viewModel.events.first())
+        assertTrue(repository.updates.isEmpty())
+
+        val untouched = editing()
+        untouched.onAction(CreateQuizAction.OnBack)
+        assertFalse(untouched.form.pendingDiscard)
+        assertEquals(CreateQuizEvent.Close, untouched.events.first())
     }
 }

@@ -84,8 +84,11 @@ sealed interface ShellRoute
 /** Quiz creation form, pushed from Explore, Games, the profile or the My quizzes screen. The detail of the quiz created takes its [origin]. */
 @Serializable data class CreateQuizRoute(val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
 
+/** Edit form of the quiz [quizId], pushed without the bottom bar from its detail or from the My quizzes screen, whose [origin] it takes. */
+@Serializable data class EditQuizRoute(val quizId: String, val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
+
 /**
- * Species-adding screen, pushed from the creation form, so it keeps Explore selected.
+ * Species-adding screen, pushed from the creation or the edit form, so it keeps Explore selected.
  * [excludedTaxonIds] are the draft's species, which the search leaves out; [remainingSlots] caps
  * the selection.
  */
@@ -118,6 +121,7 @@ internal fun originOf(route: Any?): TopLevelDestination? = when (route) {
     is FeedbackRoute -> route.origin
     is CreditsRoute -> route.origin
     is CreateQuizRoute -> route.origin
+    is EditQuizRoute -> route.origin
     is UserProfileRoute -> route.origin
     is PublicQuizzesRoute -> route.origin
     else -> null

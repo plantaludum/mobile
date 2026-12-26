@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.composable
@@ -39,7 +40,8 @@ import org.plantaludum.mobileapp.core.network.ConnectionMonitor
 import org.plantaludum.mobileapp.features.`quiz-create`.domain.DraftSpecies
 import org.plantaludum.mobileapp.features.`quiz-create`.presentation.CreateQuizScreenRoot
 import org.plantaludum.mobileapp.features.`my-quizzes`.presentation.MyQuizzesScreenRoot
-import org.plantaludum.mobileapp.features.`my-quizzes`.presentation.QuizCreatedResult
+import org.plantaludum.mobileapp.features.`quiz-create`.presentation.CreateQuizViewModel
+import org.plantaludum.mobileapp.features.`quiz-create`.presentation.QuizzesChangedResult
 import org.plantaludum.mobileapp.features.`quiz-create`.presentation.SpeciesSelectionResult
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.history.GameHistoryScreenRoot
 import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesCandidate
@@ -79,8 +81,8 @@ import plantaludum.shared.generated.resources.feed_tab_ranking
 
 /** Screens with their own action bar, where the navigation bar would take room and invite leaving. */
 private val HIDDEN_NAV_ROUTES = listOf(
-    CreateQuizRoute::class, SpeciesSelectRoute::class, GameRoute::class, SettingsRoute::class, AccountRoute::class, FeedbackRoute::class,
-    CreditsRoute::class, PhotoCreditsRoute::class, LibrariesRoute::class, LibraryRoute::class, AcknowledgementsRoute::class,
+    CreateQuizRoute::class, EditQuizRoute::class, SpeciesSelectRoute::class, GameRoute::class, SettingsRoute::class, AccountRoute::class,
+    FeedbackRoute::class, CreditsRoute::class, PhotoCreditsRoute::class, LibrariesRoute::class, LibraryRoute::class, AcknowledgementsRoute::class,
 )
 
 /** [isCurrent] tells whether the screen shown belongs to the given route. */
@@ -240,12 +242,25 @@ fun AppShell(
                         speciesResult = entry.savedStateHandle,
                         // The form leaves the stack, so going back from the new quiz returns to the screen before it.
                         onCreated = { quizId ->
-                            // The screen under the form reads it once it is shown again, to list the new quiz.
-                            nestedNav.previousBackStackEntry?.savedStateHandle?.set(QuizCreatedResult.KEY, true)
+                            nestedNav.reportQuizzesChanged()
                             nestedNav.navigate(QuizDetailRoute(quizId, origin)) {
                                 popUpTo<CreateQuizRoute> { inclusive = true }
                             }
                         },
+                    )
+                }
+                composable<EditQuizRoute>(typeMap = RouteArgumentTypes) { entry ->
+                    val route = entry.toRoute<EditQuizRoute>()
+                    CreateQuizScreenRoot(
+                        contentPadding = innerPadding,
+                        onBack = { nestedNav.popBackStack() },
+                        onAddSpecies = { excluded, remaining -> nestedNav.navigate(SpeciesSelectRoute(excluded, remaining)) },
+                        speciesResult = entry.savedStateHandle,
+                        onSaved = {
+                            nestedNav.reportQuizzesChanged()
+                            nestedNav.popBackStack()
+                        },
+                        viewModel = koinViewModel<CreateQuizViewModel>(parameters = { parametersOf(route.quizId) }),
                     )
                 }
                 composable<SpeciesSelectRoute>(typeMap = RouteArgumentTypes) { entry ->
@@ -291,6 +306,13 @@ fun AppShell(
                         onBack = { nestedNav.popBackStack() },
                         onPlay = { showGameSettings = true },
                         onAuthorClick = { id, name -> nestedNav.navigate(UserProfileRoute(id, name, route.origin)) },
+                        onEdit = { nestedNav.navigate(EditQuizRoute(route.quizId, route.origin)) { launchSingleTop = true } },
+                        onDeleted = { quizName ->
+                            nestedNav.reportQuizzesChanged()
+                            nestedNav.previousBackStackEntry?.savedStateHandle?.set(QuizzesChangedResult.DELETED_NAME, quizName)
+                            nestedNav.popBackStack()
+                        },
+                        changedResult = entry.savedStateHandle,
                         viewModel = detailViewModel,
                     )
                     val detail = (detailState as? QuizDetailState.Content)?.detail
@@ -384,7 +406,8 @@ fun AppShell(
                         onBack = { nestedNav.popBackStack() },
                         onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, origin)) },
                         onCreateQuizClick = { nestedNav.navigate(CreateQuizRoute(origin)) },
-                        createdResult = entry.savedStateHandle,
+                        onEditQuiz = { nestedNav.navigate(EditQuizRoute(it, origin)) { launchSingleTop = true } },
+                        changedResult = entry.savedStateHandle,
                     )
                 }
                 // Pushed without launchSingleTop: a profile opened from a quiz of another profile is a new
@@ -443,6 +466,20 @@ fun AppShell(
             }
         }
     }
+}
+
+/**
+ * Tells the screen under the current one, and the My quizzes screen when it is further down the
+ * stack, that they must load their quizzes again. Each reads it once it is shown again.
+ */
+private fun NavController.reportQuizzesChanged() {
+    val myQuizzes = try {
+        getBackStackEntry<MyQuizzesRoute>()
+    } catch (e: IllegalArgumentException) {
+        // The stack holds no My quizzes screen.
+        null
+    }
+    setOfNotNull(previousBackStackEntry, myQuizzes).forEach { it.savedStateHandle[QuizzesChangedResult.CHANGED] = true }
 }
 
 // The shell maps between the two features, so that neither depends on the other.

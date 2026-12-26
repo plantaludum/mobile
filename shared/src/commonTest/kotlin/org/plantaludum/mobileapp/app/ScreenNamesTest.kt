@@ -9,6 +9,7 @@ import org.plantaludum.mobileapp.app.shell.PhotoCreditsRoute
 import org.plantaludum.mobileapp.app.shell.FeedbackRoute
 import org.plantaludum.mobileapp.app.shell.BiodexRoute
 import org.plantaludum.mobileapp.app.shell.CreateQuizRoute
+import org.plantaludum.mobileapp.app.shell.EditQuizRoute
 import org.plantaludum.mobileapp.app.shell.ExploreRoute
 import org.plantaludum.mobileapp.app.shell.FavoritesRoute
 import org.plantaludum.mobileapp.app.shell.GameHistoryRoute
@@ -60,6 +61,7 @@ class ScreenNamesTest {
         FavoritesRoute(),
         QuizDetailRoute("quiz-1"),
         CreateQuizRoute(),
+        EditQuizRoute("quiz-1"),
         SpeciesSelectRoute(emptyList(), 4),
         GameRoute("quiz-1", null, 5, 3, NameDisplay.BOTH, false),
     )
@@ -81,7 +83,8 @@ class ScreenNamesTest {
             listOf(
                 "explore", "ranking", "search", "games", "biodex", "profile", "settings", "account", "feedback",
                 "credits", "photo_credits", "libraries", "library", "acknowledgements",
-                "my_quizzes", "game_history", "user_profile", "public_quizzes", "favorites", "quiz_detail", "quiz_create", "species_select", "game",
+                "my_quizzes", "game_history", "user_profile", "public_quizzes", "favorites", "quiz_detail", "quiz_create", "quiz_edit",
+                "species_select", "game",
             ),
             shellRoutes.map { it.screenName },
         )
