@@ -76,6 +76,17 @@ Repositories return `core/domain/Result`, not exceptions. Errors implement `core
   again.
 - **Configuration**: `BuildKonfig` supplies Keycloak and API URLs. Never hardcode one. The flavor
   is `dev` by default; use `-Pbuildkonfig.flavor=prod` for production.
+- **Version**: no file holds the version of the Android app. `versionName` is the Gradle property
+  `plantaludum.version.name` and `versionCode` is `plantaludum.version.code`. Without them, a
+  build is `0.0.0-dev` with the code `1`. The release workflow computes both and passes them
+  ([Releases](docs/delivery/releases.md)). Never write a version in a build file.
+- **Release build**: `:androidApp:assembleRelease` shrinks the code with R8, with the rules of
+  `androidApp/proguard-rules.pro`. It signs with the release key when the four variables
+  `PLANTALUDUM_RELEASE_KEYSTORE_FILE`, `PLANTALUDUM_RELEASE_KEYSTORE_PASSWORD`,
+  `PLANTALUDUM_RELEASE_KEY_ALIAS` and `PLANTALUDUM_RELEASE_KEY_PASSWORD` are set, with the debug
+  key when none is, and fails when only some are. Never write a keystore or a password in the
+  repository. After adding or raising a library that relies on reflection, redo
+  [the walk-through of the shrunk build](docs/delivery/releases.md#walk-through-of-the-shrunk-build).
 - **Usage statistics**: `BuildKonfig.ANALYTICS_KEY` is empty unless the build passes
   `-Pplantaludum.analytics.key=<PostHog project key>`, in every flavor. Without a key, nothing
   is sent: the app binds an `Analytics` that does nothing. Never commit a key. Add
@@ -86,7 +97,8 @@ Repositories return `core/domain/Result`, not exceptions. Errors implement `core
   screen, and keep its tables up to date.
 - **Persistence**: one Room database. Network first, then cache as a best-effort fallback. Do not
   turn it into an offline sync engine without a dedicated spec. Any entity change needs a
-  migration, its test, and the exported schema in `shared/schemas`.
+  migration, its test, and the exported schema in `shared/schemas`. Never edit a migration that a
+  published version holds: add a new one ([Database migrations](docs/delivery/releases.md#database-migrations)).
 - **Strings**: edit `shared/src/commonMain/composeResources`, and keep `values`, `values-en` and
   `values-fr` in sync. Do not run `scripts/copy-values.sh`: it replaces these files with the much
   smaller Android ones. Never hardcode scientific or vernacular names.
@@ -105,10 +117,14 @@ Run Gradle from the repository root.
 - Shared integration tests on an Android emulator: `./gradlew :shared:connectedAndroidTest`
 - Shared tests on iOS: `./gradlew :shared:iosSimulatorArm64Test`
 - Commit messages of the branch: `scripts/check-commits.sh`
+- Shrunk Android build, signed with the debug key: `./gradlew :androidApp:assembleRelease`
+- Next version, version code and release notes: `scripts/release-plan.sh`
 
-GitHub runs these commands on each push, except the tests on an Android emulator. Read
+GitHub runs these commands on each push, except the tests on an Android emulator and the release
+plan, of which it runs the tests. Read
 [the continuous integration page](docs/delivery/continuous-integration.md) for the commit rule and
-to reproduce a failed check.
+to reproduce a failed check, and [the releases page](docs/delivery/releases.md) before changing
+the release workflow, `cliff.toml` or the release scripts.
 
 The GBIF SDK and the published API SDK come from GitHub Packages. They need `gpr.user` and `gpr.key` in `~/.gradle/gradle.properties`,
 or `GITHUB_ACTOR` and `GITHUB_TOKEN`.

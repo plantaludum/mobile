@@ -34,6 +34,26 @@ jobs:
       - name: Test the commit check
         run: scripts/check-commits-test.sh
 
+      # scripts/release-plan.sh refuses another version. Change the version there, here and in
+      # release.yml together.
+      - name: Install git-cliff
+        env:
+          GIT_CLIFF_VERSION: 2.14.2
+          GIT_CLIFF_SHA256: 24f397c733add5390fdceee3a2088588ab0d5f944ce00d34cb7029b888cf2db4
+        run: |
+          archive="git-cliff-$GIT_CLIFF_VERSION-x86_64-unknown-linux-gnu.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/orhun/git-cliff/releases/download/v$GIT_CLIFF_VERSION/$archive"
+          echo "$GIT_CLIFF_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/git-cliff-$GIT_CLIFF_VERSION" >> "$GITHUB_PATH"
+
+      - name: Lint the release plan
+        run: shellcheck scripts/release-plan.sh scripts/release-plan-test.sh
+
+      - name: Test the release plan
+        run: scripts/release-plan-test.sh
+
       - name: Determine the new commits
         id: new-commits
         env:
@@ -80,8 +100,9 @@ jobs:
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       # Without --rerun, Gradle can restore the test results of an earlier run from its build cache.
+      # assembleRelease shrinks the code as a published build does, and signs with the debug key.
       - name: Build the Android app and run the tests without a device
-        run: ./gradlew :androidApp:assembleDebug :shared:testAndroidHostTest --rerun
+        run: ./gradlew :androidApp:assembleDebug :androidApp:assembleRelease :shared:testAndroidHostTest --rerun
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

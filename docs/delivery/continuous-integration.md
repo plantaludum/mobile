@@ -10,8 +10,8 @@ It reports after the push: it does not prevent a commit from reaching a branch.
 
 | Check | What it verifies |
 | --- | --- |
-| `commits` | The messages of the new commits follow the [commit rule](#the-commit-rule). It first runs `shellcheck` on the scripts of the rule, and their tests |
-| `android` | The Android app builds, and the shared tests that need no device pass |
+| `commits` | The messages of the new commits follow the [commit rule](#the-commit-rule). It first runs `shellcheck` on the scripts of the rule and of the [release plan](releases.md#how-the-version-number-is-computed), and their tests |
+| `android` | The Android app builds, also with the [code shrinking of a published version](releases.md#the-production-build), and the shared tests that need no device pass |
 | `ios` | The shared code builds for iOS, and the shared tests and the [integration scenarios](../integration-tests.md) pass on an iOS simulator |
 
 `commits` examines only what the push adds:
@@ -45,7 +45,8 @@ Open the failing check from the commit or the pull request on GitHub, then the s
   [Fix a rejected commit](#fix-a-rejected-commit).
 - **Build the Android app and run the tests without a device**, or **Build the shared code for iOS
   and run the tests on a simulator**: search the log for `FAILED`. Gradle names each failing test
-  or scenario there, or the task that does not compile.
+  or scenario there, or the task that does not compile. A failure of `:androidApp:minifyReleaseWithR8` is a
+  shrinking error: see [the walk-through of the shrunk build](releases.md#walk-through-of-the-shrunk-build).
 - **Require test results**: the suite ran nothing. Read the log of the step before it.
 - **`Could not find org.plantaludum:plantaludum-api-kotlin-sdk`**, or an unresolved reference to
   something the SDK of your `api` checkout has: the app needs a version of the SDK that is not
@@ -78,7 +79,7 @@ The `android` check, then the `ios` check. Next to an `api` checkout, the option
 `-Pplantaludum.api.sdk=published` gives the [SDK of the workflow](#the-api-sdk-of-a-build):
 
 ```sh
-./gradlew :androidApp:assembleDebug :shared:testAndroidHostTest --rerun -Pplantaludum.api.sdk=published
+./gradlew :androidApp:assembleDebug :androidApp:assembleRelease :shared:testAndroidHostTest --rerun -Pplantaludum.api.sdk=published
 ./gradlew :shared:iosSimulatorArm64Test --rerun -Pplantaludum.api.sdk=published
 ```
 
@@ -100,6 +101,10 @@ scripts/check-commits-test.sh
 
 The script and its tests are the ones of the `api` repository, except for the path of this page.
 Make a change to the rule in both repositories.
+
+After a change to `scripts/release-plan.sh` or to `cliff.toml`, run `scripts/release-plan-test.sh`.
+It needs the version of git-cliff that [the releases page](releases.md#how-the-version-number-is-computed)
+names.
 
 ## The commit rule
 

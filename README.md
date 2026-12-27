@@ -29,6 +29,14 @@ You can start playing as a guest. Our longer-term goal is to help people
 record what they observe in the field and share their discoveries with
 others who care about biodiversity.
 
+## Install
+
+Download the latest Android version from the [releases](https://github.com/plantaludum/mobile/releases):
+open the file `plantaludum-<version>.apk` on your device and allow the installation. A newer
+version installs over the previous one and keeps your games. The
+[releases page of the documentation](docs/delivery/releases.md#the-fingerprint-of-the-certificate)
+tells how to check that a file comes from this project.
+
 ## Run locally
 
 The Android and iOS apps share their Kotlin code and Compose Multiplatform
@@ -71,7 +79,8 @@ and an Apple Silicon Mac with an iOS simulator:
 ```
 
 GitHub runs the host and iOS suites on every push. The [delivery documentation](docs/delivery/README.md)
-describes these checks, how to reproduce a failure and the commit message rule.
+describes these checks, how to reproduce a failure, the commit message rule and how a version is
+published.
 
 The [development guidelines](AGENTS.md) and [integration test guide](docs/integration-tests.md)
 cover the project's conventions. See [README screenshots](docs/screenshots.md)

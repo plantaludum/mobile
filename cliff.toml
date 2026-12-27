@@ -1,0 +1,39 @@
+# Version number and release notes of a publication. scripts/release-plan.sh is the only caller,
+# and docs/delivery/releases.md describes the rules.
+
+[bump]
+features_always_bump_minor = true
+# While the major number is 0, a breaking change raises the minor number. Moving to 1.0.0 is a
+# decision: it changes this value and the app-delivery spec together.
+breaking_always_bump_major = false
+initial_tag = "v0.1.0"
+
+[git]
+conventional_commits = true
+filter_unconventional = true
+tag_pattern = "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+# The notes hold no date, so the order of the history is the only stable one.
+sort_commits = "oldest"
+# A skipped commit raises no number and appears in no note. A breaking change is never skipped,
+# whatever its type, so the last parser only names the group of a breaking change of another type.
+protect_breaking_commits = true
+commit_parsers = [
+    { message = "^feat", group = "<!-- 0 -->Features" },
+    { message = "^fix", group = "<!-- 1 -->Fixes" },
+    { message = "^perf", group = "<!-- 2 -->Performance" },
+    { message = "^revert", group = "<!-- 3 -->Reverted" },
+    { message = ".*", group = "<!-- 4 -->Other changes", skip = true },
+]
+
+[changelog]
+# No date, hash or author: the same history must always give the same text.
+body = """
+{% for group, commits in commits | group_by(attribute="group") -%}
+## {{ group | striptags | trim }}
+
+{% for commit in commits -%}
+- {% if commit.breaking %}**Breaking** {% endif %}{% if commit.scope %}**{{ commit.scope }}**: {% endif %}{{ commit.message }}
+{% endfor %}
+{% endfor -%}
+"""
+trim = true
