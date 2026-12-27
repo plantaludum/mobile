@@ -36,10 +36,11 @@ jobs:
           fi
 
       # The names are those of the jobs of ci.yml. Renaming a job there means changing this list.
+      # `ios` is not required: the published app is the Android one, and its tests are in `android`.
       - name: Require the checks of the commit
         env:
           GH_TOKEN: ${{ github.token }}
-          REQUIRED_CHECKS: commits android ios
+          REQUIRED_CHECKS: commits android
         run: |
           runs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" \
             --jq '.check_runs[] | select(.app.slug == "github-actions") | [.name, .status, (.conclusion // "none")] | @tsv')

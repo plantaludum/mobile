@@ -11,7 +11,8 @@ Nothing else publishes a version: a push to `main` only runs the
 
 ## Publish a version
 
-1. Wait until the three checks of the last commit of `main` are green.
+1. Wait until the checks `commits` and `android` of the last commit of `main` are green. The check
+   `ios` is not required: the published app is the Android one.
 2. Open *Actions* → *Release* → *Run workflow*, keep the branch `main`, and run. Or, from a
    terminal:
 
@@ -53,17 +54,23 @@ before they are public.
 | Refusal | Why | What to do |
 | --- | --- | --- |
 | `A version is published from main only` | The run was started on another branch | Start it on `main` |
-| `The check '<name>' never ran`, `is not finished` or `did not pass` | A version is published only from a commit that the checks `commits`, `android` and `ios` verified | Wait for the checks, or fix the commit and publish the next one |
+| `The check '<name>' never ran`, `is not finished` or `did not pass` | A version is published only from a commit that the checks `commits` and `android` verified | Wait for the checks, or fix the commit and publish the next one |
 | `Nothing to publish` | No commit since the last version raises the number | Nothing: there is no new version to publish |
 | `The repository variable … is empty`, `The secret … is empty` | A [setting of the repository](#settings-on-github) is missing | Create it |
 | `The app is not signed with the release key` | The certificate of the APK is not the one of `RELEASE_CERT_SHA256` | Check the four secrets of the environment `release` |
 | `The tag v<version> already exists` | The version was already published | Nothing |
 
-The names `commits`, `android` and `ios` are those of the jobs of `ci.yml`. When a job is renamed
-there, change `REQUIRED_CHECKS` in the `plan` job too. Otherwise the workflow refuses every commit
-and names the check it does not find.
+The names `commits` and `android` are those of the jobs of `ci.yml`. When a job is renamed there,
+change `REQUIRED_CHECKS` in the `plan` job too. Otherwise the workflow refuses every commit and
+names the check it does not find.
 
-A commit pushed to two branches has two runs of each check. All of them must have passed.
+A commit pushed to two branches has two runs of each check. All the runs of a required check must
+have passed.
+
+The check `ios` does not stop a publication, whether it failed, is still running or never ran.
+Read it before you publish all the same: the shared code is the one of the Android app, and a
+failure there can be a defect that the Android tests do not see. To require it again, add `ios` to
+`REQUIRED_CHECKS`.
 
 ## How the version number is computed
 
