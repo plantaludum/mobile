@@ -118,7 +118,7 @@ class ProfileViewModel(
             ProfileAction.OnRetryMyQuizzesClick -> quizzes.requestUnlessRunning()
             ProfileAction.OnRetryLastGamesClick -> lastGames.requestUnlessRunning()
             // Navigation, handled by the screen root.
-            ProfileAction.OnBackClick, ProfileAction.OnSettingsClick, ProfileAction.OnEditProfileClick,
+            ProfileAction.OnSettingsClick, ProfileAction.OnEditProfileClick,
             ProfileAction.OnMyQuizzesClick, ProfileAction.OnGameHistoryClick, is ProfileAction.OnQuizClick,
             ProfileAction.OnCreateQuizClick, ProfileAction.OnExploreClick -> Unit
         }

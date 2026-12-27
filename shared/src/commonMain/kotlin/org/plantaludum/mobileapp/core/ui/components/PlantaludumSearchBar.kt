@@ -5,15 +5,19 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,15 +31,19 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.X
 import org.jetbrains.compose.resources.stringResource
+import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.search_cd_clear
 
@@ -49,8 +57,8 @@ private val BarCornerRadius = 28.dp
 private val FocusIndicatorWidth = 2.dp
 
 /**
- * A custom M3 search bar, stateless (the query lives in the ViewModel), shared by the Search tab and
- * the species selection.
+ * A custom M3 search bar, stateless (the query lives in the ViewModel), shared by the search screen
+ * and the species selection.
  *
  * Resting state follows Figma `522:9181`: 56 dp tall, 28 dp radius, `surfaceContainerHigh`,
  * leading search icon, `bodyLarge` text with a localized placeholder (user feedback 2026-12-06,
@@ -148,32 +156,14 @@ private fun SearchBarDecoration(
     onClear: () -> Unit,
     innerTextField: @Composable () -> Unit,
 ) {
-    Row(
-        modifier = Modifier.padding(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = Lucide.Search,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    SearchBarRow {
         Box(
             modifier = Modifier
                 .weight(1f)
                 .padding(start = 12.dp, end = if (isEmpty) 16.dp else 4.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
-            if (isEmpty) {
-                Text(
-                    text = placeholder,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            if (isEmpty) SearchBarPlaceholder(placeholder)
             innerTextField()
         }
         // Deviation from Figma 522:9181 (trailing hidden): one-tap clear, only with text.
@@ -187,4 +177,55 @@ private fun SearchBarDecoration(
             }
         }
     }
+}
+
+/**
+ * A button with the resting look of [PlantaludumSearchBar], for a screen that opens the search
+ * instead of searching itself. It holds no text field, so it takes no focus and opens no keyboard.
+ * A screen reader announces [text] as a button.
+ */
+@Composable
+fun PlantaludumSearchButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(BarHeight).semantics { role = Role.Button },
+        shape = RoundedCornerShape(BarCornerRadius),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        SearchBarRow(modifier = Modifier.fillMaxHeight()) {
+            Box(modifier = Modifier.weight(1f).padding(start = 12.dp, end = 16.dp)) { SearchBarPlaceholder(text) }
+        }
+    }
+}
+
+/** The leading icon of the bar, then [content]. */
+@Composable
+private fun SearchBarRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    Row(modifier = modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = Lucide.Search,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        content()
+    }
+}
+
+@Composable
+private fun SearchBarPlaceholder(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Preview
+@Composable
+private fun PlantaludumSearchButtonPreview() {
+    PlantaludumTheme { PlantaludumSearchButton(text = "Search for a quiz…", onClick = {}) }
 }

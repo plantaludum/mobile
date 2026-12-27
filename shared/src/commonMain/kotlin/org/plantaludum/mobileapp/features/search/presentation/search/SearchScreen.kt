@@ -21,6 +21,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,10 +31,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -42,13 +49,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.composables.icons.lucide.ChevronLeft
+import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import org.plantaludum.mobileapp.core.ui.ScrollToTopEffect
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
 import org.plantaludum.mobileapp.features.explore.domain.QuizFilters
 import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
@@ -62,6 +70,7 @@ import org.plantaludum.mobileapp.features.search.presentation.search.components.
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.filters_reset
 import plantaludum.shared.generated.resources.filters_show_all
+import plantaludum.shared.generated.resources.search_cd_back
 import plantaludum.shared.generated.resources.search_error
 import plantaludum.shared.generated.resources.search_error_network
 import plantaludum.shared.generated.resources.search_error_timeout
@@ -79,14 +88,16 @@ import plantaludum.shared.generated.resources.search_too_short
 private const val LOAD_MORE_THRESHOLD = 3
 
 internal const val SEARCH_LIST_TAG = "search-list"
+internal const val SEARCH_BACK_TAG = "search-back"
+internal const val SEARCH_BAR_TAG = "search-bar"
 
 @Composable
 fun SearchScreenRoot(
     contentPadding: PaddingValues = PaddingValues(),
+    onBack: () -> Unit = {},
     onShowAllQuizzes: () -> Unit = {},
     onQuizClick: (String) -> Unit = {},
     onAuthorClick: (authorId: String, authorName: String) -> Unit = { _, _ -> },
-    scrollToTopRequests: Flow<Unit> = emptyFlow(),
     viewModel: SearchViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -102,14 +113,14 @@ fun SearchScreenRoot(
             }
         },
         contentPadding = contentPadding,
+        onBack = onBack,
         onShowAllQuizzes = onShowAllQuizzes,
         scrollToTopEvents = viewModel.scrollToTopEvents,
-        scrollToTopRequests = scrollToTopRequests,
     )
 }
 
 /**
- * Search tab: search field, scope segments (Quiz active, Species/People inert) and the
+ * Search screen, opened from Explore: back control, search field, scope segments (Quiz active, Species/People inert) and the
  * result list reusing the Explorer [QuizCard].
  *
  * The field is [QuizSearchBar] (Figma `522:9181` resting state, plus a clear button and a focus
@@ -120,11 +131,20 @@ fun SearchScreen(
     state: SearchState,
     onAction: (SearchAction) -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
+    onBack: () -> Unit = {},
     onShowAllQuizzes: () -> Unit = {},
     scrollToTopEvents: Flow<Unit> = emptyFlow(),
-    scrollToTopRequests: Flow<Unit> = emptyFlow(),
 ) {
     val listState = rememberLazyListState()
+
+    // Saved, so that the keyboard does not open again when the user returns from a quiz or from another tab.
+    val barFocus = remember { FocusRequester() }
+    var hasTakenFocus by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (hasTakenFocus) return@LaunchedEffect
+        hasTakenFocus = true
+        barFocus.requestFocus()
+    }
 
     // A new term or a filter/sort change restarts the list at the top. This is a one-shot event,
     // not an effect keyed on the term: the screen comes back into composition when the user
@@ -133,8 +153,6 @@ fun SearchScreen(
     LaunchedEffect(scrollToTopEvents) {
         scrollToTopEvents.collect { listState.scrollToItem(0) }
     }
-
-    ScrollToTopEffect(scrollToTopRequests) { listState.animateScrollToItem(0) }
 
     // Infinite scroll: ask for the next page shortly before the end of the loaded list.
     val shouldLoadMore by remember(state.quizzes.size, state.page, state.endReached) {
@@ -158,7 +176,7 @@ fun SearchScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             SearchField(
@@ -167,8 +185,12 @@ fun SearchScreen(
                 activeFilterCount = state.activeFilterCount,
                 sortLabel = state.filters.sort.label(),
                 onFilterClick = { onAction(SearchAction.OnOpenFilters) },
+                onBack = onBack,
+                barFocus = barFocus,
+                // The touch target of the back control has its own margin around the icon.
+                modifier = Modifier.padding(start = 4.dp, end = 16.dp),
             )
-            SearchScopeSegments()
+            SearchScopeSegments(Modifier.padding(horizontal = 16.dp))
         }
 
         Box(Modifier.fillMaxSize()) {
@@ -254,7 +276,7 @@ fun SearchScreen(
 }
 
 /**
- * Field row: the search bar ([QuizSearchBar], user feedback 2026-12-06 rounds 3–4) and the filter
+ * Field row: the back control, the search bar ([QuizSearchBar], user feedback 2026-12-06 rounds 3–4) and the filter
  * entry point with its active-count badge.
  */
 @Composable
@@ -264,6 +286,8 @@ private fun SearchField(
     activeFilterCount: Int,
     sortLabel: String,
     onFilterClick: () -> Unit,
+    onBack: () -> Unit,
+    barFocus: FocusRequester,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -271,10 +295,13 @@ private fun SearchField(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        IconButton(onClick = onBack, modifier = Modifier.testTag(SEARCH_BACK_TAG)) {
+            Icon(Lucide.ChevronLeft, contentDescription = stringResource(Res.string.search_cd_back))
+        }
         QuizSearchBar(
             query = query,
             onQueryChange = onQueryChange,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).focusRequester(barFocus).testTag(SEARCH_BAR_TAG),
         )
         QuizFilterButton(
             activeCount = activeFilterCount,

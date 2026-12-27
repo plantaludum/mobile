@@ -39,8 +39,13 @@ class NavigationBarVisibilityTest {
     fun otherScreensShowTheBar() {
         assertTrue(showsNavigationBar { it == ExploreRoute::class })
         assertTrue(showsNavigationBar { it == GamesRoute::class })
-        assertTrue(showsNavigationBar { it == FavoritesRoute::class })
         assertTrue(showsNavigationBar { it == ProfileRoute::class })
+        assertTrue(showsNavigationBar { it == SearchRoute::class })
+        assertTrue(showsNavigationBar { it == FavoritesRoute::class })
+        assertTrue(showsNavigationBar { it == MyQuizzesRoute::class })
+        assertTrue(showsNavigationBar { it == GameHistoryRoute::class })
+        assertTrue(showsNavigationBar { it == UserProfileRoute::class })
+        assertTrue(showsNavigationBar { it == PublicQuizzesRoute::class })
         assertTrue(showsNavigationBar { it == QuizDetailRoute::class })
         assertTrue(showsNavigationBar { false })
     }

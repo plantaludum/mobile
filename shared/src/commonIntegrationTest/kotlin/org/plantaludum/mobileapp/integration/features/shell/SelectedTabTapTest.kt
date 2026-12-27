@@ -11,48 +11,71 @@ import org.plantaludum.mobileapp.app.shell.AppShell
 import org.plantaludum.mobileapp.app.shell.TopLevelDestination
 import org.plantaludum.mobileapp.features.explore.presentation.feed.FEED_LIST_TAG
 import org.plantaludum.mobileapp.features.explore.presentation.feed.components.QUIZ_CARD_AUTHOR_TAG
+import org.plantaludum.mobileapp.features.`my-quizzes`.presentation.MY_QUIZZES_LIST_TAG
+import org.plantaludum.mobileapp.features.`my-quizzes`.presentation.components.myQuizTag
+import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_EDIT_TAG
+import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_EXPLORE_TAG
 import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_FINISHED_GAMES_TAG
-import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_GAME_HISTORY_TITLE_TAG
+import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_MY_QUIZZES_TITLE_TAG
 import org.plantaludum.mobileapp.features.profile.presentation.components.profileQuizTag
 import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.QUIZ_DETAIL_AUTHOR_TAG
-import org.plantaludum.mobileapp.features.`quiz-play`.presentation.games.GAMES_AVATAR_TAG
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.games.GAMES_LIST_TAG
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.games.components.GAMES_FAVORITES_TITLE_TAG
-import org.plantaludum.mobileapp.features.`quiz-play`.presentation.history.HISTORY_LIST_TAG
+import org.plantaludum.mobileapp.features.search.presentation.search.SEARCH_BAR_TAG
 import org.plantaludum.mobileapp.features.search.presentation.search.SEARCH_LIST_TAG
+import org.plantaludum.mobileapp.integration.harness.IntegrationTestScope
 import org.plantaludum.mobileapp.integration.harness.Reply
+import org.plantaludum.mobileapp.integration.harness.authorQuizzesPath
 import org.plantaludum.mobileapp.integration.harness.awaitSelectedTab
-import org.plantaludum.mobileapp.integration.harness.finishedGamesPath
-import org.plantaludum.mobileapp.integration.harness.gameJson
 import org.plantaludum.mobileapp.integration.harness.integrationTest
 import org.plantaludum.mobileapp.integration.harness.pageJson
 import org.plantaludum.mobileapp.integration.harness.quizJson
 import org.plantaludum.mobileapp.integration.harness.tapTab
 import org.plantaludum.mobileapp.integration.harness.userProfileReplies
+import plantaludum.shared.generated.resources.Res
+import plantaludum.shared.generated.resources.search_invitation
+import kotlin.math.abs
 import kotlin.test.Test
+import kotlin.test.assertTrue
 
 private const val USER = "u1"
 
 class SelectedTabTapTest {
 
     @Test
-    fun aTapOnSearchFromAQuizShowsTheResultsAtTheSamePosition() =
+    fun aTapOnExploreFromAQuizOfTheSearchShowsTheListAndForgetsTheSearch() =
         integrationTest(longFeedReply(), searchReply(), detailReply(15)) {
             setScreen { AppShell() }
-            awaitTag(FEED_LIST_TAG)
-            tapTab(TopLevelDestination.Search)
+            openSearch()
             searchQuizzes()
-            val top = scrollToQuiz(SEARCH_LIST_TAG, 15)
+            scrollToQuiz(SEARCH_LIST_TAG, 15)
             openQuiz(15)
             awaitDetail(SEARCH_LIST_TAG)
+            awaitSelectedTab(TopLevelDestination.Explore)
 
-            tapTab(TopLevelDestination.Search)
+            tapTab(TopLevelDestination.Explore)
 
-            awaitList(SEARCH_LIST_TAG)
-            awaitQuizAt(15, top)
-            awaitText(SEARCH_TERM)
-            awaitSelectedTab(TopLevelDestination.Search)
+            awaitList(FEED_LIST_TAG)
+            awaitNoTag(SEARCH_LIST_TAG)
+            awaitSelectedTab(TopLevelDestination.Explore)
+            openSearch()
+            awaitText(Res.string.search_invitation)
+            awaitNoText(SEARCH_TERM)
             awaitCalls(3)
+        }
+
+    @Test
+    fun aTapOnExploreFromTheSearchShowsTheList() =
+        integrationTest(longFeedReply()) {
+            setScreen { AppShell() }
+            openSearch()
+
+            tapTab(TopLevelDestination.Explore)
+
+            awaitTag(FEED_LIST_TAG)
+            awaitNoTag(SEARCH_BAR_TAG)
+            awaitSelectedTab(TopLevelDestination.Explore)
+            awaitCalls(1)
         }
 
     @Test
@@ -87,30 +110,32 @@ class SelectedTabTapTest {
     }
 
     @Test
-    fun aTapOnGamesFromTheGameHistoryOpenedThroughTheProfileShowsGames() =
+    fun aTapOnProfileFromAQuizOfMyQuizzesShowsTheProfile() =
         integrationTest(
             longFeedReply(),
-            Reply(finishedGamesPath(size = 20), pageJson(listOf(gameJson("g1", quizName = "Prairie")))),
+            Reply(authorQuizzesPath(USER, size = 20), pageJson(listOf(quizJson("q2", quizName(2))))),
+            detailReply(2),
             ambient = signedInReplies(USER),
         ) {
             app.signIn(USER, username = "alex")
             setScreen { AppShell() }
             awaitTag(FEED_LIST_TAG)
-            tapTab(TopLevelDestination.Games)
-            awaitTag(GAMES_AVATAR_TAG)
-            onNodeWithTag(GAMES_AVATAR_TAG).performClick()
-            awaitTag(PROFILE_GAME_HISTORY_TITLE_TAG)
-            onNodeWithTag(PROFILE_GAME_HISTORY_TITLE_TAG).performScrollTo().performClick()
-            awaitText("Prairie")
-            awaitNoTag(PROFILE_GAME_HISTORY_TITLE_TAG)
-            awaitSelectedTab(TopLevelDestination.Games)
+            tapTab(TopLevelDestination.Profile)
+            awaitTag(PROFILE_MY_QUIZZES_TITLE_TAG)
+            onNodeWithTag(PROFILE_MY_QUIZZES_TITLE_TAG).performScrollTo().performClick()
+            awaitTag(myQuizTag("q2"))
+            awaitNoTag(PROFILE_MY_QUIZZES_TITLE_TAG)
+            awaitSelectedTab(TopLevelDestination.Profile)
+            onNodeWithTag(myQuizTag("q2")).performClick()
+            awaitDetail(MY_QUIZZES_LIST_TAG)
+            awaitSelectedTab(TopLevelDestination.Profile)
 
-            tapTab(TopLevelDestination.Games)
+            tapTab(TopLevelDestination.Profile)
 
-            awaitTag(GAMES_LIST_TAG)
-            awaitNoTag(HISTORY_LIST_TAG)
-            awaitNoTag(PROFILE_GAME_HISTORY_TITLE_TAG)
-            awaitSelectedTab(TopLevelDestination.Games)
+            awaitTag(PROFILE_MY_QUIZZES_TITLE_TAG)
+            awaitNoTag(QUIZ_DETAIL_AUTHOR_TAG)
+            awaitNoTag(MY_QUIZZES_LIST_TAG)
+            awaitSelectedTab(TopLevelDestination.Profile)
         }
 
     @Test
@@ -136,27 +161,6 @@ class SelectedTabTapTest {
         }
 
     @Test
-    fun aTapOnSearchFromTheResultsScrollsThemToTheTopAndKeepsTheTextAndTheFilters() =
-        integrationTest(longFeedReply(), searchReply(), searchReply(type = COMMUNITY_TYPE)) {
-            setScreen { AppShell() }
-            awaitTag(FEED_LIST_TAG)
-            tapTab(TopLevelDestination.Search)
-            searchQuizzes()
-            filterByCommunity()
-            awaitCalls(3)
-            awaitText(quizName(1))
-            scrollToQuiz(SEARCH_LIST_TAG, 15)
-            awaitNoText(quizName(1))
-
-            tapTab(TopLevelDestination.Search)
-
-            awaitText(quizName(1))
-            awaitText(SEARCH_TERM)
-            awaitActiveFilters(1)
-            awaitCalls(3)
-        }
-
-    @Test
     fun aTapOnGamesFromItsScreenScrollsItToTheTop() =
         integrationTest(longFeedReply()) {
             storeFinishedGames()
@@ -174,4 +178,27 @@ class SelectedTabTapTest {
             awaitTag(GAMES_FAVORITES_TITLE_TAG)
             awaitText(quizName(FINISHED_GAME_COUNT))
         }
+
+    @Test
+    fun aTapOnProfileFromItsScreenScrollsItToTheTop() =
+        integrationTest(longFeedReply(), ambient = signedInReplies(USER)) {
+            app.signIn(USER, username = "alex")
+            setScreen { AppShell() }
+            awaitTag(FEED_LIST_TAG)
+            tapTab(TopLevelDestination.Profile)
+            awaitTag(PROFILE_EXPLORE_TAG)
+            ui.waitForIdle()
+            val top = topOf(PROFILE_EDIT_TAG)
+            onNodeWithTag(PROFILE_EXPLORE_TAG).performScrollTo()
+            ui.waitForIdle()
+            assertTrue(topOf(PROFILE_EDIT_TAG) < top, "the profile does not scroll on this device")
+
+            tapTab(TopLevelDestination.Profile)
+
+            waitUntil { abs(topOf(PROFILE_EDIT_TAG) - top) < 1f }
+            awaitSelectedTab(TopLevelDestination.Profile)
+        }
+
+    // Read without clipping, so that a node scrolled out of the screen has a position too.
+    private fun IntegrationTestScope.topOf(tag: String): Float = onNodeWithTag(tag).fetchSemanticsNode().positionInRoot.y
 }

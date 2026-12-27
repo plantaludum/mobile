@@ -16,7 +16,7 @@ const val GAMES_FAVORITE_LIMIT = 10
 data class GamesState(
     /** False until the games of the device are read, so that the invitation never shows first. */
     val areGamesLoaded: Boolean = false,
-    /** Null for a guest, who has a generic avatar and no creation button. */
+    /** Null for a guest, who has no creation button. */
     val profile: UserProfile? = null,
     val gameInProgress: GameInProgress? = null,
     /** The access to the quiz of the game in progress is being checked, after a tap on its card. */
@@ -77,8 +77,6 @@ sealed interface GamesAction {
     data object OnMessageShown : GamesAction
     data class OnFavoriteClick(val quizId: String) : GamesAction
     data object OnFavoritesClick : GamesAction
-    data object OnProfileClick : GamesAction
-    data object OnMenuClick : GamesAction
     data object OnCreateQuizClick : GamesAction
     data object OnExploreClick : GamesAction
 }

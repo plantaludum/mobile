@@ -3,11 +3,9 @@ package org.plantaludum.mobileapp.features.explore.presentation.feed
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
 
 sealed interface FeedAction {
+    /** A tap on the search field: opens the search screen. */
     data object OnSearchClick : FeedAction
-    data object OnMenuClick : FeedAction
-    data object OnProfileClick : FeedAction
     data object OnCreateQuiz : FeedAction
-    data object OnFavoritesClick : FeedAction
 
     /** Reloads the first page (empty state, error, or user pull-to-retry). */
     data object OnRetry : FeedAction

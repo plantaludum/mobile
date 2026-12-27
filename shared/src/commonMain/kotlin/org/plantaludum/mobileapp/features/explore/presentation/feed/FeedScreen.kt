@@ -4,6 +4,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableIntStateOf
 import org.plantaludum.mobileapp.core.ui.components.ConnectionStatusIcon
+import org.plantaludum.mobileapp.core.ui.components.PlantaludumSearchButton
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,8 +25,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -50,24 +49,18 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Menu
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import org.plantaludum.mobileapp.core.auth.components.AvatarButton
-import org.plantaludum.mobileapp.core.auth.components.accountAvatarUrl
 import org.plantaludum.mobileapp.core.ui.ScrollToTopEffect
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
 import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
 import org.plantaludum.mobileapp.features.explore.presentation.feed.components.CreationFabMenu
-import org.plantaludum.mobileapp.features.explore.presentation.feed.components.FavoritesShortcut
 import org.plantaludum.mobileapp.features.explore.presentation.feed.components.QuizCard
 import org.plantaludum.mobileapp.features.explore.presentation.feed.components.authorClick
 import plantaludum.shared.generated.resources.Res
-import plantaludum.shared.generated.resources.feed_cd_menu
 import plantaludum.shared.generated.resources.feed_empty
 import plantaludum.shared.generated.resources.feed_error
 import plantaludum.shared.generated.resources.feed_error_network
@@ -77,20 +70,19 @@ import plantaludum.shared.generated.resources.feed_filters_quiz
 import plantaludum.shared.generated.resources.feed_filters_species
 import plantaludum.shared.generated.resources.feed_loading
 import plantaludum.shared.generated.resources.feed_retry
+import plantaludum.shared.generated.resources.feed_search
 import plantaludum.shared.generated.resources.feed_tab_explore
 
 /** Number of trailing items within which reaching the end triggers the next page. */
 private const val LOAD_MORE_THRESHOLD = 3
 
-internal const val FEED_MENU_TAG = "feed-menu"
+internal const val FEED_SEARCH_TAG = "feed-search"
 internal const val FEED_LIST_TAG = "feed-list"
 
 @Composable
 fun FeedScreenRoot(
     contentPadding: PaddingValues = PaddingValues(),
-    onMenuClick: () -> Unit = {},
-    onProfileClick: () -> Unit = {},
-    onFavoritesClick: () -> Unit = {},
+    onSearchClick: () -> Unit = {},
     onQuizClick: (String) -> Unit = {},
     onAuthorClick: (authorId: String, authorName: String) -> Unit = { _, _ -> },
     onCreateQuizClick: () -> Unit = {},
@@ -104,9 +96,7 @@ fun FeedScreenRoot(
         onAction = { action ->
             // Navigation belongs to the caller; the rest is state.
             when (action) {
-                FeedAction.OnMenuClick -> onMenuClick()
-                FeedAction.OnProfileClick -> onProfileClick()
-                FeedAction.OnFavoritesClick -> onFavoritesClick()
+                FeedAction.OnSearchClick -> onSearchClick()
                 is FeedAction.OnQuizClick -> onQuizClick(action.quizId)
                 is FeedAction.OnAuthorClick -> onAuthorClick(action.authorId, action.authorName)
                 FeedAction.OnCreateQuiz -> onCreateQuizClick()
@@ -114,7 +104,6 @@ fun FeedScreenRoot(
             }
         },
         contentPadding = contentPadding,
-        avatarUrl = accountAvatarUrl(),
         scrollToTopRequests = scrollToTopRequests,
     )
 }
@@ -124,8 +113,6 @@ fun FeedScreen(
     state: FeedState,
     onAction: (FeedAction) -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
-    /** The avatar of the signed-in account, shown on the avatar button. */
-    avatarUrl: String? = null,
     scrollToTopRequests: Flow<Unit> = emptyFlow(),
 ) {
     // Collapses to the small height while scrolled, expands again only at the top.
@@ -178,37 +165,21 @@ fun FeedScreen(
                     // Only the Quiz segment is available; the title is externalized.
                     Text(stringResource(Res.string.feed_tab_explore))
                 },
-                navigationIcon = {
-                    IconButton(onClick = { onAction(FeedAction.OnMenuClick) }, modifier = Modifier.testTag(FEED_MENU_TAG)) {
-                        Icon(
-                            imageVector = Lucide.Menu,
-                            contentDescription = stringResource(Res.string.feed_cd_menu)
-                        )
-                    }
-                },
-                actions = {
-                    ConnectionStatusIcon()
-                    AvatarButton(
-                        profile = state.profile,
-                        avatarUrl = avatarUrl,
-                        onClick = { onAction(FeedAction.OnProfileClick) },
-                        modifier = Modifier.padding(end = 16.dp),
-                    )
-                },
+                actions = { ConnectionStatusIcon() },
                 scrollBehavior = scrollBehavior
             )
         }
     ) { innerPadding ->
-        // Same rule as the avatar: an anonymous user has no creation entry and no sign-in prompt.
+        // An anonymous user has no creation entry and no sign-in prompt.
         val canCreate = state.profile != null
         Box(Modifier.fillMaxSize().padding(innerPadding)) {
             Column(
                 modifier = Modifier.fillMaxSize(),
             ) {
-                // In the list the shortcut scrolls with the content; in the other states it stays on top,
-                // so that the favorites remain reachable while the feed is loading, failed or offline.
+                // In the list the field scrolls with the content; in the other states it stays on top,
+                // so that the search remains reachable while the feed is loading, failed or offline.
                 val showsList = state.quizzes.isNotEmpty() || !(state.isLoading || state.error != null || state.isEmpty)
-                if (!showsList) FavoritesShortcut(onClick = { onAction(FeedAction.OnFavoritesClick) })
+                if (!showsList) SearchEntry(onClick = { onAction(FeedAction.OnSearchClick) })
                 when {
                     state.isLoading && state.quizzes.isEmpty() ->
                         LoadingState()
@@ -226,7 +197,7 @@ fun FeedScreen(
                         state = listState,
                         modifier = Modifier.fillMaxSize().testTag(FEED_LIST_TAG),
                     ) {
-                        item { FavoritesShortcut(onClick = { onAction(FeedAction.OnFavoritesClick) }) }
+                        item { SearchEntry(onClick = { onAction(FeedAction.OnSearchClick) }) }
                         item { FeedFilters() }
 
                         items(state.quizzes, key = { it.id }) { quiz ->
@@ -266,6 +237,16 @@ fun FeedScreen(
             if (canCreate) CreationFabMenu(onCreateQuiz = { onAction(FeedAction.OnCreateQuiz) })
         }
     }
+}
+
+/** The way to the search screen, where the text is typed. */
+@Composable
+private fun SearchEntry(onClick: () -> Unit) {
+    PlantaludumSearchButton(
+        text = stringResource(Res.string.feed_search),
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp).testTag(FEED_SEARCH_TAG),
+    )
 }
 
 /** Height of the closed FAB (56 dp) plus its margins. */
@@ -410,4 +391,16 @@ fun FeedScreenPreview() {
         ),
         onAction = {},
     )
+}
+
+@Preview
+@Composable
+private fun FeedScreenLoadingPreview() {
+    FeedScreen(state = FeedState(isLoading = true), onAction = {})
+}
+
+@Preview(locale = "fr")
+@Composable
+private fun FeedScreenErrorPreview() {
+    FeedScreen(state = FeedState(error = FeedError.NO_INTERNET, hasLoaded = true), onAction = {})
 }

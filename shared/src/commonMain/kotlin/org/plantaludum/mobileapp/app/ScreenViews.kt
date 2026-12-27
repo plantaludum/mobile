@@ -10,7 +10,6 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import org.koin.compose.koinInject
 import org.plantaludum.mobileapp.app.shell.AccountRoute
 import org.plantaludum.mobileapp.app.shell.AcknowledgementsRoute
-import org.plantaludum.mobileapp.app.shell.BiodexRoute
 import org.plantaludum.mobileapp.app.shell.CreateQuizRoute
 import org.plantaludum.mobileapp.app.shell.CreditsRoute
 import org.plantaludum.mobileapp.app.shell.EditQuizRoute
@@ -26,7 +25,6 @@ import org.plantaludum.mobileapp.app.shell.PhotoCreditsRoute
 import org.plantaludum.mobileapp.app.shell.ProfileRoute
 import org.plantaludum.mobileapp.app.shell.PublicQuizzesRoute
 import org.plantaludum.mobileapp.app.shell.QuizDetailRoute
-import org.plantaludum.mobileapp.app.shell.RankingRoute
 import org.plantaludum.mobileapp.app.shell.SearchRoute
 import org.plantaludum.mobileapp.app.shell.FeedbackRoute
 import org.plantaludum.mobileapp.app.shell.SettingsRoute
@@ -46,25 +44,23 @@ import kotlin.reflect.KClass
 internal val ShellRoute.screenName: String
     get() = when (this) {
         ExploreRoute -> "explore"
-        RankingRoute -> "ranking"
         SearchRoute -> "search"
         GamesRoute -> "games"
-        BiodexRoute -> "biodex"
-        is ProfileRoute -> "profile"
-        is SettingsRoute -> "settings"
-        is AccountRoute -> "account"
+        ProfileRoute -> "profile"
+        SettingsRoute -> "settings"
+        AccountRoute -> "account"
         // The thank-you state is a step of this one destination.
-        is FeedbackRoute -> "feedback"
-        is CreditsRoute -> "credits"
+        FeedbackRoute -> "feedback"
+        CreditsRoute -> "credits"
         PhotoCreditsRoute -> "photo_credits"
         LibrariesRoute -> "libraries"
         is LibraryRoute -> "library"
         AcknowledgementsRoute -> "acknowledgements"
-        is MyQuizzesRoute -> "my_quizzes"
-        is GameHistoryRoute -> "game_history"
+        MyQuizzesRoute -> "my_quizzes"
+        GameHistoryRoute -> "game_history"
         is UserProfileRoute -> "user_profile"
         is PublicQuizzesRoute -> "public_quizzes"
-        is FavoritesRoute -> "favorites"
+        FavoritesRoute -> "favorites"
         is QuizDetailRoute -> "quiz_detail"
         is CreateQuizRoute -> "quiz_create"
         is EditQuizRoute -> "quiz_edit"
@@ -90,10 +86,8 @@ internal val Route.screenName: String?
 internal val SCREEN_NAMES: List<Pair<KClass<*>, String>> = listOf(
     Route.Welcome::class to "welcome",
     ExploreRoute::class to "explore",
-    RankingRoute::class to "ranking",
     SearchRoute::class to "search",
     GamesRoute::class to "games",
-    BiodexRoute::class to "biodex",
     ProfileRoute::class to "profile",
     SettingsRoute::class to "settings",
     AccountRoute::class to "account",

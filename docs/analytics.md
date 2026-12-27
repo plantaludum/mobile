@@ -26,8 +26,8 @@ The names are in `app/ScreenViews.kt`.
 | `$screen_name` | Screen |
 | --- | --- |
 | `welcome` | Welcome |
-| `explore`, `ranking`, `search`, `games`, `biodex` | The five tabs |
-| `profile` | Profile, of a guest or of an account |
+| `explore`, `games`, `profile` | The three tabs. The profile is the one of a guest or of an account |
+| `search` | Search, opened from Explore |
 | `settings` | Settings |
 | `account` | Account |
 | `feedback` | Feedback form. Its thank-you state sends no view of its own |
@@ -66,9 +66,7 @@ Declared in `core/analytics/AnalyticsEvent.kt`, named in `core/analytics/Analyti
 | `favorite_removed` | The user removes a quiz from the favorites | `quiz_id` |
 | `search_performed` | The results of a search for a new term are shown, once per term | none, the term is never sent |
 
-`origin` is the place where the authentication started: `welcome`, `guest_profile`,
-`settings` or `drawer`, the navigation drawer of Explore and Games. The drawer is not a screen:
-opening or closing it sends no screen view and no event.
+`origin` is the place where the authentication started: `welcome`, `guest_profile` or `settings`.
 
 The entry that leads to the consent page (`guest_entered`, `signed_up` or `logged_in`) waits in
 memory and is sent once the person accepts on that page. A refusal drops it, and so does the end

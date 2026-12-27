@@ -252,12 +252,12 @@ class ProfileScreenUiTest {
     private fun SemanticsNodeInteraction.isHeading() = SemanticsProperties.Heading in fetchSemanticsNode().config
 
     @Test
-    fun theGuestIsNamedAndTheBackButtonIsLabelled() = profileTest(guest) { texts, actions ->
+    fun theGuestIsNamedAndTheScreenHasNoBackControl() = profileTest(guest) { texts, _ ->
         onNodeWithText(texts.guest).assertIsDisplayed()
         onNodeWithText(texts.device).assertIsDisplayed()
 
-        onNodeWithContentDescription(texts.back).assertHasClickAction().performClick()
-        assertEquals(listOf<ProfileAction>(ProfileAction.OnBackClick), actions)
+        onNodeWithContentDescription(texts.settings).assertHasClickAction()
+        onNodeWithContentDescription(texts.back).assertDoesNotExist()
     }
 
     @Test

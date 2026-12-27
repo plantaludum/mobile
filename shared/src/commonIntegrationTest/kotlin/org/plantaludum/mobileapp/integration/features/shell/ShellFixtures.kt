@@ -12,17 +12,28 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import io.ktor.http.HttpMethod
 import kotlinx.coroutines.runBlocking
+import org.plantaludum.mobileapp.app.shell.TopLevelDestination
 import org.plantaludum.mobileapp.core.database.favorite.FavoriteDao
 import org.plantaludum.mobileapp.core.database.favorite.FavoriteQuizEntity
 import org.plantaludum.mobileapp.core.database.game.QuizGameDao
 import org.plantaludum.mobileapp.core.database.game.QuizGameEntity
 import org.plantaludum.mobileapp.core.database.game.QuizGameStatus
+import org.plantaludum.mobileapp.features.explore.presentation.feed.FEED_SEARCH_TAG
+import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_EDIT_TAG
+import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_LOG_IN_TAG
 import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.QUIZ_DETAIL_AUTHOR_TAG
+import org.plantaludum.mobileapp.features.search.presentation.search.SEARCH_BAR_TAG
 import org.plantaludum.mobileapp.features.search.presentation.search.SEARCH_LIST_TAG
+import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_ACCOUNT_CARD_TAG
+import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_LOG_IN_TAG
 import org.plantaludum.mobileapp.integration.harness.FEED_PATH
 import org.plantaludum.mobileapp.integration.harness.IntegrationTestScope
 import org.plantaludum.mobileapp.integration.harness.Reply
+import org.plantaludum.mobileapp.integration.harness.TestApp
+import org.plantaludum.mobileapp.integration.harness.awaitSelectedTab
+import org.plantaludum.mobileapp.integration.harness.openSettings
 import org.plantaludum.mobileapp.integration.harness.pageJson
 import org.plantaludum.mobileapp.integration.harness.profileSectionReplies
 import org.plantaludum.mobileapp.integration.harness.shellSyncReplies
@@ -36,7 +47,7 @@ internal const val AUTHOR_ID = "author-1"
 internal const val AUTHOR_NAME = "flora_alpina"
 internal const val SEARCH_TERM = "flore"
 
-// Enough quizzes for the lists of Explore and Search to scroll on every device.
+// Enough quizzes for the lists of Explore and of the search to scroll on every device.
 private const val QUIZ_COUNT = 20
 
 /** Finished games stored by [storeFinishedGames], the most that the Games screen lists. */
@@ -117,6 +128,14 @@ internal fun IntegrationTestScope.openQuiz(number: Int) {
     onNodeWithText(quizName(number)).performClick()
 }
 
+/** Opens the search from the field at the top of Explore. */
+internal fun IntegrationTestScope.openSearch() {
+    awaitTag(FEED_SEARCH_TAG)
+    onNodeWithTag(FEED_SEARCH_TAG).performClick()
+    awaitTag(SEARCH_BAR_TAG)
+    awaitNoTag(FEED_SEARCH_TAG)
+}
+
 /** Types [SEARCH_TERM] and waits for the results, because their list is shown empty while the user types. */
 internal fun IntegrationTestScope.searchQuizzes() {
     waitUntil { onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
@@ -125,7 +144,7 @@ internal fun IntegrationTestScope.searchQuizzes() {
     awaitText(quizName(1))
 }
 
-/** Chooses the origin "Community" in the filters of Search, then closes their sheet. */
+/** Chooses the origin "Community" in the filters of the search, then closes their sheet. */
 internal fun IntegrationTestScope.filterByCommunity() {
     val community = hasText(label(Res.string.filters_origin_community))
     onNode(hasContentDescription(filterButtonLabel(), substring = true)).performClick()
@@ -135,11 +154,18 @@ internal fun IntegrationTestScope.filterByCommunity() {
     waitUntil { onAllNodes(community).fetchSemanticsNodes().isEmpty() }
 }
 
-/** Waits until the filter button of Search announces [count] active filters. */
+/** Waits until the filter button of the search announces [count] active filters. */
 internal fun IntegrationTestScope.awaitActiveFilters(count: Int) {
     val button = hasContentDescription(filterButtonLabel(), substring = true) and
         hasContentDescription(label(Res.plurals.filters_cd_active_count, count), substring = true)
     waitUntil { onAllNodes(button).fetchSemanticsNodes().isNotEmpty() }
+}
+
+/** Waits until the filter button of the search announces no active filter. */
+internal fun IntegrationTestScope.awaitNoActiveFilter() {
+    val button = hasContentDescription(filterButtonLabel(), substring = true)
+    val active = button and hasContentDescription(label(Res.plurals.filters_cd_active_count, 1), substring = true)
+    waitUntil { onAllNodes(button).fetchSemanticsNodes().isNotEmpty() && onAllNodes(active).fetchSemanticsNodes().isEmpty() }
 }
 
 // The label of the button without its two arguments.
@@ -164,4 +190,32 @@ internal fun IntegrationTestScope.storeFavorite() = runBlocking {
     app.get<FavoriteDao>().upsertFavorite(
         FavoriteQuizEntity(quizId = "favorite", likedAt = "1970-01-01T00:00:00Z", ownerSubject = null, name = "Prairie", speciesJson = "[]"),
     )
+}
+
+/** The account that a guest signs in to with [acceptSignIn]. */
+internal const val NEW_ACCOUNT = "u1"
+
+/** The answer of the guest to the usage statistics, sent to the new account that has none. */
+internal fun acceptedConsentReply() =
+    Reply(TestApp.CONSENT_PATH, """{"status":"ACCEPTED","answeredAt":"1970-01-01T00:00:00Z"}""", method = HttpMethod.Put)
+
+/** Makes the login page open [NEW_ACCOUNT] the next time a screen shows it. */
+internal fun IntegrationTestScope.acceptSignIn() {
+    app.session.signsInAs = app.session.account(NEW_ACCOUNT, username = "alex")
+}
+
+/** Signs a guest in from the account card of the Settings screen. */
+internal fun IntegrationTestScope.logInFromTheSettings() {
+    acceptSignIn()
+    openSettings()
+    onNodeWithTag(SETTINGS_ACCOUNT_CARD_TAG).performClick()
+    awaitTag(SETTINGS_LOG_IN_TAG)
+    onNodeWithTag(SETTINGS_LOG_IN_TAG).performClick()
+}
+
+internal fun IntegrationTestScope.awaitProfileOfTheNewAccount() {
+    awaitTag(PROFILE_EDIT_TAG)
+    awaitNoTag(PROFILE_LOG_IN_TAG)
+    awaitNoTag(SETTINGS_ACCOUNT_CARD_TAG)
+    awaitSelectedTab(TopLevelDestination.Profile)
 }

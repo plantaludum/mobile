@@ -10,11 +10,9 @@
     <string name="feed_quiz_species_count">%1$d plants</string>
     <string name="feed_action_play">Play</string>
     <string name="feed_tab_explore">Explore</string>
-    <string name="feed_tab_ranking">Ranking</string>
-    <string name="feed_tab_search">Search</string>
     <string name="feed_tab_games">Games</string>
-    <string name="feed_tab_biodex">Biodex</string>
-    <string name="feed_cd_menu">Menu</string>
+    <string name="feed_tab_profile">Profile</string>
+    <string name="feed_search">Search for a quiz…</string>
     <string name="feed_cd_search">Search</string>
     <string name="feed_cd_favorite">Add to favorites</string>
     <string name="feed_cd_favorite_remove">Remove from favorites</string>
@@ -51,6 +49,7 @@
     <string name="search_error_timeout">The server took too long to answer. Please try again.</string>
     <string name="search_retry">Retry</string>
     <string name="search_cd_bar">Search for a quiz</string>
+    <string name="search_cd_back">Back</string>
     <string name="search_cd_clear">Clear the search</string>
     <string name="search_segment_quiz">Quiz</string>
     <string name="search_segment_species">Species</string>
@@ -72,8 +71,8 @@
     <string name="filters_show_all">See all quizzes</string>
     <string name="filters_cd_button">Filters and sort: %1$s, %2$s</string>
     <plurals name="filters_cd_active_count">
-        <item quantity="one">%d active</item>
-        <item quantity="other">%d active</item>
+        <item quantity="one">%1$d active</item>
+        <item quantity="other">%1$d active</item>
     </plurals>
     <string name="search_filtered_empty">No quiz matches “%1$s” with these filters.</string>
     <string name="feed_cd_open_quiz">Open the quiz details</string>
@@ -312,7 +311,6 @@
         <item quantity="one">%1$s has no photo available.</item>
         <item quantity="other">%1$s have no photo available.</item>
     </plurals>
-    <string name="profile_cd_open">Open profile</string>
     <string name="profile_cd_back">Back</string>
     <string name="profile_guest_name">Guest</string>
     <string name="profile_guest_device">Progress saved on this device</string>
@@ -462,9 +460,6 @@
     <string name="settings_preferences_title">Preferences</string>
     <string name="settings_usage_statistics">Usage statistics</string>
     <string name="settings_usage_statistics_line">Send anonymous usage statistics</string>
-    <string name="drawer_favorites">Favorites</string>
-    <string name="drawer_view_profile">View my profile</string>
-    <string name="drawer_username_view_profile">@%1$s · View my profile</string>
 
     <!-- Connection status -->
     <string name="connection_cd_offline">No internet connection</string>
@@ -501,7 +496,6 @@
     <string name="feedback_thanks_title">Thank you for your feedback!</string>
     <string name="feedback_thanks_body">Every message is read. It helps us improve Plantaludum.</string>
     <string name="feedback_done">Done</string>
-    <string name="drawer_feedback">Send feedback</string>
     <string name="settings_feedback">Send feedback</string>
     <string name="settings_feedback_line">Suggest an improvement or report a problem</string>
     <string name="credits_title">Credits</string>

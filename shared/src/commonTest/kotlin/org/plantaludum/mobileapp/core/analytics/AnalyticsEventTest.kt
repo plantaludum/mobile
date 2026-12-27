@@ -47,7 +47,7 @@ class AnalyticsEventTest {
 
     @Test
     fun theOriginsHaveFixedValues() {
-        assertEquals(listOf("welcome", "guest_profile", "settings", "drawer"), AuthOrigin.entries.map { it.value })
+        assertEquals(listOf("welcome", "guest_profile", "settings"), AuthOrigin.entries.map { it.value })
     }
 
     @Test

@@ -69,7 +69,7 @@ class GamesViewModel(
             is GamesAction.OnGameStart -> start(action)
             GamesAction.OnMessageShown -> _state.update { it.copy(message = null) }
             // Navigation belongs to the screen root.
-            is GamesAction.OnFavoriteClick, is GamesAction.OnRecentQuizClick, GamesAction.OnFavoritesClick, GamesAction.OnProfileClick, GamesAction.OnMenuClick,
+            is GamesAction.OnFavoriteClick, is GamesAction.OnRecentQuizClick, GamesAction.OnFavoritesClick,
             GamesAction.OnCreateQuizClick, GamesAction.OnExploreClick -> Unit
         }
     }

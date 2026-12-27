@@ -51,7 +51,6 @@ class FavoritesViewModel(
             .onEach { ids -> _state.update { it.copy(favoriteIds = ids) } }
             .launchIn(viewModelScope)
         profileSource.profile
-            .onEach { profile -> _state.update { it.copy(profile = profile) } }
             .map { it?.subject }
             .distinctUntilChanged()
             .onEach { reload() }
@@ -65,7 +64,7 @@ class FavoritesViewModel(
             FavoritesAction.OnLoadMore -> loadNextPage()
             is FavoritesAction.OnToggleFavorite -> viewModelScope.launch { favoriteRepository.toggle(action.quiz) }
             // Navigation belongs to the screen root.
-            FavoritesAction.OnBack, FavoritesAction.OnProfileClick, is FavoritesAction.OnQuizClick, is FavoritesAction.OnAuthorClick -> Unit
+            FavoritesAction.OnBack, is FavoritesAction.OnQuizClick, is FavoritesAction.OnAuthorClick -> Unit
         }
     }
 
@@ -89,7 +88,7 @@ class FavoritesViewModel(
         loadJob?.cancel()
         localJob?.cancel()
         _state.update {
-            FavoritesState(favoriteIds = it.favoriteIds, profile = it.profile, isLoading = true)
+            FavoritesState(favoriteIds = it.favoriteIds, isLoading = true)
         }
         if (profileSource.profile.value?.subject == null) {
             showLocalFavorites(isFromCache = false)

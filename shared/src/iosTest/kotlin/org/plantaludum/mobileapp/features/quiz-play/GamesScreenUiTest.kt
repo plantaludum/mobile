@@ -34,7 +34,6 @@ import org.plantaludum.mobileapp.features.`quiz-play`.domain.NameDisplay
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.PlantPhoto
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.RecentQuiz
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.games.FavoriteCard
-import org.plantaludum.mobileapp.features.`quiz-play`.presentation.games.GAMES_AVATAR_TAG
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.games.GAMES_CREATE_TAG
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.games.GAMES_LIST_TAG
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.games.GamesAction
@@ -64,7 +63,6 @@ import plantaludum.shared.generated.resources.play_level_discovery
 import plantaludum.shared.generated.resources.play_level_intermediate
 import plantaludum.shared.generated.resources.play_result_credits
 import plantaludum.shared.generated.resources.play_summary_plants
-import plantaludum.shared.generated.resources.profile_cd_open
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -87,7 +85,6 @@ private class GamesTexts {
     var eightPlants = ""
     var tryAgain = ""
     var needsConnection = ""
-    var openProfile = ""
 
     @Composable
     fun Read() {
@@ -106,7 +103,6 @@ private class GamesTexts {
         eightPlants = pluralStringResource(Res.plurals.play_summary_plants, 8, 8)
         tryAgain = stringResource(Res.string.games_message_retry)
         needsConnection = stringResource(Res.string.detail_play_needs_connection)
-        openProfile = stringResource(Res.string.profile_cd_open)
     }
 }
 
@@ -253,22 +249,14 @@ class GamesScreenUiTest {
     }
 
     @Test
-    fun aSignedInUserHasAnAvatarAndACreationButton() = gamesTest(full) { texts, actions ->
-        // The initials are not read: the avatar is announced by what it does.
-        assertEquals(listOf(texts.openProfile), onNodeWithTag(GAMES_AVATAR_TAG).spoken())
-        onNodeWithTag(GAMES_AVATAR_TAG).assertIsDisplayed().performClick()
+    fun aSignedInUserHasACreationButton() = gamesTest(full) { _, actions ->
         onNodeWithTag(GAMES_CREATE_TAG).assertIsDisplayed().performClick()
 
-        assertEquals(listOf(GamesAction.OnProfileClick, GamesAction.OnCreateQuizClick), actions)
+        assertEquals(listOf<GamesAction>(GamesAction.OnCreateQuizClick), actions)
     }
 
     @Test
-    fun aGuestHasAnAvatarThatOpensTheProfileNoCreationButtonAndTheSameContent() = gamesTest(full.copy(profile = null)) { texts, actions ->
-        val avatar = onNodeWithTag(GAMES_AVATAR_TAG).assertIsDisplayed().assertHasClickAction()
-        assertTrue(avatar.isButton())
-        assertEquals(listOf(texts.openProfile), avatar.spoken())
-        avatar.performClick()
-        assertEquals(listOf<GamesAction>(GamesAction.OnProfileClick), actions)
+    fun aGuestHasNoCreationButtonAndTheSameContent() = gamesTest(full.copy(profile = null)) { _, _ ->
         onNodeWithTag(GAMES_CREATE_TAG).assertDoesNotExist()
 
         onNodeWithTag(GAMES_RESUME_TAG).assertIsDisplayed()

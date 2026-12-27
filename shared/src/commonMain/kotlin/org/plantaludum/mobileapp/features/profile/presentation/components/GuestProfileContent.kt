@@ -30,7 +30,9 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Lock
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.User
+import kotlinx.coroutines.flow.Flow
 import org.jetbrains.compose.resources.stringResource
+import org.plantaludum.mobileapp.core.ui.ScrollToTopEffect
 import org.plantaludum.mobileapp.core.ui.components.SectionTitle
 import org.plantaludum.mobileapp.features.profile.presentation.ProfileAction
 import org.plantaludum.mobileapp.features.profile.presentation.ProfileState
@@ -55,10 +57,13 @@ internal val ProfileCardShape = RoundedCornerShape(20.dp)
 internal fun GuestProfileContent(
     state: ProfileState.Guest,
     onAction: (ProfileAction) -> Unit,
+    scrollToTopRequests: Flow<Unit>,
     modifier: Modifier = Modifier,
 ) {
+    val scrollState = rememberScrollState()
+    ScrollToTopEffect(scrollToTopRequests) { scrollState.animateScrollTo(0) }
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 24.dp),
+        modifier = modifier.fillMaxSize().verticalScroll(scrollState).padding(top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         ProfileHero(

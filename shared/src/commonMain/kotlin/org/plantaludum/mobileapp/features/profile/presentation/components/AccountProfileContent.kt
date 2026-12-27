@@ -28,8 +28,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.Flow
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.plantaludum.mobileapp.core.ui.ScrollToTopEffect
 import org.plantaludum.mobileapp.core.i18n.LocaleFormatter
 import org.plantaludum.mobileapp.core.ui.components.PhotoCreditsButton
 import org.plantaludum.mobileapp.core.ui.components.PhotoCreditsSheet
@@ -68,13 +70,16 @@ internal fun AccountProfileContent(
     onAction: (ProfileAction) -> Unit,
     nowEpochMillis: Long,
     formatter: LocaleFormatter,
+    scrollToTopRequests: Flow<Unit>,
     modifier: Modifier = Modifier,
 ) {
     val content = state.content
     var showCredits by rememberSaveable { mutableStateOf(false) }
     val credits = state.photoCredits
+    val scrollState = rememberScrollState()
+    ScrollToTopEffect(scrollToTopRequests) { scrollState.animateScrollTo(0) }
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 24.dp),
+        modifier = modifier.fillMaxSize().verticalScroll(scrollState).padding(top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

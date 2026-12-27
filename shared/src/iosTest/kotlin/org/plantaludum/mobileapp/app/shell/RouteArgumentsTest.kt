@@ -27,15 +27,7 @@ class RouteArgumentsTest {
             navigation = rememberNavController()
             NavHost(navigation, startDestination = ExploreRoute) {
                 composable<ExploreRoute> { }
-                composable<ProfileRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<ProfileRoute>() }
-                composable<SettingsRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<SettingsRoute>() }
-                composable<AccountRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<AccountRoute>() }
-                composable<FeedbackRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<FeedbackRoute>() }
-                composable<CreditsRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<CreditsRoute>() }
                 composable<LibraryRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<LibraryRoute>() }
-                composable<FavoritesRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<FavoritesRoute>() }
-                composable<MyQuizzesRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<MyQuizzesRoute>() }
-                composable<GameHistoryRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<GameHistoryRoute>() }
                 composable<UserProfileRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<UserProfileRoute>() }
                 composable<PublicQuizzesRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<PublicQuizzesRoute>() }
                 composable<CreateQuizRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<CreateQuizRoute>() }
@@ -46,10 +38,8 @@ class RouteArgumentsTest {
         }
         val origin = TopLevelDestination.Games
         val routes = listOf(
-            ProfileRoute(origin), SettingsRoute(origin), AccountRoute(origin), FeedbackRoute(origin), CreditsRoute(origin),
             // The identifier of a library holds the separators of a Maven coordinate.
-            LibraryRoute("io.ktor:ktor-client-core"), LibraryRoute("swiftpm:AppAuth-iOS"), FavoritesRoute(origin),
-            MyQuizzesRoute(origin), GameHistoryRoute(origin),
+            LibraryRoute("io.ktor:ktor-client-core"), LibraryRoute("swiftpm:AppAuth-iOS"),
             // A name is free text: it travels in the route with what a path would read as a separator.
             UserProfileRoute("user-1", "flora montana/é?&", origin), PublicQuizzesRoute("user-1", "flora montana/é?&", origin),
             CreateQuizRoute(origin), EditQuizRoute("q1", origin), QuizDetailRoute("q1", origin), GameSettings.Level(GameLevel.entries.first()).toGameRoute("q1"),

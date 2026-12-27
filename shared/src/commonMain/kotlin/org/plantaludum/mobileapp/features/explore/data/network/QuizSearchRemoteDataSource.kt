@@ -14,7 +14,7 @@ import org.plantaludum.mobileapp.features.explore.domain.QuizSort
 
 /**
  * Remote access to `GET /api/v1/quizzes/search`, shared by Explorer filtered views and by the
- * Search tab.
+ * search screen.
  *
  * `name` is null on Explorer and carries the search term on Search. The server runs a native
  * full-text search over the quiz title (word stems and prefixes), not a substring match.

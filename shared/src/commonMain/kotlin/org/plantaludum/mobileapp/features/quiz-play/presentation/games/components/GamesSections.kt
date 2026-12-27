@@ -49,7 +49,6 @@ import com.composables.icons.lucide.RotateCw
 import com.composables.icons.lucide.Trees
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import org.plantaludum.mobileapp.core.ui.keepHorizontalDrags
 import org.plantaludum.mobileapp.core.i18n.RelativeDay
 import org.plantaludum.mobileapp.core.ui.components.PhotoThumbnail
 import org.plantaludum.mobileapp.core.ui.components.SectionTitle
@@ -186,7 +185,6 @@ fun FavoritesSection(
             trailing = { Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(20.dp)) },
         )
         LazyRow(
-            modifier = Modifier.keepHorizontalDrags(),
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {

@@ -7,29 +7,30 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import kotlinx.serialization.json.Json
 import org.plantaludum.mobileapp.app.shell.AppShell
-import org.plantaludum.mobileapp.app.shell.drawer.DRAWER_MY_QUIZZES_TAG
+import org.plantaludum.mobileapp.app.shell.TopLevelDestination
 import org.plantaludum.mobileapp.config.BuildKonfig
 import org.plantaludum.mobileapp.core.ui.components.DELETE_QUIZ_CONFIRM_TAG
-import org.plantaludum.mobileapp.features.explore.presentation.feed.FEED_MENU_TAG
 import org.plantaludum.mobileapp.features.`my-quizzes`.presentation.components.myQuizTag
+import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_MY_QUIZZES_TITLE_TAG
 import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.QUIZ_DETAIL_EDIT_TAG
 import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.QUIZ_DETAIL_MENU_TAG
+import org.plantaludum.mobileapp.integration.features.shell.signedInReplies
 import org.plantaludum.mobileapp.integration.harness.FEED_PATH
 import org.plantaludum.mobileapp.integration.harness.IntegrationTestScope
 import org.plantaludum.mobileapp.integration.harness.OwnQuiz
-import org.plantaludum.mobileapp.integration.harness.PROFILE_QUIZZES_SIZE
 import org.plantaludum.mobileapp.integration.harness.Reply
 import org.plantaludum.mobileapp.integration.harness.authorQuizzesPath
 import org.plantaludum.mobileapp.integration.harness.integrationTest
 import org.plantaludum.mobileapp.integration.harness.pageJson
 import org.plantaludum.mobileapp.integration.harness.quizJson
 import org.plantaludum.mobileapp.integration.harness.quizPath
-import org.plantaludum.mobileapp.integration.harness.shellSyncReplies
+import org.plantaludum.mobileapp.integration.harness.tapTab
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.delete_quiz_done
 import plantaludum.shared.generated.resources.edit_action_save
@@ -47,10 +48,6 @@ class EditAndDeleteQuizTest {
 
     private fun listReply(vararg quizzes: String) = Reply(authorQuizzesPath(USER, size = 20), pageJson(quizzes.toList()))
 
-    /** The section of the profile, read again after each change. */
-    private fun previewReply(vararg quizzes: String) =
-        Reply(authorQuizzesPath(USER, PROFILE_QUIZZES_SIZE), pageJson(quizzes.toList(), size = PROFILE_QUIZZES_SIZE))
-
     @Test
     fun theAuthorRenamesAQuizFromItsDetailThenDeletesItByASwipe() {
         val renamed = quizJson("q1", "Meadow flowers")
@@ -60,19 +57,17 @@ class EditAndDeleteQuizTest {
             before.detailReply(),
             *before.editFormReplies().toTypedArray(),
             after.savedReply(),
-            previewReply(renamed, other),
             after.detailReply(),
             listReply(renamed, other),
             after.deletedReply(),
-            previewReply(other),
-            ambient = shellSyncReplies(USER),
+            // The section of the profile is read when it opens and again after each change.
+            ambient = signedInReplies(USER),
         ) {
             app.signIn(USER, username = "alex")
             setScreen { AppShell() }
-            awaitTag(FEED_MENU_TAG)
-            onNodeWithTag(FEED_MENU_TAG).performClick()
-            awaitTag(DRAWER_MY_QUIZZES_TAG)
-            onNodeWithTag(DRAWER_MY_QUIZZES_TAG).performClick()
+            tapTab(TopLevelDestination.Profile)
+            waitUntil { onAllNodesWithTag(PROFILE_MY_QUIZZES_TITLE_TAG).fetchSemanticsNodes().isNotEmpty() }
+            onNodeWithTag(PROFILE_MY_QUIZZES_TITLE_TAG).performScrollTo().performClick()
 
             awaitTag(myQuizTag("q1"))
             onNodeWithTag(myQuizTag("q1")).performClick()
@@ -108,7 +103,7 @@ class EditAndDeleteQuizTest {
             waitUntil { onAllNodesWithTag(myQuizTag("q1")).fetchSemanticsNodes().isEmpty() }
             onNodeWithTag(myQuizTag("q2")).assertIsDisplayed()
             awaitText(label(Res.string.delete_quiz_done).replace("%1\$s", "Meadow flowers"))
-            awaitCalls(11)
+            awaitCalls(9)
             assertEquals(1, api.calls.count { it == route("DELETE") })
         }
     }

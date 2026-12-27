@@ -23,9 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Settings
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -46,12 +47,11 @@ import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameSettings
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.PastGame
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.PlantPhoto
 import plantaludum.shared.generated.resources.Res
-import plantaludum.shared.generated.resources.profile_cd_back
 import plantaludum.shared.generated.resources.profile_cd_settings
 import kotlin.time.Instant
 
 /**
- * Profile of the guest or of the signed-in user. [onOpenSettings] is the gear icon, and
+ * Profile tab, for the guest or the signed-in user. [onOpenSettings] is the gear icon, and
  * [onOpenAccount] the "Edit my profile" button of a signed-in user. [onSignedIn] is called once a sign-in or a
  * sign-up started from the guest profile opened a session: the caller then rebuilds the main area.
  * The other callbacks are the ways out of the two sections of a signed-in user.
@@ -59,7 +59,6 @@ import kotlin.time.Instant
 @Composable
 fun ProfileScreenRoot(
     contentPadding: PaddingValues = PaddingValues(),
-    onBack: () -> Unit = {},
     onSignedIn: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onOpenAccount: () -> Unit = {},
@@ -68,6 +67,7 @@ fun ProfileScreenRoot(
     onQuizClick: (quizId: String) -> Unit = {},
     onCreateQuizClick: () -> Unit = {},
     onExploreClick: () -> Unit = {},
+    scrollToTopRequests: Flow<Unit> = emptyFlow(),
     viewModel: ProfileViewModel = koinViewModel(),
     timeProvider: TimeProvider = koinInject(),
 ) {
@@ -93,7 +93,6 @@ fun ProfileScreenRoot(
         state = state,
         onAction = { action ->
             when (action) {
-                ProfileAction.OnBackClick -> onBack()
                 ProfileAction.OnSettingsClick -> onOpenSettings()
                 ProfileAction.OnEditProfileClick -> onOpenAccount()
                 ProfileAction.OnMyQuizzesClick -> onOpenMyQuizzes()
@@ -106,6 +105,7 @@ fun ProfileScreenRoot(
         },
         nowEpochMillis = now,
         contentPadding = contentPadding,
+        scrollToTopRequests = scrollToTopRequests,
     )
 }
 
@@ -121,6 +121,7 @@ fun ProfileScreen(
     nowEpochMillis: Long = 0,
     contentPadding: PaddingValues = PaddingValues(),
     formatter: LocaleFormatter = PlatformLocaleFormatter,
+    scrollToTopRequests: Flow<Unit> = emptyFlow(),
 ) {
     Scaffold(
         modifier = Modifier.fillMaxSize().padding(contentPadding),
@@ -130,11 +131,6 @@ fun ProfileScreen(
         topBar = {
             TopAppBar(
                 title = {},
-                navigationIcon = {
-                    IconButton(onClick = { onAction(ProfileAction.OnBackClick) }) {
-                        Icon(Lucide.ChevronLeft, contentDescription = stringResource(Res.string.profile_cd_back))
-                    }
-                },
                 actions = {
                     ConnectionStatusIcon()
                     IconButton(onClick = { onAction(ProfileAction.OnSettingsClick) }) {
@@ -146,8 +142,8 @@ fun ProfileScreen(
         },
     ) { innerPadding ->
         when (state) {
-            is ProfileState.Guest -> GuestProfileContent(state, onAction, Modifier.padding(innerPadding))
-            is ProfileState.Account -> AccountProfileContent(state, onAction, nowEpochMillis, formatter, Modifier.padding(innerPadding))
+            is ProfileState.Guest -> GuestProfileContent(state, onAction, scrollToTopRequests, Modifier.padding(innerPadding))
+            is ProfileState.Account -> AccountProfileContent(state, onAction, nowEpochMillis, formatter, scrollToTopRequests, Modifier.padding(innerPadding))
         }
     }
 }

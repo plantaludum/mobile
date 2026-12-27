@@ -6,19 +6,18 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import org.plantaludum.mobileapp.app.shell.AppShell
-import org.plantaludum.mobileapp.app.shell.drawer.DRAWER_SETTINGS_TAG
 import org.plantaludum.mobileapp.core.ui.components.LIST_RETRY_TAG
 import org.plantaludum.mobileapp.features.credits.presentation.components.CREDITS_BACK_TAG
 import org.plantaludum.mobileapp.features.credits.presentation.credits.CREDITS_PHOTOS_TAG
 import org.plantaludum.mobileapp.features.credits.presentation.`photo-credits`.PHOTO_CREDITS_ERROR_TAG
 import org.plantaludum.mobileapp.features.credits.presentation.`photo-credits`.PHOTO_CREDITS_GBIF_TAG
 import org.plantaludum.mobileapp.features.credits.presentation.`photo-credits`.photoSourceTag
-import org.plantaludum.mobileapp.features.explore.presentation.feed.FEED_MENU_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_CREDITS_TAG
 import org.plantaludum.mobileapp.integration.harness.FEED_PATH
 import org.plantaludum.mobileapp.integration.harness.IntegrationTestScope
 import org.plantaludum.mobileapp.integration.harness.Reply
 import org.plantaludum.mobileapp.integration.harness.integrationTest
+import org.plantaludum.mobileapp.integration.harness.openSettings
 import org.plantaludum.mobileapp.integration.harness.pageJson
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.photo_credits_error_title
@@ -74,9 +73,7 @@ class PhotoCreditsTest {
         ) {
             setScreen { AppShell() }
 
-            tap(FEED_MENU_TAG)
-            tap(DRAWER_SETTINGS_TAG)
-            waitUntil { onAllNodesWithTag(SETTINGS_CREDITS_TAG).fetchSemanticsNodes().isNotEmpty() }
+            openSettings()
             onNodeWithTag(SETTINGS_CREDITS_TAG).performScrollTo().performClick()
             tap(CREDITS_PHOTOS_TAG)
 

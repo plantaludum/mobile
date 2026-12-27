@@ -1,12 +1,10 @@
 package org.plantaludum.mobileapp.app.shell
 
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.composables.icons.lucide.Binoculars
-import com.composables.icons.lucide.Crown
 import com.composables.icons.lucide.Flower
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.Trees
+import com.composables.icons.lucide.User
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.StringResource
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameLevel
@@ -14,11 +12,9 @@ import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameRules
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.GameSettings
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.NameDisplay
 import plantaludum.shared.generated.resources.Res
-import plantaludum.shared.generated.resources.feed_tab_biodex
 import plantaludum.shared.generated.resources.feed_tab_explore
 import plantaludum.shared.generated.resources.feed_tab_games
-import plantaludum.shared.generated.resources.feed_tab_ranking
-import plantaludum.shared.generated.resources.feed_tab_search
+import plantaludum.shared.generated.resources.feed_tab_profile
 import kotlin.reflect.KClass
 
 /**
@@ -27,37 +23,36 @@ import kotlin.reflect.KClass
  */
 sealed interface ShellRoute
 
-/** Type-safe routes for the shell's nested NavHost — one per bottom-bar tab. */
+/** Type-safe routes for the shell's nested NavHost: the first screen of each tab of the bottom bar. */
 @Serializable data object ExploreRoute : ShellRoute
-@Serializable data object RankingRoute : ShellRoute
-@Serializable data object SearchRoute : ShellRoute
 @Serializable data object GamesRoute : ShellRoute
-@Serializable data object BiodexRoute : ShellRoute
 
-/**
- * Profile of the guest or of the signed-in user, pushed from an avatar. It is not a tab: [origin] is the tab the
- * user started from, which the bottom bar keeps selected, because the shell has one NavHost for
- * every tab and a pushed route belongs to none of them.
- *
- * The origin of every pushed route has a default value, so that a route saved by a version
- * without it can still be read.
- */
-@Serializable data class ProfileRoute(val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
+/** Profile of the guest or of the signed-in user. */
+@Serializable data object ProfileRoute : ShellRoute
 
-/**
- * Settings, pushed from the profile without the bottom bar. [origin] is the one of the profile,
- * which the bar shows again once the settings are closed.
- */
-@Serializable data class SettingsRoute(val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
+/** Search, pushed from the search field of Explore. */
+@Serializable data object SearchRoute : ShellRoute
 
-/**
- * Feedback form and its thank-you state, pushed without the bottom bar from the drawer, with the
- * tab under it as [origin], or from the settings, whose [origin] it takes.
- */
-@Serializable data class FeedbackRoute(val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
+/** Favorite quizzes, pushed from Games. */
+@Serializable data object FavoritesRoute : ShellRoute
 
-/** Credits, pushed without the bottom bar from the settings, whose [origin] it takes. */
-@Serializable data class CreditsRoute(val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
+/** Quizzes of the signed-in user, pushed from the profile. */
+@Serializable data object MyQuizzesRoute : ShellRoute
+
+/** Finished games of the signed-in user, pushed from the profile. */
+@Serializable data object GameHistoryRoute : ShellRoute
+
+/** Settings, pushed from the profile without the bottom bar. */
+@Serializable data object SettingsRoute : ShellRoute
+
+/** Account of the signed-in user, pushed without the bottom bar from the settings or from the profile. */
+@Serializable data object AccountRoute : ShellRoute
+
+/** Feedback form and its thank-you state, pushed without the bottom bar from the settings. */
+@Serializable data object FeedbackRoute : ShellRoute
+
+/** Credits, pushed without the bottom bar from the settings. */
+@Serializable data object CreditsRoute : ShellRoute
 
 /** The pages of the credits, pushed without the bottom bar from the Credits screen. */
 @Serializable data object PhotoCreditsRoute : ShellRoute
@@ -67,22 +62,14 @@ sealed interface ShellRoute
 /** Detail of the library [id], pushed without the bottom bar from the Libraries page. */
 @Serializable data class LibraryRoute(val id: String) : ShellRoute
 
-/** Account of the signed-in user, pushed without the bottom bar from the settings or from the profile, whose [origin] it takes. */
-@Serializable data class AccountRoute(val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
-
 /**
- * Quizzes of the signed-in user, pushed from the profile, whose [origin] it takes and passes on
- * to the detail and the creation form it opens.
+ * Quiz creation form, pushed from Explore, Games, the profile or the My quizzes screen. The detail of the quiz created takes its [origin].
+ *
+ * A screen that several tabs open carries as its origin the tab the user started from, which the
+ * bottom bar keeps selected, because the shell has one NavHost for every tab and a pushed route
+ * belongs to none of them. The origin has a default value, so that a route saved by a version
+ * without it can still be read.
  */
-@Serializable data class MyQuizzesRoute(val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
-
-/** Finished games of the signed-in user, pushed from the profile, whose [origin] it takes and passes on to the detail it opens. */
-@Serializable data class GameHistoryRoute(val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
-
-/** Favorite quizzes, pushed from Explore or Games. It passes its [origin] on to the detail and the profile it opens. */
-@Serializable data class FavoritesRoute(val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
-
-/** Quiz creation form, pushed from Explore, Games, the profile or the My quizzes screen. The detail of the quiz created takes its [origin]. */
 @Serializable data class CreateQuizRoute(val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
 
 /** Edit form of the quiz [quizId], pushed without the bottom bar from its detail or from the My quizzes screen, whose [origin] it takes. */
@@ -112,27 +99,26 @@ data class PublicQuizzesRoute(val userId: String, val username: String, val orig
 
 /** Every route of the shell that is not the first screen of a tab. */
 internal val PUSHED_ROUTES: List<KClass<out ShellRoute>> = listOf(
-    ProfileRoute::class, SettingsRoute::class, FeedbackRoute::class, CreditsRoute::class, PhotoCreditsRoute::class,
+    SearchRoute::class, SettingsRoute::class, FeedbackRoute::class, CreditsRoute::class, PhotoCreditsRoute::class,
     LibrariesRoute::class, AcknowledgementsRoute::class, LibraryRoute::class, AccountRoute::class, MyQuizzesRoute::class,
     GameHistoryRoute::class, FavoritesRoute::class, CreateQuizRoute::class, EditQuizRoute::class, SpeciesSelectRoute::class,
     QuizDetailRoute::class, UserProfileRoute::class, PublicQuizzesRoute::class, GameRoute::class,
 )
 
-/** The tab a pushed [route] was opened from, or null for a route that carries no origin. */
+/**
+ * The tab a pushed [route] belongs to: a fixed one for a screen that a single tab opens, the origin
+ * that the route carries for the others. Null for the first screen of a tab and for a route that
+ * is only shown without the bottom bar.
+ */
 internal fun originOf(route: Any?): TopLevelDestination? = when (route) {
     is QuizDetailRoute -> route.origin
-    is FavoritesRoute -> route.origin
-    is ProfileRoute -> route.origin
-    is MyQuizzesRoute -> route.origin
-    is GameHistoryRoute -> route.origin
-    is SettingsRoute -> route.origin
-    is AccountRoute -> route.origin
-    is FeedbackRoute -> route.origin
-    is CreditsRoute -> route.origin
     is CreateQuizRoute -> route.origin
     is EditQuizRoute -> route.origin
     is UserProfileRoute -> route.origin
     is PublicQuizzesRoute -> route.origin
+    SearchRoute -> TopLevelDestination.Explore
+    FavoritesRoute -> TopLevelDestination.Games
+    MyQuizzesRoute, GameHistoryRoute, SettingsRoute, AccountRoute, FeedbackRoute, CreditsRoute -> TopLevelDestination.Profile
     else -> null
 }
 
@@ -183,8 +169,6 @@ enum class TopLevelDestination(
     val labelRes: StringResource,
 ) {
     Explore(ExploreRoute, Lucide.Flower, Res.string.feed_tab_explore),
-    Ranking(RankingRoute, Lucide.Crown, Res.string.feed_tab_ranking),
-    Search(SearchRoute, Lucide.Search, Res.string.feed_tab_search),
     Games(GamesRoute, Lucide.Trees, Res.string.feed_tab_games),
-    Biodex(BiodexRoute, Lucide.Binoculars, Res.string.feed_tab_biodex),
+    Profile(ProfileRoute, Lucide.User, Res.string.feed_tab_profile),
 }

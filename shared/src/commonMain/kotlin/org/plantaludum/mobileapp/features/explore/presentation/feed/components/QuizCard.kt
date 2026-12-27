@@ -35,7 +35,6 @@ import com.composables.icons.lucide.Leaf
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import org.plantaludum.mobileapp.core.ui.keepHorizontalDrags
 import org.plantaludum.mobileapp.core.ui.icons.HeartFilled
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
 import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
@@ -85,7 +84,6 @@ fun QuizCard(
         )
 
         LazyRow(
-            modifier = Modifier.keepHorizontalDrags(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             contentPadding = PaddingValues(end = 16.dp),
         ) {

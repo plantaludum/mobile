@@ -20,7 +20,7 @@ sealed interface ProfileState {
 
     data class Account(
         val username: String,
-        /** Fallback of the avatar, as on the avatar button. */
+        /** Fallback of the avatar. */
         val initials: String,
         val content: AccountContent = AccountContent.Loading,
         val myQuizzes: ProfileSection<MyQuizzesPreview> = ProfileSection.Loading,
@@ -78,7 +78,6 @@ data class AccountFigures(
 )
 
 sealed interface ProfileAction {
-    data object OnBackClick : ProfileAction
     data object OnCreateAccountClick : ProfileAction
     data object OnLogInClick : ProfileAction
     data object OnSettingsClick : ProfileAction

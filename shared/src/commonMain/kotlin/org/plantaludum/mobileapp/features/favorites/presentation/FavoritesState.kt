@@ -1,6 +1,5 @@
 package org.plantaludum.mobileapp.features.favorites.presentation
 
-import org.plantaludum.mobileapp.core.auth.model.UserProfile
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
 import org.plantaludum.mobileapp.features.explore.presentation.feed.FeedError
 
@@ -23,7 +22,6 @@ data class FavoritesState(
     val endReached: Boolean = false,
     /** The list comes from the local store because the server could not be reached. */
     val isFromCache: Boolean = false,
-    val profile: UserProfile? = null,
 ) {
     val visibleQuizzes: List<Quiz>
         get() = quizzes.filter { it.id in favoriteIds }
@@ -38,7 +36,6 @@ sealed interface FavoritesAction {
     data object OnLoadMore : FavoritesAction
     data class OnToggleFavorite(val quiz: Quiz) : FavoritesAction
     data object OnBack : FavoritesAction
-    data object OnProfileClick : FavoritesAction
     data class OnQuizClick(val quizId: String) : FavoritesAction
 
     /** A tap on the author name of a card: opens the profile of the author. */

@@ -10,11 +10,8 @@ import kotlin.test.assertTrue
 class TopLevelDestinationTest {
 
     @Test
-    fun theBarShowsExploreRankingSearchGamesAndBiodexInThisOrder() {
-        assertEquals(
-            listOf(ExploreRoute, RankingRoute, SearchRoute, GamesRoute, BiodexRoute),
-            TopLevelDestination.entries.map { it.route },
-        )
+    fun theBarShowsExploreGamesAndProfileInThisOrder() {
+        assertEquals(listOf<Any>(ExploreRoute, GamesRoute, ProfileRoute), TopLevelDestination.entries.map { it.route })
     }
 
     @Test
@@ -24,47 +21,49 @@ class TopLevelDestinationTest {
         }
     }
 
-    private val origins = listOf(TopLevelDestination.Explore, TopLevelDestination.Search, TopLevelDestination.Games)
+    /** The screens that a single tab opens. */
+    private val fixedTabs: Map<Any, TopLevelDestination> = mapOf(
+        SearchRoute to TopLevelDestination.Explore,
+        FavoritesRoute to TopLevelDestination.Games,
+        MyQuizzesRoute to TopLevelDestination.Profile,
+        GameHistoryRoute to TopLevelDestination.Profile,
+        SettingsRoute to TopLevelDestination.Profile,
+        AccountRoute to TopLevelDestination.Profile,
+        FeedbackRoute to TopLevelDestination.Profile,
+        CreditsRoute to TopLevelDestination.Profile,
+    )
 
-    private fun pushedRoutes(origin: TopLevelDestination): List<Any> =
-        listOf(
-            QuizDetailRoute("q1", origin), FavoritesRoute(origin), ProfileRoute(origin), CreateQuizRoute(origin),
-            EditQuizRoute("q1", origin),
-            SettingsRoute(origin), AccountRoute(origin), FeedbackRoute(origin),
-        )
+    /** The screens that several tabs open. */
+    private fun routesWithOrigin(origin: TopLevelDestination): List<Any> = listOf(
+        QuizDetailRoute("q1", origin), UserProfileRoute("user-1", "flora_montana", origin),
+        PublicQuizzesRoute("user-1", "flora_montana", origin), CreateQuizRoute(origin), EditQuizRoute("q1", origin),
+    )
+
+    private val innerScreens: List<Pair<Any, TopLevelDestination>> =
+        fixedTabs.toList() + TopLevelDestination.entries.flatMap { origin -> routesWithOrigin(origin).map { it to origin } }
 
     @Test
-    fun aPushedScreenKeepsTheTabItWasOpenedFrom() {
-        origins.forEach { origin ->
-            pushedRoutes(origin).forEach { route ->
+    fun aScreenThatASingleTabOpensSelectsThisTab() {
+        fixedTabs.forEach { (route, tab) ->
+            assertEquals(tab, selectedTab(originOf(route)) { it == route::class }, "$route")
+        }
+    }
+
+    @Test
+    fun aScreenThatSeveralTabsOpenKeepsTheTabItWasOpenedFrom() {
+        TopLevelDestination.entries.forEach { origin ->
+            routesWithOrigin(origin).forEach { route ->
                 assertEquals(origin, selectedTab(originOf(route)) { it == route::class }, "$route")
             }
         }
     }
 
     @Test
-    fun aPushedRouteWithoutAnOriginBelongsToExplore() {
-        listOf(QuizDetailRoute("q1"), FavoritesRoute(), ProfileRoute(), CreateQuizRoute(), EditQuizRoute("q1"), SettingsRoute(), AccountRoute(), FeedbackRoute()).forEach { route ->
-            assertEquals(TopLevelDestination.Explore, selectedTab(originOf(route)) { it == route::class }, "$route")
-        }
-    }
-
-    @Test
-    fun theProfileShownAgainAfterTheSettingsOrTheAccountSelectsTheTabItWasOpenedFrom() {
-        origins.forEach { origin ->
-            // The settings and the account carry the origin of the profile, so each screen pushed
-            // from them, and the profile under them, names the same tab.
-            val chain = listOf(ProfileRoute(origin), SettingsRoute(originOf(ProfileRoute(origin))!!), AccountRoute(originOf(SettingsRoute(origin))!!))
-            chain.forEach { route -> assertEquals(origin, originOf(route), "$route") }
-            assertEquals(origin, selectedTab(originOf(chain.first())) { it == ProfileRoute::class })
-        }
-    }
-
-    @Test
-    fun theFeedbackFormOpenedFromTheSettingsNamesTheTabOfTheSettings() {
-        origins.forEach { origin ->
-            assertEquals(origin, originOf(FeedbackRoute(originOf(SettingsRoute(origin))!!)))
-        }
+    fun aRouteSavedWithoutItsOriginBelongsToExplore() {
+        listOf(
+            QuizDetailRoute("q1"), UserProfileRoute("user-1", "flora_montana"), PublicQuizzesRoute("user-1", "flora_montana"),
+            CreateQuizRoute(), EditQuizRoute("q1"),
+        ).forEach { route -> assertEquals(TopLevelDestination.Explore, originOf(route), "$route") }
     }
 
     @Test
@@ -111,7 +110,7 @@ class TopLevelDestinationTest {
 
     @Test
     fun aTapOnAnotherTabFromAnInnerScreenSwitchesToIt() {
-        assertEquals(TabTapAction.SwitchToTab, tapOn(TopLevelDestination.Explore, QuizDetailRoute("q1", TopLevelDestination.Search)))
+        assertEquals(TabTapAction.SwitchToTab, tapOn(TopLevelDestination.Explore, QuizDetailRoute("q1", TopLevelDestination.Games)))
     }
 
     @Test
@@ -120,11 +119,9 @@ class TopLevelDestinationTest {
     }
 
     @Test
-    fun aTapOnTheTabThatAnInnerScreenWasOpenedFromReturnsToItsFirstScreen() {
-        origins.forEach { origin ->
-            pushedRoutes(origin).forEach { route ->
-                assertEquals(TabTapAction.ReturnToFirstScreen, tapOn(origin, route), "$route")
-            }
+    fun aTapOnTheTabOfAnInnerScreenReturnsToItsFirstScreen() {
+        innerScreens.forEach { (route, tab) ->
+            assertEquals(TabTapAction.ReturnToFirstScreen, tapOn(tab, route), "$route")
         }
     }
 

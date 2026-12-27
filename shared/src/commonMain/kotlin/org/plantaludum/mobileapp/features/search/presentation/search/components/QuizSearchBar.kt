@@ -15,7 +15,7 @@ import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.search_cd_bar
 import plantaludum.shared.generated.resources.search_placeholder
 
-/** The [PlantaludumSearchBar] of the Search tab, with its own labels. */
+/** The [PlantaludumSearchBar] of the search screen, with its own labels. */
 @Composable
 fun QuizSearchBar(
     query: String,

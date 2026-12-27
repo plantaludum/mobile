@@ -8,7 +8,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -25,12 +24,9 @@ import coil3.request.ImageResult
 import coil3.test.FakeImage
 import coil3.test.FakeImageLoaderEngine
 import kotlinx.coroutines.CompletableDeferred
-import org.plantaludum.mobileapp.core.auth.components.AvatarButton
-import org.plantaludum.mobileapp.core.auth.model.UserProfile
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 private const val AVATAR = "avatar"
 private const val FALLBACK = "fallback"
@@ -131,43 +127,5 @@ class AvatarUiTest {
             second.complete(Unit)
             waitUntil { fallbackCount() == 0 }
         }
-    }
-
-    // ---- The avatar button of the top bars ----
-
-    private val alex = UserProfile("user-a", "Alex Martin", "alex", null, null, "Alex", "Martin")
-
-    private fun ComposeUiTest.spoken(tag: String): List<String> = onNodeWithTag(tag).fetchSemanticsNode().config.let { config ->
-        config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
-    }
-
-    @Test
-    fun theButtonOfAGuestLoadsNoImageEvenWithAnAddress() = imageTest {
-        setContent { PlantaludumTheme { AvatarButton(profile = null, avatarUrl = URL, modifier = Modifier.testTag(AVATAR)) } }
-        waitForIdle()
-
-        onNodeWithTag(AVATAR).assertIsDisplayed()
-        assertEquals(emptyList(), requested)
-    }
-
-    @Test
-    fun theButtonOfAnAccountLoadsItsAvatarAndIsStillAnnouncedByWhatItDoes() = imageTest {
-        setContent { PlantaludumTheme { AvatarButton(profile = alex, avatarUrl = URL, modifier = Modifier.testTag(AVATAR)) } }
-        waitUntil { requested.isNotEmpty() }
-        waitForIdle()
-
-        assertEquals(listOf<Any>(URL), requested)
-        val spoken = spoken(AVATAR)
-        assertEquals(1, spoken.size, "$spoken")
-        assertTrue("AM" !in spoken, "$spoken")
-    }
-
-    @Test
-    fun theButtonOfAnAccountWithoutAnAddressLoadsNoImage() = imageTest {
-        setContent { PlantaludumTheme { AvatarButton(profile = alex, modifier = Modifier.testTag(AVATAR)) } }
-        waitForIdle()
-
-        onNodeWithTag(AVATAR).assertIsDisplayed()
-        assertEquals(emptyList(), requested)
     }
 }

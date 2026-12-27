@@ -7,7 +7,6 @@ import org.plantaludum.mobileapp.app.shell.LibrariesRoute
 import org.plantaludum.mobileapp.app.shell.LibraryRoute
 import org.plantaludum.mobileapp.app.shell.PhotoCreditsRoute
 import org.plantaludum.mobileapp.app.shell.FeedbackRoute
-import org.plantaludum.mobileapp.app.shell.BiodexRoute
 import org.plantaludum.mobileapp.app.shell.CreateQuizRoute
 import org.plantaludum.mobileapp.app.shell.EditQuizRoute
 import org.plantaludum.mobileapp.app.shell.ExploreRoute
@@ -20,7 +19,6 @@ import org.plantaludum.mobileapp.app.shell.PublicQuizzesRoute
 import org.plantaludum.mobileapp.app.shell.UserProfileRoute
 import org.plantaludum.mobileapp.app.shell.ProfileRoute
 import org.plantaludum.mobileapp.app.shell.QuizDetailRoute
-import org.plantaludum.mobileapp.app.shell.RankingRoute
 import org.plantaludum.mobileapp.app.shell.SearchRoute
 import org.plantaludum.mobileapp.app.shell.SettingsRoute
 import org.plantaludum.mobileapp.app.shell.ShellRoute
@@ -41,24 +39,22 @@ class ScreenNamesTest {
     // the first test fails until `SCREEN_NAMES` lists its class too.
     private val shellRoutes: List<ShellRoute> = listOf(
         ExploreRoute,
-        RankingRoute,
         SearchRoute,
         GamesRoute,
-        BiodexRoute,
-        ProfileRoute(),
-        SettingsRoute(),
-        AccountRoute(),
-        FeedbackRoute(),
-        CreditsRoute(),
+        ProfileRoute,
+        SettingsRoute,
+        AccountRoute,
+        FeedbackRoute,
+        CreditsRoute,
         PhotoCreditsRoute,
         LibrariesRoute,
         LibraryRoute("io.ktor:ktor-client-core"),
         AcknowledgementsRoute,
-        MyQuizzesRoute(),
-        GameHistoryRoute(),
+        MyQuizzesRoute,
+        GameHistoryRoute,
         UserProfileRoute("user-1", "flora_montana"),
         PublicQuizzesRoute("user-1", "flora_montana"),
-        FavoritesRoute(),
+        FavoritesRoute,
         QuizDetailRoute("quiz-1"),
         CreateQuizRoute(),
         EditQuizRoute("quiz-1"),
@@ -81,7 +77,7 @@ class ScreenNamesTest {
     fun theNamesAreThoseOfTheDesign() {
         assertEquals(
             listOf(
-                "explore", "ranking", "search", "games", "biodex", "profile", "settings", "account", "feedback",
+                "explore", "search", "games", "profile", "settings", "account", "feedback",
                 "credits", "photo_credits", "libraries", "library", "acknowledgements",
                 "my_quizzes", "game_history", "user_profile", "public_quizzes", "favorites", "quiz_detail", "quiz_create", "quiz_edit",
                 "species_select", "game",

@@ -1,22 +1,22 @@
 package org.plantaludum.mobileapp.integration.features.profile
 
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.plantaludum.mobileapp.app.shell.AppShell
-import org.plantaludum.mobileapp.app.shell.drawer.DRAWER_HEADER_TAG
+import org.plantaludum.mobileapp.app.shell.TopLevelDestination
 import org.plantaludum.mobileapp.core.data.AccountAvatarSource
 import org.plantaludum.mobileapp.core.database.PlantaludumDatabase
 import org.plantaludum.mobileapp.core.database.tablesWithRows
-import org.plantaludum.mobileapp.features.explore.presentation.feed.FEED_MENU_TAG
+import org.plantaludum.mobileapp.features.explore.presentation.feed.FEED_SEARCH_TAG
 import org.plantaludum.mobileapp.features.explore.presentation.feed.components.QUIZ_CARD_AUTHOR_TAG
+import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_EDIT_TAG
 import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_FINISHED_GAMES_TAG
+import org.plantaludum.mobileapp.integration.features.shell.signedInReplies
 import org.plantaludum.mobileapp.integration.harness.FEED_PATH
 import org.plantaludum.mobileapp.integration.harness.IntegrationTestScope
 import org.plantaludum.mobileapp.integration.harness.OWN_PROFILE_PATH
@@ -26,10 +26,10 @@ import org.plantaludum.mobileapp.integration.harness.avatarPath
 import org.plantaludum.mobileapp.integration.harness.avatarUrl
 import org.plantaludum.mobileapp.integration.harness.integrationTest
 import org.plantaludum.mobileapp.integration.harness.pageJson
-import org.plantaludum.mobileapp.integration.harness.shellSyncReplies
+import org.plantaludum.mobileapp.integration.harness.tapTab
 import org.plantaludum.mobileapp.integration.harness.userProfileReplies
 import plantaludum.shared.generated.resources.Res
-import plantaludum.shared.generated.resources.profile_cd_open
+import plantaludum.shared.generated.resources.profile_guest_name
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -58,7 +58,7 @@ class AvatarTest {
     private fun IntegrationTestScope.keptAddress(): String? = runBlocking { app.get<AccountAvatarSource>().observe().first() }
 
     @Test
-    fun aUserWhoSignsInSeesTheInitialsThenTheAvatarInTheTopBarWithoutOpeningTheProfile() {
+    fun theAvatarIsKnownFromTheSignInAndShownOnTheProfileTabThenOnTheProfile() {
         val answer = CompletableDeferred<Unit>()
         val address = avatarUrl(avatarPath(USER, revision = 3))
         val (profile, statistics) = accountProfileReplies(USER, "alex", avatarPath = avatarPath(USER, revision = 3))
@@ -66,34 +66,31 @@ class AvatarTest {
             Reply(FEED_PATH, pageJson(emptyList())),
             profile.copy(gate = answer),
             statistics,
-            ambient = shellSyncReplies(USER),
+            // The profile screen asks for the account again when it opens.
+            ambient = listOf(profile, statistics) + signedInReplies(USER),
         ) {
             app.signIn(USER, username = "alex")
             setScreen { AppShell() }
 
             // The session started and the profile was asked, by the shell alone.
-            awaitTag(FEED_MENU_TAG)
+            awaitTag(FEED_SEARCH_TAG)
             waitUntil { api.calls.any { it.endsWith(OWN_PROFILE_PATH) } }
-            val openProfile = label(Res.string.profile_cd_open)
-            onNodeWithContentDescription(openProfile).assertIsDisplayed()
-            // No address yet: the top bar shows the initials and asks no image.
             assertNull(keptAddress())
             assertEquals(emptyList(), avatarRequests())
 
             answer.complete(Unit)
 
+            waitUntil { keptAddress() == address }
+            // Still on Explore: the image is the one of the Profile tab.
             waitUntil { avatarRequests().isNotEmpty() }
-            assertEquals(address, keptAddress())
+            awaitTag(FEED_SEARCH_TAG)
+
+            tapTab(TopLevelDestination.Profile)
+            awaitTag(PROFILE_EDIT_TAG)
+            ui.waitForIdle()
             assertEquals(setOf(address), avatarRequests().map { it.url }.toSet())
             // The image is public: its request carries no token of the session.
             assertTrue(avatarRequests().all { request -> request.headers.none { it.equals("Authorization", ignoreCase = true) } })
-            onNodeWithContentDescription(openProfile).assertIsDisplayed()
-
-            // The drawer shows the same avatar, still without a request of the profile screen.
-            onNodeWithTag(FEED_MENU_TAG).performClick()
-            awaitTag(DRAWER_HEADER_TAG)
-            assertEquals(1, api.calls.count { it.endsWith(OWN_PROFILE_PATH) })
-            assertEquals(setOf(address), avatarRequests().map { it.url }.toSet())
         }
     }
 
@@ -156,10 +153,9 @@ class AvatarTest {
     fun aGuestAsksNeitherTheProfileNorAnAvatar() = integrationTest(Reply(FEED_PATH, pageJson(emptyList()))) {
         setScreen { AppShell() }
 
-        awaitTag(FEED_MENU_TAG)
-        onNodeWithContentDescription(label(Res.string.profile_cd_open)).assertIsDisplayed()
-        onNodeWithTag(FEED_MENU_TAG).performClick()
-        awaitTag(DRAWER_HEADER_TAG)
+        awaitTag(FEED_SEARCH_TAG)
+        tapTab(TopLevelDestination.Profile)
+        awaitText(Res.string.profile_guest_name)
 
         awaitCalls(1)
         assertNull(keptAddress())

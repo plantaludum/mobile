@@ -1,7 +1,5 @@
 package org.plantaludum.mobileapp.integration.features.shell
 
-import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -9,19 +7,21 @@ import androidx.compose.ui.test.performScrollTo
 import org.plantaludum.mobileapp.app.shell.AppShell
 import org.plantaludum.mobileapp.app.shell.TopLevelDestination
 import org.plantaludum.mobileapp.features.explore.presentation.feed.FEED_LIST_TAG
-import org.plantaludum.mobileapp.features.explore.presentation.feed.components.QUIZ_CARD_AUTHOR_TAG
-import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_EXPLORE_TAG
-import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_FINISHED_GAMES_TAG
-import org.plantaludum.mobileapp.features.`quiz-play`.presentation.games.GAMES_AVATAR_TAG
+import org.plantaludum.mobileapp.features.profile.presentation.components.PROFILE_GAME_HISTORY_TITLE_TAG
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.games.GAMES_LIST_TAG
+import org.plantaludum.mobileapp.features.`quiz-play`.presentation.history.HISTORY_EXPLORE_TAG
+import org.plantaludum.mobileapp.features.search.presentation.search.SEARCH_BAR_TAG
 import org.plantaludum.mobileapp.integration.harness.IntegrationTestScope
+import org.plantaludum.mobileapp.integration.harness.Reply
 import org.plantaludum.mobileapp.integration.harness.awaitSelectedTab
+import org.plantaludum.mobileapp.integration.harness.finishedGamesPath
 import org.plantaludum.mobileapp.integration.harness.integrationTest
+import org.plantaludum.mobileapp.integration.harness.pageJson
 import org.plantaludum.mobileapp.integration.harness.tapTab
-import org.plantaludum.mobileapp.integration.harness.userProfileReplies
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.filters_show_all
 import plantaludum.shared.generated.resources.games_explore
+import plantaludum.shared.generated.resources.search_invitation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -79,35 +79,37 @@ class ExploreFromActionTest {
         }
 
     @Test
-    fun theProfileLeftByExploreQuizzesIsShownAgainByATapOnGames() =
-        integrationTest(longFeedReply(), ambient = signedInReplies(USER)) {
+    fun theGameHistoryLeftByExploreQuizzesIsShownAgainByATapOnProfile() =
+        integrationTest(
+            longFeedReply(),
+            Reply(finishedGamesPath(size = 20), pageJson(emptyList())),
+            ambient = signedInReplies(USER),
+        ) {
             app.signIn(USER, username = "alex")
             setScreen { AppShell() }
             awaitTag(FEED_LIST_TAG)
-            openGames()
-            onNodeWithTag(GAMES_AVATAR_TAG).performClick()
-            awaitTag(PROFILE_EXPLORE_TAG)
-            onNodeWithTag(PROFILE_EXPLORE_TAG).performScrollTo().performClick()
+            tapTab(TopLevelDestination.Profile)
+            awaitTag(PROFILE_GAME_HISTORY_TITLE_TAG)
+            onNodeWithTag(PROFILE_GAME_HISTORY_TITLE_TAG).performScrollTo().performClick()
+            awaitTag(HISTORY_EXPLORE_TAG)
+            onNodeWithTag(HISTORY_EXPLORE_TAG).performClick()
             awaitTag(FEED_LIST_TAG)
-            awaitNoTag(PROFILE_EXPLORE_TAG)
+            awaitNoTag(HISTORY_EXPLORE_TAG)
             awaitSelectedTab(TopLevelDestination.Explore)
 
-            tapTab(TopLevelDestination.Games)
+            tapTab(TopLevelDestination.Profile)
 
-            awaitTag(PROFILE_EXPLORE_TAG)
+            awaitTag(HISTORY_EXPLORE_TAG)
             awaitNoTag(FEED_LIST_TAG)
-            awaitSelectedTab(TopLevelDestination.Games)
+            awaitSelectedTab(TopLevelDestination.Profile)
         }
 
     @Test
-    fun seeAllQuizzesShowsTheListAndSearchKeepsItsTextAndItsFilters() {
-        val profile = userProfileReplies(AUTHOR_ID, AUTHOR_NAME).toTypedArray()
-        integrationTest(longFeedReply(), *profile, searchReply(), searchReply(type = COMMUNITY_TYPE, offline = true)) {
+    fun seeAllQuizzesShowsTheListAndForgetsTheSearch() =
+        integrationTest(longFeedReply(), searchReply(), searchReply(type = COMMUNITY_TYPE, offline = true)) {
             setScreen { AppShell() }
             awaitTag(FEED_LIST_TAG)
-            onAllNodesWithTag(QUIZ_CARD_AUTHOR_TAG).onFirst().performClick()
-            awaitTag(PROFILE_FINISHED_GAMES_TAG)
-            tapTab(TopLevelDestination.Search)
+            openSearch()
             searchQuizzes()
             app.network.setOnline(false)
             filterByCommunity()
@@ -116,12 +118,11 @@ class ExploreFromActionTest {
             onNodeWithText(label(Res.string.filters_show_all)).performClick()
 
             awaitTag(FEED_LIST_TAG)
-            awaitNoTag(PROFILE_FINISHED_GAMES_TAG)
+            awaitNoTag(SEARCH_BAR_TAG)
             awaitSelectedTab(TopLevelDestination.Explore)
-            tapTab(TopLevelDestination.Search)
-            awaitText(SEARCH_TERM)
-            awaitActiveFilters(1)
-            awaitText(Res.string.filters_show_all)
+            openSearch()
+            awaitText(Res.string.search_invitation)
+            awaitNoText(SEARCH_TERM)
+            awaitNoActiveFilter()
         }
-    }
 }

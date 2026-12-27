@@ -1,7 +1,6 @@
 package org.plantaludum.mobileapp.app
 
 import kotlinx.serialization.Serializable
-import org.plantaludum.mobileapp.app.shell.TopLevelDestination
 
 sealed interface Route {
 
@@ -14,12 +13,9 @@ sealed interface Route {
     /**
      * App shell hosting the bottom-nav tabs. Reachable signed in or as a guest.
      *
-     * [profileOrigin] is set when the shell is rebuilt after a sign-in from the guest profile: the
-     * shell then opens the profile over this tab. It is the name of a [TopLevelDestination] and
-     * not the enum, because the navigation library reads a nullable enum argument on Android only.
+     * [opensProfile] is set when the shell is rebuilt after a sign-in from the guest profile or from
+     * the settings of a guest: the shell then opens on the Profile tab.
      */
     @Serializable
-    data class Main(val profileOrigin: String? = null): Route {
-        fun profileOriginTab(): TopLevelDestination? = TopLevelDestination.entries.firstOrNull { it.name == profileOrigin }
-    }
+    data class Main(val opensProfile: Boolean = false): Route
 }

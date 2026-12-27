@@ -17,7 +17,7 @@ import org.plantaludum.mobileapp.features.explore.presentation.feed.FeedViewMode
 
 val exploreModule = module {
     singleOf(::PlantaludumQuizRemoteDataSource).bind<QuizRemoteDataSource>()
-    // Shared with the Search tab: Search's filtered/sorted queries use this endpoint.
+    // Shared with the search screen: its filtered/sorted queries use this endpoint.
     singleOf(::PlantaludumQuizSearchRemoteDataSource).bind<QuizSearchRemoteDataSource>()
     singleOf(::RoomQuizLocalDataSource).bind<QuizLocalDataSource>()
     singleOf(::TaxonMetadataResolver)

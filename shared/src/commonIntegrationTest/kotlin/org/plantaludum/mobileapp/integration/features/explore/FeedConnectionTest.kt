@@ -1,6 +1,7 @@
 package org.plantaludum.mobileapp.integration.features.explore
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -24,6 +25,7 @@ import plantaludum.shared.generated.resources.connection_offline_text
 import plantaludum.shared.generated.resources.connection_unreachable_text
 import plantaludum.shared.generated.resources.feed_error_network
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 private const val FEED_PATH = "/api/v1/feed?page=0&size=20&includeTaxon=true&includeTaxonPreview=true&includeAuthor=true"
 
@@ -39,6 +41,14 @@ class FeedConnectionTest {
     private fun IntegrationTestScope.awaitNoTag(tag: String) = waitUntil { onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty() }
 
     private fun IntegrationTestScope.awaitTag(tag: String) = waitUntil { onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+
+    /** Checks that the icon ends the top bar: no avatar and no other control follows it. */
+    private fun IntegrationTestScope.assertNothingAfterIcon() {
+        val icon = onNodeWithTag(CONNECTION_OFFLINE_ICON_TAG).fetchSemanticsNode().boundsInRoot
+        val after = onAllNodes(hasClickAction()).fetchSemanticsNodes().map { it.boundsInRoot }
+            .filter { it.left >= icon.right && it.top < icon.bottom && it.bottom > icon.top }
+        assertEquals(emptyList(), after)
+    }
 
     /** Opens the dialog of the icon, checks its [text], and closes it. */
     private fun IntegrationTestScope.readDialog(iconTag: String, text: String) {
@@ -68,6 +78,7 @@ class FeedConnectionTest {
             awaitText("Flore du jardin")
             awaitTag(CONNECTION_OFFLINE_ICON_TAG)
             onNodeWithTag(CONNECTION_OFFLINE_ICON_TAG).assertIsDisplayed()
+            assertNothingAfterIcon()
             readDialog(CONNECTION_OFFLINE_ICON_TAG, label(Res.string.connection_offline_text))
 
             app.network.setOnline(true)

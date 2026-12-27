@@ -43,7 +43,7 @@ Under `shared/src/commonIntegrationTest/kotlin/org/plantaludum/mobileapp/integra
 | `harness/AccountProfileReplies.kt` | The replies of the two endpoints that the app asks for when a session starts and that a screen of a signed-in user asks for, and the avatar addresses. |
 | `harness/ProfileSectionReplies.kt` | The replies of the two sections of the profile of a signed-in user, and the JSON of a quiz, a game and a page. |
 | `harness/ShellReplies.kt` | The first page of Explore and the answers to what the app shell of a signed-in user sends by itself: the syncs and the profile of the account. |
-| `harness/ShellNavigation.kt` | `tapTab` and `awaitSelectedTab`, for the bottom bar of the app shell. |
+| `harness/ShellNavigation.kt` | `tapTab`, `awaitSelectedTab` and `awaitNoNavigationBar`, for the bottom bar of the app shell, and `openSettings`, through the profile. |
 | `harness/*Test.kt` | Tests of the harness itself. |
 
 `androidDeviceTest` and `iosTest` hold the `actual` Room builders, under the same
@@ -96,14 +96,17 @@ Write an integration scenario for a user action that crosses layers.
   device goes in `integrationTest(ambient = ...)`: an ambient reply answers its route as often
   as it is asked and is left out of `api.calls`.
 - **App shell**: a scenario that crosses the navigation passes `AppShell()` to `setScreen`, as
-  `NavigationDrawerTest` does. The shell opens on Explore, so give it `Reply(FEED_PATH, ...)`,
+  `ProfileTabTest` does. The shell opens on Explore, so give it `Reply(FEED_PATH, ...)`,
   and for a signed-in user `ambient = shellSyncReplies(subject)` (`harness/ShellReplies.kt`): the
   favorites and the games of the account are asked at the sign-in and at each resume, and the
   profile of the account once when the session starts. A scenario about that profile request
   scripts it with `accountProfileReplies(subject, ...)`: a scripted reply is served before an
-  ambient one. The
-  network never changes (`FakeConnectivityObserver`). The closed navigation drawer has no
-  semantics, so find its entries only after the menu button was tapped.
+  ambient one. The profile screen asks for its sections too, a number of times that depends on
+  the device: a scenario that opens it uses `ambient = signedInReplies(subject)`
+  (`features/shell/ShellFixtures.kt`). The network never changes (`FakeConnectivityObserver`).
+- **Sign-in inside the main area**: it builds the shell again, which `App.kt` does and not the
+  shell. Pass `AppNavHost(startDestination = Route.Main())` to `setScreen`, as `GuestSignInTest`
+  does, after `app.storeConsent(true)`.
 - **Consent**: the production consent to usage statistics runs in every scenario, over the
   preferences file and the scripted API. A scenario starts on a device that was never asked.
   The app reads the consent of the account at every sign-in: that read
@@ -174,7 +177,7 @@ Write an integration scenario for a user action that crosses layers.
   `avatarPath = avatarPath(userId)` and look for `avatarUrl(avatarPath(userId))`, as `AvatarTest`
   does. A reply without `avatarPath` is an account without avatar.
 - **Koin**: never call `startKoin`. `TestApp` already loads the onboarding, explore, search,
-  favorites, quiz-detail, quiz-play, quiz-create, species-select, profile, my-quizzes, settings, feedback and shell modules. To show a screen
+  favorites, quiz-detail, quiz-play, quiz-create, species-select, profile, my-quizzes, settings and feedback modules. To show a screen
   again with a new ViewModel, as after a relaunch, pass `koinViewModel(key = ...)` with a new
   key, as `WelcomePhotosTest` does. Scenarios run one after the
   other; do not run two `TestApp` at once.

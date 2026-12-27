@@ -80,7 +80,6 @@ import org.plantaludum.mobileapp.features.onboarding.di.onboardingModule
 import org.plantaludum.mobileapp.features.`my-quizzes`.di.myQuizzesModule
 import org.plantaludum.mobileapp.features.profile.di.profileModule
 import org.plantaludum.mobileapp.features.settings.di.settingsModule
-import org.plantaludum.mobileapp.app.shell.di.shellModule
 import org.plantaludum.mobileapp.features.search.di.searchModule
 import org.plantaludum.mobileapp.features.`species-select`.di.speciesSelectModule
 
@@ -191,7 +190,6 @@ internal class TestApp(
             settingsModule,
             feedbackModule,
             creditsModule,
-            shellModule,
             boundaries,
             consentModule,
         )

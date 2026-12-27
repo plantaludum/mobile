@@ -46,7 +46,7 @@ import plantaludum.shared.generated.resources.filters_sort_relevance
 import plantaludum.shared.generated.resources.filters_title
 
 /**
- * Bottom sheet holding the origin and sort choices of the Search tab.
+ * Bottom sheet holding the origin and sort choices of the search screen.
  *
  * Each section is a single-choice radio group (announced and navigable as such). A choice applies
  * **in real time**: [onOriginChange]/[onSortChange] restart the search immediately and the sheet

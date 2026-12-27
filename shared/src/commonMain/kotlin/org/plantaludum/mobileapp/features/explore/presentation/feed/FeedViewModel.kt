@@ -27,7 +27,7 @@ private val PAGE_SIZE = QuizRepository.DEFAULT_PAGE_SIZE
  *
  * Explorer has no filter or sort controls (user decision 2026-12-04, PLANT-47): it always loads
  * the default feed (order of the server, cache and offline fallback included). Filters and sorting
- * live only in the Search tab.
+ * live only in the search screen.
  */
 class FeedViewModel(
     private val quizRepository: QuizRepository,
@@ -52,9 +52,8 @@ class FeedViewModel(
         when (action) {
             FeedAction.OnRetry -> retry()
             FeedAction.OnLoadMore -> loadNextPage()
-            FeedAction.OnSearchClick -> Logger.i { "Open search" }
             // Handled by FeedScreenRoot (navigation).
-            FeedAction.OnMenuClick, FeedAction.OnProfileClick, FeedAction.OnFavoritesClick, FeedAction.OnCreateQuiz, is FeedAction.OnQuizClick, is FeedAction.OnAuthorClick -> Unit
+            FeedAction.OnSearchClick, FeedAction.OnCreateQuiz, is FeedAction.OnQuizClick, is FeedAction.OnAuthorClick -> Unit
             is FeedAction.OnToggleFavorite -> viewModelScope.launch { favoriteRepository.toggle(action.quiz) }
         }
     }

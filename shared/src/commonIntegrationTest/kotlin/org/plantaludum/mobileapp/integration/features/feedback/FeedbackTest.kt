@@ -17,9 +17,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.plantaludum.mobileapp.app.shell.AppShell
-import org.plantaludum.mobileapp.app.shell.drawer.DRAWER_FEEDBACK_TAG
-import org.plantaludum.mobileapp.app.shell.drawer.DRAWER_SETTINGS_TAG
-import org.plantaludum.mobileapp.features.explore.presentation.feed.FEED_MENU_TAG
+import org.plantaludum.mobileapp.app.shell.TopLevelDestination
 import org.plantaludum.mobileapp.features.feedback.domain.FeedbackType
 import org.plantaludum.mobileapp.features.feedback.presentation.feedback.FEEDBACK_CONTACT_TAG
 import org.plantaludum.mobileapp.features.feedback.presentation.feedback.FEEDBACK_DONE_TAG
@@ -28,20 +26,24 @@ import org.plantaludum.mobileapp.features.feedback.presentation.feedback.FEEDBAC
 import org.plantaludum.mobileapp.features.feedback.presentation.feedback.FEEDBACK_THANKS_TAG
 import org.plantaludum.mobileapp.features.feedback.presentation.feedback.feedbackTypeTag
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_FEEDBACK_TAG
+import org.plantaludum.mobileapp.integration.features.shell.signedInReplies
 import org.plantaludum.mobileapp.integration.harness.FEED_PATH
 import org.plantaludum.mobileapp.integration.harness.IntegrationTestScope
 import org.plantaludum.mobileapp.integration.harness.Reply
 import org.plantaludum.mobileapp.integration.harness.TestApp
+import org.plantaludum.mobileapp.integration.harness.awaitNoNavigationBar
+import org.plantaludum.mobileapp.integration.harness.awaitSelectedTab
 import org.plantaludum.mobileapp.integration.harness.integrationTest
+import org.plantaludum.mobileapp.integration.harness.openSettings
 import org.plantaludum.mobileapp.integration.harness.pageJson
-import org.plantaludum.mobileapp.integration.harness.shellSyncReplies
 import plantaludum.shared.generated.resources.Res
-import plantaludum.shared.generated.resources.feed_tab_ranking
 import plantaludum.shared.generated.resources.feedback_cd_close
 import plantaludum.shared.generated.resources.feedback_error_network
 import plantaludum.shared.generated.resources.feedback_error_too_many
 import plantaludum.shared.generated.resources.feedback_thanks_title
 import plantaludum.shared.generated.resources.feedback_title
+import plantaludum.shared.generated.resources.profile_guest_name
+import plantaludum.shared.generated.resources.settings_cd_close
 import plantaludum.shared.generated.resources.settings_title
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -58,32 +60,25 @@ class FeedbackTest {
     private fun IntegrationTestScope.awaitNoTag(tag: String) =
         waitUntil { onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty() }
 
-    private fun IntegrationTestScope.openDrawer() {
-        awaitTag(FEED_MENU_TAG)
-        onNodeWithTag(FEED_MENU_TAG).performClick()
-        awaitTag(DRAWER_SETTINGS_TAG)
+    private fun IntegrationTestScope.openForm() {
+        openSettings()
+        onNodeWithTag(SETTINGS_FEEDBACK_TAG).performScrollTo().performClick()
+        awaitText(Res.string.feedback_title)
     }
 
     private fun IntegrationTestScope.lastBody(): JsonObject = Json.parseToJsonElement(api.bodies.last()).jsonObject
 
     @Test
-    fun aGuestSendsAFeedbackFromTheDrawerOfExploreAfterAFirstTryWithoutNetwork() {
+    fun aGuestSendsAFeedbackFromTheSettingsAfterAFirstTryWithoutNetwork() {
         integrationTest(
             Reply(FEED_PATH, pageJson(emptyList())),
             Reply(FEEDBACK_PATH, method = HttpMethod.Post, offline = true),
             Reply(FEEDBACK_PATH, json = "", status = HttpStatusCode.Accepted, method = HttpMethod.Post),
         ) {
             setScreen { AppShell() }
-            val rankingTab = label(Res.string.feed_tab_ranking)
-            awaitText(rankingTab)
-
-            openDrawer()
-            onNodeWithTag(DRAWER_FEEDBACK_TAG).performClick()
-
-            awaitText(Res.string.feedback_title)
-            awaitNoTag(DRAWER_SETTINGS_TAG)
+            openForm()
             // The form hides the bottom bar.
-            awaitNoText(rankingTab)
+            awaitNoNavigationBar()
             // A guest has no email to attach.
             awaitNoTag(FEEDBACK_CONTACT_TAG)
 
@@ -100,7 +95,7 @@ class FeedbackTest {
 
             awaitText(Res.string.feedback_thanks_title)
             awaitNoTag(FEEDBACK_SEND_TAG)
-            awaitNoText(rankingTab)
+            awaitNoNavigationBar()
             val body = lastBody()
             assertEquals(JsonPrimitive("idea"), body["type"])
             assertEquals(JsonPrimitive("Add a dark theme, please."), body["message"])
@@ -111,9 +106,11 @@ class FeedbackTest {
 
             onNodeWithTag(FEEDBACK_DONE_TAG).performClick()
 
-            awaitTag(FEED_MENU_TAG)
-            awaitText(rankingTab)
+            awaitText(Res.string.settings_title)
             awaitNoTag(FEEDBACK_THANKS_TAG)
+            onNodeWithContentDescription(label(Res.string.settings_cd_close)).performClick()
+            awaitText(Res.string.profile_guest_name)
+            awaitSelectedTab(TopLevelDestination.Profile)
             awaitCalls(3)
         }
     }
@@ -123,17 +120,12 @@ class FeedbackTest {
         integrationTest(
             Reply(FEED_PATH, pageJson(emptyList())),
             Reply(FEEDBACK_PATH, status = HttpStatusCode.TooManyRequests, method = HttpMethod.Post),
-            ambient = shellSyncReplies("u1"),
+            ambient = signedInReplies("u1"),
         ) {
             app.signIn("u1", username = "alex")
             setScreen { AppShell() }
 
-            openDrawer()
-            onNodeWithTag(DRAWER_SETTINGS_TAG).performClick()
-            awaitText(Res.string.settings_title)
-            onNodeWithTag(SETTINGS_FEEDBACK_TAG).performScrollTo().performClick()
-
-            awaitText(Res.string.feedback_title)
+            openForm()
             onNodeWithTag(feedbackTypeTag(FeedbackType.Bug)).performClick()
             onNodeWithTag(FEEDBACK_MESSAGE_TAG).performTextInput("The search field loses its text.")
             onNodeWithTag(FEEDBACK_CONTACT_TAG).performScrollTo().performClick()

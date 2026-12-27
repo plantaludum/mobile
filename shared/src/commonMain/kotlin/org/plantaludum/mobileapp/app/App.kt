@@ -54,8 +54,9 @@ fun App() {
     }
 }
 
+/** The onboarding and the main area, which it builds again after a sign-in made inside it. */
 @Composable
-private fun AppNavHost(startDestination: Route) {
+internal fun AppNavHost(startDestination: Route) {
     val navController = rememberNavController()
     ReportScreenViews(navController)
 
@@ -116,11 +117,11 @@ private fun AppNavHost(startDestination: Route) {
         composable<Route.Main> { entry ->
             ConsentGate {
                 AppShell(
-                    profileOrigin = entry.toRoute<Route.Main>().profileOriginTab(),
+                    opensProfile = entry.toRoute<Route.Main>().opensProfile,
                     // A new shell replaces the one of the guest visit, so that no tab keeps content
                     // loaded without a token.
-                    onSignedInFromProfile = { origin ->
-                        navController.navigate(Route.Main(profileOrigin = origin.name)) {
+                    onSignedInFromProfile = {
+                        navController.navigate(Route.Main(opensProfile = true)) {
                             popUpTo<Route.Main> { inclusive = true }
                         }
                     },

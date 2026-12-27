@@ -77,14 +77,13 @@ class CreditsNavigationTest {
             KoinIsolatedContext(application) {
                 PlantaludumTheme {
                     navigation = rememberNavController()
-                    NavHost(navigation, startDestination = SettingsRoute(TopLevelDestination.Games)) {
-                        composable<SettingsRoute>(typeMap = RouteArgumentTypes) { entry ->
-                            val origin = entry.toRoute<SettingsRoute>().origin
+                    NavHost(navigation, startDestination = SettingsRoute) {
+                        composable<SettingsRoute>(typeMap = RouteArgumentTypes) {
                             SettingsScreen(
                                 state = SettingsState(version = "1.2.0"),
                                 onAction = { action ->
                                     if (action == SettingsAction.OnCreditsClick) {
-                                        navigation.navigate(CreditsRoute(origin)) { launchSingleTop = true }
+                                        navigation.navigate(CreditsRoute) { launchSingleTop = true }
                                     }
                                 },
                             )
@@ -115,11 +114,11 @@ class CreditsNavigationTest {
     }
 
     @Test
-    fun theCreditsOpenOverTheSettingsWithoutTheBarAndKeepTheirOrigin() = creditsTest {
+    fun theCreditsOpenOverTheSettingsWithoutTheBarAndBelongToTheProfile() = creditsTest {
         assertEquals(listOf(SettingsRoute::class, CreditsRoute::class), stack())
         assertTrue(barIsHidden())
         onNodeWithTag(CREDITS_STATEMENT_TAG).assertIsDisplayed()
-        assertEquals(TopLevelDestination.Games, runOnIdle { originOf(navigation.currentBackStackEntry?.toRoute<CreditsRoute>()) })
+        assertEquals(TopLevelDestination.Profile, runOnIdle { originOf(navigation.currentBackStackEntry?.toRoute<CreditsRoute>()) })
     }
 
     @Test
