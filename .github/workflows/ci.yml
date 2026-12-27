@@ -1,0 +1,169 @@
+name: CI
+
+# Documented in docs/delivery/continuous-integration.md.
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+  packages: read
+
+# On main, the commit is part of the group, so a later push never cancels the result of an earlier one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.sha || 'latest' }}
+  cancel-in-progress: true
+
+jobs:
+  commits:
+    # The push event already verified the commits of a pull request opened from this repository.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Lint the commit check
+        run: shellcheck scripts/check-commits.sh scripts/check-commits-test.sh
+
+      - name: Test the commit check
+        run: scripts/check-commits-test.sh
+
+      - name: Determine the new commits
+        id: new-commits
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            range="$BASE..$HEAD"
+          elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            range="$BEFORE..$GITHUB_SHA"
+          elif [ "$GITHUB_REF" = refs/heads/main ]; then
+            # origin/main is already the pushed commit, so the fallback below would check nothing.
+            echo "::error::The commit that main pointed to before this push is unreachable: the new commits cannot be determined."
+            exit 1
+          else
+            range="origin/main..$GITHUB_SHA"
+          fi
+          echo "$range"
+          echo "range=$range" >> "$GITHUB_OUTPUT"
+
+      - name: Check the commit messages
+        env:
+          RANGE: ${{ steps.new-commits.outputs.range }}
+        run: scripts/check-commits.sh "$RANGE"
+
+  android:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      # Without --rerun, Gradle can restore the test results of an earlier run from its build cache.
+      - name: Build the Android app and run the tests without a device
+        run: ./gradlew :androidApp:assembleDebug :shared:testAndroidHostTest --rerun
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Require test results
+        run: |
+          results=shared/build/test-results/testAndroidHostTest
+          tests=$(grep -rhos --include='*.xml' '<testcase ' "$results" | wc -l)
+          echo "Tests: $((tests))"
+          if [ "$tests" -eq 0 ]; then
+            echo "::error::No test ran: $results holds no test case."
+            exit 1
+          fi
+
+      - name: Upload the test reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-test-reports
+          path: |
+            shared/build/reports/tests/
+            shared/build/test-results/
+          if-no-files-found: ignore
+
+  ios:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    # The major version of its Xcode must be one that the Kotlin version of the project supports.
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Cache Kotlin/Native
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
+
+      - name: List the simulators
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available
+
+      # Without --rerun, Gradle can restore the test results of an earlier run from its build cache.
+      - name: Build the shared code for iOS and run the tests on a simulator
+        run: ./gradlew :shared:iosSimulatorArm64Test --rerun
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Require test results, integration scenarios included
+        run: |
+          results=shared/build/test-results/iosSimulatorArm64Test
+          scenario='<testcase [^>]*classname="[^"]*org\.plantaludum\.mobileapp\.integration\.features\.'
+          tests=$(grep -rhos --include='*.xml' '<testcase ' "$results" | wc -l)
+          scenarios=$(grep -rhos --include='*.xml' "$scenario" "$results" | wc -l)
+          echo "Tests: $((tests)), of which integration scenarios: $((scenarios))"
+          if [ "$tests" -eq 0 ]; then
+            echo "::error::No test ran: $results holds no test case."
+            exit 1
+          fi
+          if [ "$scenarios" -eq 0 ]; then
+            echo "::error::No integration scenario ran: $results holds none."
+            exit 1
+          fi
+
+      - name: Upload the test reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-test-reports
+          path: |
+            shared/build/reports/tests/
+            shared/build/test-results/
+          if-no-files-found: ignore

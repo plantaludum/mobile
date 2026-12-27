@@ -32,8 +32,9 @@ others who care about biodiversity.
 ## Run locally
 
 The Android and iOS apps share their Kotlin code and Compose Multiplatform
-UI in [shared](shared/src/). Clone the [Plantaludum API](https://github.com/plantaludum/api)
-alongside this repository. Gradle includes `../api/sdk` as a local build.
+UI in [shared](shared/src/). This repository builds on its own, with the published API SDK. To
+work on the SDK and the app together, clone the [Plantaludum API](https://github.com/plantaludum/api)
+alongside this repository: Gradle then uses the sources of `../api/sdk`.
 
 Install a JDK and Android SDK Platform 36. For GitHub Packages access, set
 `gpr.user` and `gpr.key` in `~/.gradle/gradle.properties`, or supply
@@ -68,6 +69,9 @@ and an Apple Silicon Mac with an iOS simulator:
 ./gradlew :shared:connectedAndroidTest
 ./gradlew :shared:iosSimulatorArm64Test
 ```
+
+GitHub runs the host and iOS suites on every push. The [delivery documentation](docs/delivery/README.md)
+describes these checks, how to reproduce a failure and the commit message rule.
 
 The [development guidelines](AGENTS.md) and [integration test guide](docs/integration-tests.md)
 cover the project's conventions. See [README screenshots](docs/screenshots.md)

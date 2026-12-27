@@ -9,8 +9,9 @@ iOS simulator.
 
 Run from the mobile repository with the Android SDK, a running emulator visible to
 `adb devices`, and an Apple Silicon Mac with Xcode and an iOS simulator runtime. The first iOS
-build fetches the AppAuth Swift package from GitHub. Use the same sibling API checkout and
-GitHub Packages access as the app build (see `AGENTS.md`). No backend or Keycloak process is needed.
+build fetches the AppAuth Swift package from GitHub. The tests need the same GitHub Packages access
+as the app build (see `AGENTS.md`). An API checkout next to this repository is optional: with it,
+the tests use the sources of its SDK. No backend or Keycloak process is needed.
 
 | Target | Command | XML under `shared/build/` |
 | --- | --- | --- |

@@ -25,9 +25,12 @@ to this one. `openspec/config.yaml` points to it, so `openspec` commands run fro
 - `:androidApp`: Android entry point.
 - `iosApp/`: Xcode project, not a Gradle module. Open `iosApp.xcodeproj`. It links the Swift
   packages of `:shared` through the generated package `iosApp/KotlinMultiplatformLinkedPackage`.
-- `includeBuild("../api/sdk")`: the API SDK comes from the sibling `api` repository, so the
-  build needs `../api`. It serves local development; a final validation uses the published SDK
-  version.
+- API SDK: the build uses the sources of `../api/sdk` when that checkout exists, and the version of
+  `gradle/libs.versions.toml` published on GitHub Packages otherwise. It prints which one. Next to
+  `../api`, `-Pplantaludum.api.sdk=published` forces the published one: use it for a final
+  validation, because the GitHub checks only have that one. For a change that touches both
+  repositories, the API lands and its SDK is published first, then the version is raised here
+  ([the API SDK of a build](docs/delivery/continuous-integration.md#the-api-sdk-of-a-build)).
 
 Shared code lives in `commonMain`. `androidMain` and `iosMain` only hold platform adaptations
 (`actual`). Never duplicate business logic between platforms.
@@ -101,8 +104,13 @@ Run Gradle from the repository root.
 - Shared tests on the host: `./gradlew :shared:testAndroidHostTest`
 - Shared integration tests on an Android emulator: `./gradlew :shared:connectedAndroidTest`
 - Shared tests on iOS: `./gradlew :shared:iosSimulatorArm64Test`
+- Commit messages of the branch: `scripts/check-commits.sh`
 
-The GBIF SDK comes from GitHub Packages. It needs `gpr.user` and `gpr.key` in `~/.gradle/gradle.properties`,
+GitHub runs these commands on each push, except the tests on an Android emulator. Read
+[the continuous integration page](docs/delivery/continuous-integration.md) for the commit rule and
+to reproduce a failed check.
+
+The GBIF SDK and the published API SDK come from GitHub Packages. They need `gpr.user` and `gpr.key` in `~/.gradle/gradle.properties`,
 or `GITHUB_ACTOR` and `GITHUB_TOKEN`.
 
 The `dev` flavor expects the API on port 8081, at `10.0.2.2` from the Android emulator. Start it from
@@ -131,3 +139,4 @@ Keep the guide current whenever the infrastructure changes.
 3. Run `:shared:iosSimulatorArm64Test` when common or iOS code changed.
 4. Run `:androidApp:assembleDebug` before a merge.
 5. Check in Xcode any change to the native iOS integration.
+6. Run `scripts/check-commits.sh` once the work is committed, before a push.
