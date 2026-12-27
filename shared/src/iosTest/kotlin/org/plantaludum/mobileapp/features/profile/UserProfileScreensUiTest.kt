@@ -172,12 +172,14 @@ class UserProfileScreensUiTest {
 
     @Test
     fun theProfileShowsTheNameTheMemberSinceLineTheWeekTheFinishedGamesAndTheQuizzes() = runComposeUiTest {
-        val texts = profile()
+        // The week card shows the first letter of each day in the language of the device. "Q" starts
+        // no day in English or in French, so the avatar is the only node that holds it.
+        val texts = profile(username = "quercus_robur")
 
-        onNodeWithText("flora_montana").assertIsDisplayed()
+        onNodeWithText("quercus_robur").assertIsDisplayed()
         // The avatar is decorative: a screen reader skips it.
-        onNodeWithText("F", useUnmergedTree = true).assertExists()
-        onAllNodesWithText("F").assertCountEquals(0)
+        onNodeWithText("Q", useUnmergedTree = true).assertExists()
+        onAllNodesWithText("Q").assertCountEquals(0)
         onNodeWithText(texts.memberTwoYears).assertIsDisplayed()
         assertTrue(onNodeWithText(texts.week).performScrollTo().isHeading())
         // The figure and its label are one element.
