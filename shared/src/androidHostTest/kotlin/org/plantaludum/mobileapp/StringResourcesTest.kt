@@ -104,6 +104,16 @@ class StringResourcesTest {
     }
 
     @Test
+    fun theAppearanceReadsAsTheSpecSaysInFrenchAndInEnglish() {
+        val french = file("values-fr")
+        listOf(">Apparence<", ">Thème du système<", ">Thème clair<", ">Thème sombre<").forEach { assertTrue(it in french, "values-fr: $it") }
+        listOf("values", "values-en").forEach { directory ->
+            val english = file(directory)
+            listOf(">Appearance<", ">System theme<", ">Light theme<", ">Dark theme<").forEach { assertTrue(it in english, "$directory: $it") }
+        }
+    }
+
+    @Test
     fun theStatementOfTheCreditsNamesNobody() {
         listOf("values", "values-en", "values-fr").forEach { directory ->
             val statement = Regex("""name="credits_statement">([^<]*)<""").find(file(directory))!!.groupValues[1]

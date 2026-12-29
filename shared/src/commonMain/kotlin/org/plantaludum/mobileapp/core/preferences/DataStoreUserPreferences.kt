@@ -1,6 +1,8 @@
 package org.plantaludum.mobileapp.core.preferences
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.IOException as DataStoreIOException
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -32,7 +34,7 @@ class DataStoreUserPreferences(private val dataStore: DataStore<Preferences>) : 
 
     // An unreadable file must not break the screen, so the default applies.
     private val preferences: Flow<Preferences> = dataStore.data
-        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .catch { if (it.isStorageFailure()) emit(emptyPreferences()) else throw it }
 
     override val showSpeciesPhotos: Flow<Boolean> = preferences
         .map { it[SHOW_SPECIES_PHOTOS] ?: true }
@@ -42,24 +44,50 @@ class DataStoreUserPreferences(private val dataStore: DataStore<Preferences>) : 
         .map { it[LAST_GAME_SETTINGS] }
         .distinctUntilChanged()
 
+    override val appearance: Flow<Appearance> = preferences
+        .map { it[APPEARANCE].toAppearance() }
+        .distinctUntilChanged()
+
     override suspend fun setShowSpeciesPhotos(show: Boolean) {
-        try {
-            dataStore.edit { it[SHOW_SPECIES_PHOTOS] = show }
-        } catch (e: IOException) {
-            Logger.w(e) { "The photo preference was not saved" }
-        }
+        save("The photo preference was not saved") { it[SHOW_SPECIES_PHOTOS] = show }
     }
 
     override suspend fun setLastGameSettings(settings: String) {
+        save("The game settings were not saved") { it[LAST_GAME_SETTINGS] = settings }
+    }
+
+    override suspend fun setAppearance(appearance: Appearance) {
+        save("The appearance was not saved") { it[APPEARANCE] = appearance.toText() }
+    }
+
+    private suspend fun save(failure: String, change: (MutablePreferences) -> Unit) {
         try {
-            dataStore.edit { it[LAST_GAME_SETTINGS] = settings }
-        } catch (e: IOException) {
-            Logger.w(e) { "The game settings were not saved" }
+            dataStore.edit { change(it) }
+        } catch (e: Exception) {
+            if (!e.isStorageFailure()) throw e
+            Logger.w(e) { failure }
         }
     }
+
+    // DataStore has its own exception type for a corrupted file. It is the type of Okio on
+    // Android, but a different one on iOS.
+    private fun Throwable.isStorageFailure() = this is IOException || this is DataStoreIOException
+
+    // The stored texts are written out, so that renaming a value of the enum cannot change what
+    // a stored file means.
+    private fun Appearance.toText(): String = when (this) {
+        Appearance.System -> "system"
+        Appearance.Light -> "light"
+        Appearance.Dark -> "dark"
+    }
+
+    // A text written by a later version is unknown here, and must not give a wrong theme.
+    private fun String?.toAppearance(): Appearance =
+        Appearance.entries.firstOrNull { it.toText() == this } ?: Appearance.System
 
     private companion object {
         val SHOW_SPECIES_PHOTOS = booleanPreferencesKey("show_species_photos")
         val LAST_GAME_SETTINGS = stringPreferencesKey("last_game_settings")
+        val APPEARANCE = stringPreferencesKey("appearance")
     }
 }

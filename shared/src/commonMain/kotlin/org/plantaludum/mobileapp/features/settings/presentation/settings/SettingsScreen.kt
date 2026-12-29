@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -23,7 +25,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -51,13 +55,17 @@ import com.composables.icons.lucide.LogIn
 import com.composables.icons.lucide.LogOut
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MessageSquare
+import com.composables.icons.lucide.Palette
 import com.composables.icons.lucide.Shield
 import com.composables.icons.lucide.User
 import com.composables.icons.lucide.UserPlus
 import com.composables.icons.lucide.X
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.plantaludum.mobileapp.core.preferences.Appearance
 import org.plantaludum.mobileapp.core.ui.components.Avatar
+import org.plantaludum.mobileapp.core.ui.components.SectionTitle
 import org.plantaludum.mobileapp.core.ui.components.SignOutDialog
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
 import org.plantaludum.mobileapp.features.settings.presentation.components.SettingsEntry
@@ -69,6 +77,11 @@ import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.settings_about
 import plantaludum.shared.generated.resources.settings_about_title
 import plantaludum.shared.generated.resources.settings_account_line
+import plantaludum.shared.generated.resources.settings_appearance
+import plantaludum.shared.generated.resources.settings_appearance_choice_title
+import plantaludum.shared.generated.resources.settings_appearance_dark
+import plantaludum.shared.generated.resources.settings_appearance_light
+import plantaludum.shared.generated.resources.settings_appearance_system
 import plantaludum.shared.generated.resources.settings_cd_close
 import plantaludum.shared.generated.resources.settings_create_account
 import plantaludum.shared.generated.resources.settings_credits
@@ -96,10 +109,14 @@ internal const val SETTINGS_PRIVACY_TAG = "settings-privacy"
 internal const val SETTINGS_SUPPORT_TAG = "settings-support"
 internal const val SETTINGS_FEEDBACK_TAG = "settings-feedback"
 internal const val SETTINGS_ABOUT_TAG = "settings-about"
+internal const val SETTINGS_APPEARANCE_TAG = "settings-appearance"
 internal const val SETTINGS_USAGE_STATISTICS_TAG = "settings-usage-statistics"
 internal const val SETTINGS_SIGN_OUT_TAG = "settings-sign-out"
 internal const val SETTINGS_CREATE_ACCOUNT_TAG = "settings-create-account"
 internal const val SETTINGS_LOG_IN_TAG = "settings-log-in"
+
+/** Tag of the option of [appearance] in the choice of the appearance. */
+internal fun settingsAppearanceTag(appearance: Appearance) = "settings-appearance-${appearance.name}"
 
 /**
  * Settings of a guest or of a signed-in user. [onSignedIn] is called once a sign-in or a sign-up
@@ -147,6 +164,15 @@ fun SettingsScreenRoot(
             GuestChoiceContent(onAction = viewModel::onAction)
         }
     }
+    if (state.isAppearanceChoiceOpen) {
+        ModalBottomSheet(
+            onDismissRequest = { viewModel.onAction(SettingsAction.OnAppearanceDismiss) },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ) {
+            AppearanceChoiceContent(selected = state.appearance, onAction = viewModel::onAction)
+        }
+    }
     if (state.isSignOutDialogOpen) {
         SignOutDialog(
             onCancel = { viewModel.onAction(SettingsAction.OnSignOutDismiss) },
@@ -157,7 +183,7 @@ fun SettingsScreenRoot(
 
 /**
  * Settings screen (Figma `1220:6983` for an account, `1220:7278` for a guest). The "Preferences"
- * group holds the "Usage statistics" switch only, for a guest and for an account alike.
+ * group is the same for a guest and for an account.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -195,6 +221,14 @@ fun SettingsScreen(
             Column {
                 SettingsGroupTitle(stringResource(Res.string.settings_preferences_title))
                 SettingsGroup {
+                    SettingsEntry(
+                        icon = Lucide.Palette,
+                        title = stringResource(Res.string.settings_appearance),
+                        line = stringResource(state.appearance.label),
+                        onClick = { onAction(SettingsAction.OnAppearanceClick) },
+                        trailingIcon = Lucide.ChevronRight,
+                        modifier = Modifier.testTag(SETTINGS_APPEARANCE_TAG),
+                    )
                     SettingsSwitchEntry(
                         icon = Lucide.ChartColumn,
                         title = stringResource(Res.string.settings_usage_statistics),
@@ -349,6 +383,48 @@ private fun GuestChoice(icon: ImageVector, label: String, tag: String, onClick: 
     }
 }
 
+private val Appearance.label: StringResource
+    get() = when (this) {
+        Appearance.System -> Res.string.settings_appearance_system
+        Appearance.Light -> Res.string.settings_appearance_light
+        Appearance.Dark -> Res.string.settings_appearance_dark
+    }
+
+/** The choice between the appearances, in the order of the enum, with the current one selected. */
+@Composable
+internal fun AppearanceChoiceContent(selected: Appearance, onAction: (SettingsAction) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
+        SectionTitle(
+            title = stringResource(Res.string.settings_appearance_choice_title),
+            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 8.dp),
+        )
+        Column(modifier = Modifier.selectableGroup()) {
+            Appearance.entries.forEach { appearance ->
+                AppearanceChoice(appearance, selected = appearance == selected) {
+                    onAction(SettingsAction.OnAppearanceSelect(appearance))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppearanceChoice(appearance: Appearance, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .testTag(settingsAppearanceTag(appearance))
+            .padding(horizontal = 24.dp, vertical = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // The row carries the action and the state, so the radio button itself is only drawn.
+        RadioButton(selected = selected, onClick = null)
+        Text(stringResource(appearance.label), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
 @Preview
 @Composable
 private fun SettingsAccountPreview() {
@@ -371,4 +447,36 @@ private fun SettingsGuestPreview() {
 @Composable
 private fun GuestChoicePreview() {
     PlantaludumTheme { GuestChoiceContent(onAction = {}) }
+}
+
+@Preview
+@Composable
+private fun SettingsLightThemePreview() {
+    PlantaludumTheme(darkTheme = false) {
+        SettingsScreen(state = SettingsState(version = "1.0", appearance = Appearance.Light), onAction = {})
+    }
+}
+
+@Preview
+@Composable
+private fun SettingsDarkThemePreview() {
+    PlantaludumTheme(darkTheme = true) {
+        SettingsScreen(state = SettingsState(version = "1.0", appearance = Appearance.Dark), onAction = {})
+    }
+}
+
+@Preview
+@Composable
+private fun AppearanceChoiceLightPreview() {
+    PlantaludumTheme(darkTheme = false) {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { AppearanceChoiceContent(Appearance.Light, onAction = {}) }
+    }
+}
+
+@Preview
+@Composable
+private fun AppearanceChoiceDarkPreview() {
+    PlantaludumTheme(darkTheme = true) {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { AppearanceChoiceContent(Appearance.Dark, onAction = {}) }
+    }
 }

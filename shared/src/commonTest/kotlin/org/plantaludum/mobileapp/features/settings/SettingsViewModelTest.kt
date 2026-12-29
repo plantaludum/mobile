@@ -28,6 +28,9 @@ import org.plantaludum.mobileapp.core.auth.service.testIdToken
 import org.plantaludum.mobileapp.core.auth.service.testSessionRepository
 import org.plantaludum.mobileapp.core.data.FakeAccountAvatarSource
 import org.plantaludum.mobileapp.core.domain.AppVersion
+import org.plantaludum.mobileapp.core.preferences.AppAppearance
+import org.plantaludum.mobileapp.core.preferences.Appearance
+import org.plantaludum.mobileapp.core.preferences.FakeAppearancePreferences
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SettingsAccount
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SettingsAction
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SettingsEvent
@@ -63,6 +66,7 @@ class SettingsViewModelTest {
     private val consentStore = FakeConsentStore()
     private val avatars = FakeAccountAvatarSource()
     private val analytics = RecordingAnalytics()
+    private val preferences = FakeAppearancePreferences()
 
     // The collector of the events is background work, which advanceUntilIdle alone leaves waiting.
     private fun TestScope.settle() {
@@ -84,7 +88,8 @@ class SettingsViewModelTest {
             scope = backgroundScope,
         )
         settle()
-        val viewModel = SettingsViewModel(session, session, AppVersion { "1.2.0" }, consent, avatars)
+        val appearance = AppAppearance(preferences, preferences.stored.value, backgroundScope)
+        val viewModel = SettingsViewModel(session, session, AppVersion { "1.2.0" }, consent, avatars, appearance)
         backgroundScope.launch { viewModel.state.collect {} }
         backgroundScope.launch { viewModel.events.collect { events += it } }
         settle()
@@ -337,5 +342,55 @@ class SettingsViewModelTest {
 
         assertFalse(viewModel.state.value.usageStatistics)
         assertFalse(analytics.enabled)
+    }
+
+    @Test
+    fun theStoredAppearanceIsShownToAGuestAndToAnAccount() = runTest(dispatcher) {
+        preferences.stored.value = Appearance.Dark
+
+        assertEquals(Appearance.Dark, viewModel().state.value.appearance)
+        assertEquals(Appearance.Dark, viewModel(signedIn = true).state.value.appearance)
+    }
+
+    @Test
+    fun aSelectedAppearanceIsStoredAndClosesTheChoice() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        viewModel.onAction(SettingsAction.OnAppearanceClick)
+        settle()
+        assertEquals(SettingsState(version = "1.2.0", isAppearanceChoiceOpen = true), viewModel.state.value)
+
+        viewModel.onAction(SettingsAction.OnAppearanceSelect(Appearance.Dark))
+        settle()
+
+        assertEquals(Appearance.Dark, preferences.stored.value)
+        assertEquals(SettingsState(version = "1.2.0", appearance = Appearance.Dark), viewModel.state.value)
+    }
+
+    @Test
+    fun aDismissedChoiceOfTheAppearanceChangesNothing() = runTest(dispatcher) {
+        preferences.stored.value = Appearance.Light
+        val viewModel = viewModel()
+        val before = viewModel.state.value
+
+        viewModel.onAction(SettingsAction.OnAppearanceClick)
+        settle()
+        viewModel.onAction(SettingsAction.OnAppearanceDismiss)
+        settle()
+
+        assertEquals(before, viewModel.state.value)
+        assertEquals(Appearance.Light, preferences.stored.value)
+    }
+
+    @Test
+    fun anAppearanceThatCannotBeStoredShowsTheStoredOne() = runTest(dispatcher) {
+        preferences.stored.value = Appearance.Light
+        val viewModel = viewModel()
+        preferences.failing = true
+
+        viewModel.onAction(SettingsAction.OnAppearanceClick)
+        viewModel.onAction(SettingsAction.OnAppearanceSelect(Appearance.Dark))
+        settle()
+
+        assertEquals(SettingsState(version = "1.2.0", appearance = Appearance.Light), viewModel.state.value)
     }
 }

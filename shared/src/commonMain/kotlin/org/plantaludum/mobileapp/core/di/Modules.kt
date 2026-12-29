@@ -29,10 +29,12 @@ import org.plantaludum.mobileapp.core.network.ApiStatusProbe
 import org.plantaludum.mobileapp.core.network.ConnectionMonitor
 import org.plantaludum.mobileapp.core.network.ConnectionRestored
 import org.plantaludum.mobileapp.core.network.StatusProbe
+import org.plantaludum.mobileapp.core.preferences.AppAppearance
 import org.plantaludum.mobileapp.core.preferences.DataStoreUserPreferences
 import org.plantaludum.mobileapp.core.preferences.UserPreferences
 import org.plantaludum.mobileapp.core.preferences.createPreferencesDataStore
 import org.plantaludum.mobileapp.core.preferences.dataStorePath
+import org.plantaludum.mobileapp.core.preferences.readAppearanceBlocking
 import org.plantaludum.mobileapp.features.explore.domain.TaxonCachePolicy
 
 expect val platformModule: Module;
@@ -86,5 +88,9 @@ val sharedModule = module {
     // shares this one.
     single<DataStore<Preferences>> { createPreferencesDataStore(dataStorePath()) }
     single<UserPreferences> { DataStoreUserPreferences(get()) }
+    single {
+        val preferences = get<UserPreferences>()
+        AppAppearance(preferences, initial = preferences.readAppearanceBlocking(), scope = get())
+    }
     single<AccountAvatarSource> { StoredAccountAvatarSource(profileSource = get(), dao = get()) }
 }

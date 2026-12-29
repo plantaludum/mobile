@@ -1,6 +1,9 @@
 package org.plantaludum.mobileapp.features.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -20,13 +23,16 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
 import org.jetbrains.compose.resources.stringResource
+import org.plantaludum.mobileapp.core.preferences.Appearance
 import org.plantaludum.mobileapp.core.ui.components.SIGN_OUT_CANCEL_TAG
 import org.plantaludum.mobileapp.core.ui.components.SIGN_OUT_CONFIRM_TAG
 import org.plantaludum.mobileapp.core.ui.components.SignOutDialog
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
+import org.plantaludum.mobileapp.features.settings.presentation.settings.AppearanceChoiceContent
 import org.plantaludum.mobileapp.features.settings.presentation.settings.GuestChoiceContent
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_ABOUT_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_ACCOUNT_CARD_TAG
+import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_APPEARANCE_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_CREATE_ACCOUNT_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_CREDITS_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_FEEDBACK_TAG
@@ -39,10 +45,15 @@ import org.plantaludum.mobileapp.features.settings.presentation.settings.Setting
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SettingsAction
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SettingsScreen
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SettingsState
+import org.plantaludum.mobileapp.features.settings.presentation.settings.settingsAppearanceTag
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.settings_about
 import plantaludum.shared.generated.resources.settings_about_title
 import plantaludum.shared.generated.resources.settings_account_line
+import plantaludum.shared.generated.resources.settings_appearance
+import plantaludum.shared.generated.resources.settings_appearance_dark
+import plantaludum.shared.generated.resources.settings_appearance_light
+import plantaludum.shared.generated.resources.settings_appearance_system
 import plantaludum.shared.generated.resources.settings_cd_close
 import plantaludum.shared.generated.resources.settings_create_account
 import plantaludum.shared.generated.resources.settings_credits
@@ -81,6 +92,8 @@ private class SettingsTexts {
     var createAccount = ""
     var logIn = ""
     var preferencesTitle = ""
+    var appearance = ""
+    var appearances = emptyMap<Appearance, String>()
     var usageStatistics = ""
     var usageStatisticsLine = ""
     var aboutTitle = ""
@@ -117,6 +130,12 @@ private class SettingsTexts {
         support = stringResource(Res.string.settings_support)
         supportLine = stringResource(Res.string.settings_support_line)
         preferencesTitle = stringResource(Res.string.settings_preferences_title)
+        appearance = stringResource(Res.string.settings_appearance)
+        appearances = mapOf(
+            Appearance.System to stringResource(Res.string.settings_appearance_system),
+            Appearance.Light to stringResource(Res.string.settings_appearance_light),
+            Appearance.Dark to stringResource(Res.string.settings_appearance_dark),
+        )
         usageStatistics = stringResource(Res.string.settings_usage_statistics)
         usageStatisticsLine = stringResource(Res.string.settings_usage_statistics_line)
         feedback = stringResource(Res.string.settings_feedback)
@@ -194,12 +213,74 @@ class SettingsScreenUiTest {
                 val tops = listOf(
                     onNodeWithTag(SETTINGS_ACCOUNT_CARD_TAG),
                     title,
+                    onNodeWithTag(SETTINGS_APPEARANCE_TAG),
                     onNodeWithTag(SETTINGS_USAGE_STATISTICS_TAG),
                     onNodeWithTag(SETTINGS_CREDITS_TAG),
                 ).map { it.fetchSemanticsNode().positionInRoot.y }
                 assertEquals(tops.sorted(), tops)
                 assertEquals(tops.size, tops.toSet().size)
             }
+        }
+    }
+
+    @Test
+    fun theAppearanceEntryIsReadWithTheAppearanceChosenAsAButtonForGuestsAndAccounts() {
+        listOf(guest, account).forEach { state ->
+            Appearance.entries.forEach { appearance ->
+                settingsTest(state.copy(appearance = appearance)) { texts, actions ->
+                    val entry = onNodeWithTag(SETTINGS_APPEARANCE_TAG).performScrollTo().assertIsEnabled().assertHasClickAction()
+                    assertEquals(listOf(texts.appearance, texts.appearances.getValue(appearance)), entry.spoken())
+                    assertEquals(Role.Button, entry.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Role))
+
+                    entry.performClick()
+                    assertEquals(listOf<SettingsAction>(SettingsAction.OnAppearanceClick), actions)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun theChoiceOfTheAppearanceOffersThreeRadioButtonsInOrderWithTheCurrentOneSelected() = settingsTest(
+        guest,
+        content = { AppearanceChoiceContent(selected = Appearance.Light, onAction = it) },
+    ) { texts, actions ->
+        val order = listOf(Appearance.System, Appearance.Light, Appearance.Dark)
+        val options = order.map { onNodeWithTag(settingsAppearanceTag(it)).assertIsDisplayed().assertHasClickAction() }
+
+        assertEquals(order.map { listOf(texts.appearances.getValue(it)) }, options.map { it.spoken() })
+        val configs = options.map { it.fetchSemanticsNode().config }
+        assertEquals(List(3) { Role.RadioButton }, configs.map { it.getOrNull(SemanticsProperties.Role) })
+        assertEquals(listOf(false, true, false), configs.map { it.getOrNull(SemanticsProperties.Selected) })
+        val tops = options.map { it.fetchSemanticsNode().positionInRoot.y }
+        assertEquals(tops.sorted(), tops)
+        assertTrue(onNodeWithText(texts.appearance).has(SemanticsProperties.Heading))
+
+        options.forEach { it.performClick() }
+        assertEquals(order.map { SettingsAction.OnAppearanceSelect(it) }, actions)
+    }
+
+    @Test
+    fun aTapOnTheAppearanceEntryShowsTheChoiceAndASelectionShowsTheNewLine() {
+        var state by mutableStateOf(guest.copy(appearance = Appearance.System))
+        settingsTest(guest, content = { onAction ->
+            SettingsScreen(state, onAction = { action ->
+                onAction(action)
+                if (action == SettingsAction.OnAppearanceClick) state = state.copy(isAppearanceChoiceOpen = true)
+            })
+            if (state.isAppearanceChoiceOpen) {
+                AppearanceChoiceContent(selected = state.appearance, onAction = { action ->
+                    onAction(action)
+                    if (action is SettingsAction.OnAppearanceSelect) state = state.copy(appearance = action.appearance, isAppearanceChoiceOpen = false)
+                })
+            }
+        }) { texts, actions ->
+            onNodeWithTag(settingsAppearanceTag(Appearance.Dark)).assertDoesNotExist()
+            onNodeWithTag(SETTINGS_APPEARANCE_TAG).performScrollTo().performClick()
+            onNodeWithTag(settingsAppearanceTag(Appearance.Dark)).performClick()
+
+            onNodeWithTag(settingsAppearanceTag(Appearance.Dark)).assertDoesNotExist()
+            assertEquals(listOf(texts.appearance, texts.appearances.getValue(Appearance.Dark)), onNodeWithTag(SETTINGS_APPEARANCE_TAG).spoken())
+            assertEquals(listOf(SettingsAction.OnAppearanceClick, SettingsAction.OnAppearanceSelect(Appearance.Dark)), actions)
         }
     }
 

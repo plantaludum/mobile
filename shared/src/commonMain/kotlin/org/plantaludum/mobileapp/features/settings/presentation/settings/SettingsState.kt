@@ -1,5 +1,7 @@
 package org.plantaludum.mobileapp.features.settings.presentation.settings
 
+import org.plantaludum.mobileapp.core.preferences.Appearance
+
 data class SettingsState(
     /** Null for a guest. */
     val account: SettingsAccount? = null,
@@ -13,6 +15,10 @@ data class SettingsState(
     val isSigningOut: Boolean = false,
     /** The stored answer to the consent to usage statistics: on only when it was accepted. */
     val usageStatistics: Boolean = false,
+    /** The stored appearance of the app. */
+    val appearance: Appearance = Appearance.System,
+    /** The choice between the appearances is shown. */
+    val isAppearanceChoiceOpen: Boolean = false,
 )
 
 data class SettingsAccount(
@@ -43,6 +49,11 @@ sealed interface SettingsAction {
     data object OnSignOutClick : SettingsAction
     data object OnSignOutDismiss : SettingsAction
     data object OnSignOutConfirm : SettingsAction
+
+    /** The "Appearance" entry: opens the choice. */
+    data object OnAppearanceClick : SettingsAction
+    data object OnAppearanceDismiss : SettingsAction
+    data class OnAppearanceSelect(val appearance: Appearance) : SettingsAction
     data class OnUsageStatisticsChange(val enabled: Boolean) : SettingsAction
 }
 

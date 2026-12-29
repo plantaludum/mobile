@@ -16,4 +16,9 @@ interface UserPreferences {
     val lastGameSettings: Flow<String?>
 
     suspend fun setLastGameSettings(settings: String)
+
+    /** The theme chosen for the app; [Appearance.System] until the user chooses another one. */
+    val appearance: Flow<Appearance>
+
+    suspend fun setAppearance(appearance: Appearance)
 }

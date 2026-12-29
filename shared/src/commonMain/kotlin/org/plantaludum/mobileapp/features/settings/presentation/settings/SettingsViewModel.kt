@@ -20,6 +20,7 @@ import org.plantaludum.mobileapp.core.auth.service.SessionRepository
 import org.plantaludum.mobileapp.core.auth.service.SignOutConfirmation
 import org.plantaludum.mobileapp.core.data.AccountAvatarSource
 import org.plantaludum.mobileapp.core.domain.AppVersion
+import org.plantaludum.mobileapp.core.preferences.AppAppearance
 
 class SettingsViewModel(
     private val profileSource: ProfileSource,
@@ -27,12 +28,14 @@ class SettingsViewModel(
     appVersion: AppVersion,
     private val consent: ConsentController,
     avatars: AccountAvatarSource,
+    private val appearance: AppAppearance,
 ) : ViewModel() {
 
     private val version = appVersion.name()
     private val authentication = AuthenticationAttempt()
     private val signOut = SignOutConfirmation(session)
     private val guestChoiceOpen = MutableStateFlow(false)
+    private val appearanceChoiceOpen = MutableStateFlow(false)
 
     /**
      * The account that is signing out. It stays on screen until the app leaves the main area,
@@ -65,6 +68,10 @@ class SettingsViewModel(
     }.combine(avatars.observe()) { state, avatarUrl ->
         // The account that is signing out keeps its avatar: the address is gone with its session.
         state.copy(account = state.account?.let { it.copy(avatarUrl = avatarUrl ?: it.avatarUrl) })
+    }.combine(appearance.appearance) { state, appearance ->
+        state.copy(appearance = appearance)
+    }.combine(appearanceChoiceOpen) { state, open ->
+        state.copy(isAppearanceChoiceOpen = open)
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000L),
@@ -72,6 +79,7 @@ class SettingsViewModel(
             account = profileSource.profile.value?.toAccount(),
             version = version,
             usageStatistics = consent.consent.value == Consent.Accepted,
+            appearance = appearance.appearance.value,
         ),
     )
 
@@ -84,6 +92,12 @@ class SettingsViewModel(
             SettingsAction.OnSignOutClick -> if (profileSource.profile.value != null) signOut.ask()
             SettingsAction.OnSignOutDismiss -> signOut.dismiss()
             SettingsAction.OnSignOutConfirm -> confirmSignOut()
+            SettingsAction.OnAppearanceClick -> appearanceChoiceOpen.value = true
+            SettingsAction.OnAppearanceDismiss -> appearanceChoiceOpen.value = false
+            is SettingsAction.OnAppearanceSelect -> viewModelScope.launch {
+                appearance.set(action.appearance)
+                appearanceChoiceOpen.value = false
+            }
             is SettingsAction.OnUsageStatisticsChange -> viewModelScope.launch {
                 if (action.enabled) consent.accept() else consent.refuse()
             }

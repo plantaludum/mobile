@@ -2,7 +2,7 @@
 
 A scenario drives a production screen root through the real ViewModel, repositories, generated
 SDK and Room database. Only the edges are replaced: the HTTP engine, the device network, the image loader, the
-session, the preferences, the clock and the analytics service. The same source runs on an Android emulator and on an
+session, the place of the preferences file, the clock and the analytics service. The same source runs on an Android emulator and on an
 iOS simulator.
 
 ## Run
@@ -140,8 +140,10 @@ Write an integration scenario for a user action that crosses layers.
 - **Texts**: read a translated label with `label(Res.string.x)` or `awaitText(Res.string.x)`,
   and a plural with `label(Res.plurals.x, quantity)`, after `setScreen`. Labels follow the locale of the device. Data from a fixture is matched
   literally. The API language is fixed to `TestApp.API_LANGUAGE`, a single preferred language.
-- **State**: every scenario starts anonymous, without token, with a network, at time 0, with fresh preferences,
-  an empty preferences file (`DataStore<Preferences>`, deleted on close) and an empty database.
+- **State**: every scenario starts anonymous, without token, with a network, at time 0, with an empty
+  preferences file (`DataStore<Preferences>`, deleted on close) and an empty database. The production
+  `UserPreferences` and `AppAppearance` run over that file: read `app.get<DataStore<Preferences>>()` to
+  check what a choice stored.
   Seed through the real DAO (`app.get<FavoriteDao>()`) before `setScreen`.
 - **Session**: the production `SessionRepository` runs over `TestSession` (`app.session`), which
   stands for the authentication server and the browser and starts signed out. Sign in with

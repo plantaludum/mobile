@@ -2,6 +2,8 @@ package org.plantaludum.mobileapp.integration.features.settings
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -19,14 +21,17 @@ import org.plantaludum.mobileapp.core.auth.service.SessionRepository
 import org.plantaludum.mobileapp.core.database.PlantaludumDatabase
 import org.plantaludum.mobileapp.core.database.fillEveryTable
 import org.plantaludum.mobileapp.core.database.tablesWithRows
+import org.plantaludum.mobileapp.core.preferences.Appearance
 import org.plantaludum.mobileapp.core.ui.components.SIGN_OUT_CANCEL_TAG
 import org.plantaludum.mobileapp.core.ui.components.SIGN_OUT_CONFIRM_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.account.ACCOUNT_DELETE_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.account.AccountScreenRoot
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_ACCOUNT_CARD_TAG
+import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_APPEARANCE_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_SIGN_OUT_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_USAGE_STATISTICS_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SettingsScreenRoot
+import org.plantaludum.mobileapp.features.settings.presentation.settings.settingsAppearanceTag
 import org.plantaludum.mobileapp.integration.harness.IntegrationTestScope
 import org.plantaludum.mobileapp.integration.harness.TestApp
 import org.plantaludum.mobileapp.integration.harness.accountProfileReplies
@@ -35,6 +40,8 @@ import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.account_member_since
 import plantaludum.shared.generated.resources.settings_about_title
 import plantaludum.shared.generated.resources.settings_account_line
+import plantaludum.shared.generated.resources.settings_appearance_dark
+import plantaludum.shared.generated.resources.settings_appearance_system
 import plantaludum.shared.generated.resources.settings_guest_line
 import plantaludum.shared.generated.resources.settings_guest_name
 import plantaludum.shared.generated.resources.settings_usage_statistics
@@ -88,6 +95,24 @@ class SettingsTest {
         onNodeWithTag(SETTINGS_USAGE_STATISTICS_TAG).performScrollTo().performClick()
         waitUntil { app.analytics.enabled }
         // A guest: the answer stays on the device.
+        awaitCalls(0)
+    }
+
+    @Test
+    fun aGuestSelectsTheDarkThemeWhichIsShownOnTheEntryAndKeptInThePreferences() = integrationTest {
+        setScreen { SettingsScreenRoot() }
+        awaitText(Res.string.settings_appearance_system)
+
+        onNodeWithTag(SETTINGS_APPEARANCE_TAG).performScrollTo().performClick()
+        waitUntil { onAllNodesWithTag(settingsAppearanceTag(Appearance.Dark)).fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithTag(settingsAppearanceTag(Appearance.System)).assertIsSelected()
+        onNodeWithTag(settingsAppearanceTag(Appearance.Dark)).assertIsNotSelected().performClick()
+
+        waitUntil { onAllNodesWithTag(settingsAppearanceTag(Appearance.Dark)).fetchSemanticsNodes().isEmpty() }
+        awaitText(Res.string.settings_appearance_dark)
+        awaitNoText(label(Res.string.settings_appearance_system))
+        assertEquals("dark", runBlocking { app.get<DataStore<Preferences>>().data.first() }[stringPreferencesKey("appearance")])
+        // The choice stays on the device.
         awaitCalls(0)
     }
 

@@ -1,6 +1,11 @@
 package org.plantaludum.mobileapp.app
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -20,10 +25,13 @@ import org.plantaludum.mobileapp.core.auth.service.SessionRepository
 import org.plantaludum.mobileapp.core.auth.model.SessionState
 import org.plantaludum.mobileapp.core.domain.AppVersion
 import org.plantaludum.mobileapp.core.network.ConnectionMonitor
+import org.plantaludum.mobileapp.core.preferences.AppAppearance
 import org.plantaludum.mobileapp.core.ui.components.LocalConnectionStatus
 import org.plantaludum.mobileapp.core.ui.createImageLoader
 import org.plantaludum.mobileapp.app.shell.AppShell
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
+import org.plantaludum.mobileapp.core.ui.theme.SystemBarsAppearance
+import org.plantaludum.mobileapp.core.ui.theme.isDark
 import org.plantaludum.mobileapp.features.onboarding.presentation.welcome.WelcomeScreenRoot
 import org.plantaludum.mobileapp.features.onboarding.presentation.welcome.WelcomeViewModel
 
@@ -34,7 +42,11 @@ fun App() {
 
     setSingletonImageLoaderFactory { context -> createImageLoader(context) }
 
-    PlantaludumTheme {
+    val appearance by koinInject<AppAppearance>().appearance.collectAsStateWithLifecycle()
+    val darkTheme = appearance.isDark(systemIsDark = isSystemInDarkTheme())
+    SystemBarsAppearance(appearance, darkTheme)
+
+    PlantaludumTheme(darkTheme = darkTheme) {
         val appEntry = koinInject<AppEntry>()
         val appVersion = koinInject<AppVersion>()
         // Only the first decision chooses the start destination. After it, the navigation reacts
@@ -44,14 +56,25 @@ fun App() {
         }
         val connectionStatus by koinInject<ConnectionMonitor>().status.collectAsStateWithLifecycle()
         CompositionLocalProvider(LocalConnectionStatus provides connectionStatus) {
-            when (start) {
-                // Neither the Welcome screen nor the main area may be shown before the decision.
-                null -> LoadingScreen(version = appVersion.name())
-                AppEntryPoint.Welcome -> AppNavHost(startDestination = Route.OnboardingGraph)
-                else -> AppNavHost(startDestination = Route.Main())
+            AppBackground {
+                when (start) {
+                    // Neither the Welcome screen nor the main area may be shown before the decision.
+                    null -> LoadingScreen(version = appVersion.name())
+                    AppEntryPoint.Welcome -> AppNavHost(startDestination = Route.OnboardingGraph)
+                    else -> AppNavHost(startDestination = Route.Main())
+                }
             }
         }
     }
+}
+
+/**
+ * The background of the theme under every screen. The window has the colour of the phone setting,
+ * which would show through a screen without a background and during a transition.
+ */
+@Composable
+internal fun AppBackground(content: @Composable () -> Unit) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content)
 }
 
 /** The onboarding and the main area, which it builds again after a sign-in made inside it. */

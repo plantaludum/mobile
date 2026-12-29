@@ -63,6 +63,9 @@ import org.plantaludum.mobileapp.core.network.ConnectionRestored
 import org.plantaludum.mobileapp.core.network.ConnectivityObserver
 import org.plantaludum.mobileapp.core.network.FakeConnectivityObserver
 import org.plantaludum.mobileapp.core.network.StatusProbe
+import org.plantaludum.mobileapp.core.preferences.AppAppearance
+import org.plantaludum.mobileapp.core.preferences.Appearance
+import org.plantaludum.mobileapp.core.preferences.DataStoreUserPreferences
 import org.plantaludum.mobileapp.core.preferences.UserPreferences
 import org.plantaludum.mobileapp.core.preferences.createPreferencesDataStore
 import org.plantaludum.mobileapp.core.ui.ImageCache
@@ -74,7 +77,6 @@ import org.plantaludum.mobileapp.features.favorites.di.favoritesModule
 import org.plantaludum.mobileapp.features.feedback.di.feedbackModule
 import org.plantaludum.mobileapp.features.`quiz-create`.di.quizCreateModule
 import org.plantaludum.mobileapp.features.`quiz-detail`.di.quizDetailModule
-import org.plantaludum.mobileapp.features.`quiz-play`.FakeUserPreferences
 import org.plantaludum.mobileapp.features.`quiz-play`.di.quizPlayModule
 import org.plantaludum.mobileapp.features.onboarding.di.onboardingModule
 import org.plantaludum.mobileapp.features.`my-quizzes`.di.myQuizzesModule
@@ -139,7 +141,9 @@ internal class TestApp(
         single<ProfileSource> { get<SessionRepository>() }
         single<AccessTokenSource> { get<SessionRepository>() }
         single<AccountAvatarSource> { StoredAccountAvatarSource(profileSource = get(), dao = get()) }
-        single<UserPreferences> { FakeUserPreferences() }
+        // The production preferences over the file of the scenario.
+        single<UserPreferences> { DataStoreUserPreferences(get()) }
+        single { AppAppearance(get(), initial = Appearance.System, scope = scope) }
         single { language }
         single { client }
         single { AccountGate(get<ProfileSource>()) { client.httpClient.clearAuthTokens() } }

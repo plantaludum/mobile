@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.map
 import org.plantaludum.mobileapp.core.domain.DataError
 import org.plantaludum.mobileapp.core.domain.EmptyResult
 import org.plantaludum.mobileapp.core.domain.Result
+import org.plantaludum.mobileapp.core.preferences.Appearance
 import org.plantaludum.mobileapp.core.preferences.UserPreferences
 import org.plantaludum.mobileapp.features.`quiz-detail`.domain.ObservationsAvailability
 import org.plantaludum.mobileapp.features.`quiz-detail`.domain.QuizDetail
@@ -81,6 +82,9 @@ internal class FakeUserPreferences(lastGameSettings: String? = null) : UserPrefe
     override suspend fun setLastGameSettings(settings: String) {
         stored.value = settings
     }
+
+    override val appearance: Flow<Appearance> = MutableStateFlow(Appearance.System)
+    override suspend fun setAppearance(appearance: Appearance) = Unit
 }
 
 internal enum class Played { RIGHT, WRONG, SKIPPED, TIME_UP, NOT_SHOWN }
