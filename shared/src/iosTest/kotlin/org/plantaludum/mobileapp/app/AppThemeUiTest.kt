@@ -37,6 +37,7 @@ import org.plantaludum.mobileapp.core.network.StatusProbe
 import org.plantaludum.mobileapp.core.preferences.AppAppearance
 import org.plantaludum.mobileapp.core.preferences.Appearance
 import org.plantaludum.mobileapp.core.preferences.FakeAppearancePreferences
+import org.plantaludum.mobileapp.core.preferences.UserPreferences
 import org.plantaludum.mobileapp.core.preferences.readAppearanceBlocking
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
 import org.plantaludum.mobileapp.core.ui.theme.backgroundDark
@@ -69,6 +70,7 @@ class AppThemeUiTest {
         val koin = koinApplication {
             modules(
                 module {
+                    single<UserPreferences> { preferences }
                     single { AppAppearance(preferences, preferences.readAppearanceBlocking(), scope) }
                     single { AppEntry(testSessionRepository(TestAuthenticator(), scope), undecided) }
                     single { AppVersion { "1.2.0" } }

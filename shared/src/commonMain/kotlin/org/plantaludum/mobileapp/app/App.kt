@@ -26,7 +26,10 @@ import org.plantaludum.mobileapp.core.auth.model.SessionState
 import org.plantaludum.mobileapp.core.domain.AppVersion
 import org.plantaludum.mobileapp.core.network.ConnectionMonitor
 import org.plantaludum.mobileapp.core.preferences.AppAppearance
+import org.plantaludum.mobileapp.core.preferences.PlantNameDisplay
+import org.plantaludum.mobileapp.core.preferences.UserPreferences
 import org.plantaludum.mobileapp.core.ui.components.LocalConnectionStatus
+import org.plantaludum.mobileapp.core.ui.components.LocalPlantNameDisplay
 import org.plantaludum.mobileapp.core.ui.createImageLoader
 import org.plantaludum.mobileapp.app.shell.AppShell
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
@@ -56,16 +59,28 @@ fun App() {
         }
         val connectionStatus by koinInject<ConnectionMonitor>().status.collectAsStateWithLifecycle()
         CompositionLocalProvider(LocalConnectionStatus provides connectionStatus) {
-            AppBackground {
-                when (start) {
-                    // Neither the Welcome screen nor the main area may be shown before the decision.
-                    null -> LoadingScreen(version = appVersion.name())
-                    AppEntryPoint.Welcome -> AppNavHost(startDestination = Route.OnboardingGraph)
-                    else -> AppNavHost(startDestination = Route.Main())
+            ProvidePlantNameDisplay {
+                AppBackground {
+                    when (start) {
+                        // Neither the Welcome screen nor the main area may be shown before the decision.
+                        null -> LoadingScreen(version = appVersion.name())
+                        AppEntryPoint.Welcome -> AppNavHost(startDestination = Route.OnboardingGraph)
+                        else -> AppNavHost(startDestination = Route.Main())
+                    }
                 }
             }
         }
     }
+}
+
+/**
+ * Gives the stored choice of the species names to every screen of [content]. Reading it above the
+ * navigation redraws the screens of the back stack too, and loads nothing again.
+ */
+@Composable
+internal fun ProvidePlantNameDisplay(content: @Composable () -> Unit) {
+    val display by koinInject<UserPreferences>().plantNameDisplay.collectAsStateWithLifecycle(PlantNameDisplay.BOTH)
+    CompositionLocalProvider(LocalPlantNameDisplay provides display, content = content)
 }
 
 /**

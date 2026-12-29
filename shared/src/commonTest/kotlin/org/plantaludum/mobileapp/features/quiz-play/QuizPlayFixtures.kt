@@ -7,6 +7,7 @@ import org.plantaludum.mobileapp.core.domain.DataError
 import org.plantaludum.mobileapp.core.domain.EmptyResult
 import org.plantaludum.mobileapp.core.domain.Result
 import org.plantaludum.mobileapp.core.preferences.Appearance
+import org.plantaludum.mobileapp.core.preferences.PlantNameDisplay
 import org.plantaludum.mobileapp.core.preferences.UserPreferences
 import org.plantaludum.mobileapp.features.`quiz-detail`.domain.ObservationsAvailability
 import org.plantaludum.mobileapp.features.`quiz-detail`.domain.QuizDetail
@@ -85,6 +86,8 @@ internal class FakeUserPreferences(lastGameSettings: String? = null) : UserPrefe
 
     override val appearance: Flow<Appearance> = MutableStateFlow(Appearance.System)
     override suspend fun setAppearance(appearance: Appearance) = Unit
+    override val plantNameDisplay: Flow<PlantNameDisplay> = MutableStateFlow(PlantNameDisplay.BOTH)
+    override suspend fun setPlantNameDisplay(display: PlantNameDisplay) = Unit
 }
 
 internal enum class Played { RIGHT, WRONG, SKIPPED, TIME_UP, NOT_SHOWN }

@@ -21,4 +21,9 @@ interface UserPreferences {
     val appearance: Flow<Appearance>
 
     suspend fun setAppearance(appearance: Appearance)
+
+    /** The names shown for a plant outside a game; [PlantNameDisplay.BOTH] until the user chooses another one. */
+    val plantNameDisplay: Flow<PlantNameDisplay>
+
+    suspend fun setPlantNameDisplay(display: PlantNameDisplay)
 }

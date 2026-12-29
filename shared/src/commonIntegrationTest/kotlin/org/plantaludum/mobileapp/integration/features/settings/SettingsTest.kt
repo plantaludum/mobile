@@ -143,7 +143,9 @@ class SettingsTest {
         assertEquals(1, app.session.serverLogouts)
         assertNull(app.session.tokens)
         assertEquals(DURABLE_TABLES, runBlocking { database.tablesWithRows() })
-        // The account stays on screen until the app leaves the main area.
+        // The account stays on screen until the app leaves the main area. Its card is at the top,
+        // which the scroll to "Sign out" can move out of view.
+        onNodeWithTag(SETTINGS_ACCOUNT_CARD_TAG).performScrollTo()
         awaitText("alex")
         awaitCalls(0)
     }

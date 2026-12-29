@@ -24,12 +24,14 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
 import org.jetbrains.compose.resources.stringResource
 import org.plantaludum.mobileapp.core.preferences.Appearance
+import org.plantaludum.mobileapp.core.preferences.PlantNameDisplay
 import org.plantaludum.mobileapp.core.ui.components.SIGN_OUT_CANCEL_TAG
 import org.plantaludum.mobileapp.core.ui.components.SIGN_OUT_CONFIRM_TAG
 import org.plantaludum.mobileapp.core.ui.components.SignOutDialog
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
 import org.plantaludum.mobileapp.features.settings.presentation.settings.AppearanceChoiceContent
 import org.plantaludum.mobileapp.features.settings.presentation.settings.GuestChoiceContent
+import org.plantaludum.mobileapp.features.settings.presentation.settings.PlantNamesChoiceContent
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_ABOUT_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_ACCOUNT_CARD_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_APPEARANCE_TAG
@@ -37,6 +39,7 @@ import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTING
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_CREDITS_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_FEEDBACK_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_LOG_IN_TAG
+import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_PLANT_NAMES_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_PRIVACY_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_SIGN_OUT_TAG
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SETTINGS_SUPPORT_TAG
@@ -46,6 +49,7 @@ import org.plantaludum.mobileapp.features.settings.presentation.settings.Setting
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SettingsScreen
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SettingsState
 import org.plantaludum.mobileapp.features.settings.presentation.settings.settingsAppearanceTag
+import org.plantaludum.mobileapp.features.settings.presentation.settings.settingsPlantNamesTag
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.settings_about
 import plantaludum.shared.generated.resources.settings_about_title
@@ -61,6 +65,13 @@ import plantaludum.shared.generated.resources.settings_credits_line
 import plantaludum.shared.generated.resources.settings_feedback
 import plantaludum.shared.generated.resources.settings_feedback_line
 import plantaludum.shared.generated.resources.settings_guest_line
+import plantaludum.shared.generated.resources.settings_plant_names
+import plantaludum.shared.generated.resources.settings_plant_names_both
+import plantaludum.shared.generated.resources.settings_plant_names_both_line
+import plantaludum.shared.generated.resources.settings_plant_names_common
+import plantaludum.shared.generated.resources.settings_plant_names_common_line
+import plantaludum.shared.generated.resources.settings_plant_names_scientific
+import plantaludum.shared.generated.resources.settings_plant_names_scientific_line
 import plantaludum.shared.generated.resources.settings_preferences_title
 import plantaludum.shared.generated.resources.settings_usage_statistics
 import plantaludum.shared.generated.resources.settings_usage_statistics_line
@@ -94,6 +105,9 @@ private class SettingsTexts {
     var preferencesTitle = ""
     var appearance = ""
     var appearances = emptyMap<Appearance, String>()
+    var plantNames = ""
+    var plantNamesLabels = emptyMap<PlantNameDisplay, String>()
+    var plantNamesLines = emptyMap<PlantNameDisplay, String>()
     var usageStatistics = ""
     var usageStatisticsLine = ""
     var aboutTitle = ""
@@ -135,6 +149,17 @@ private class SettingsTexts {
             Appearance.System to stringResource(Res.string.settings_appearance_system),
             Appearance.Light to stringResource(Res.string.settings_appearance_light),
             Appearance.Dark to stringResource(Res.string.settings_appearance_dark),
+        )
+        plantNames = stringResource(Res.string.settings_plant_names)
+        plantNamesLabels = mapOf(
+            PlantNameDisplay.BOTH to stringResource(Res.string.settings_plant_names_both),
+            PlantNameDisplay.COMMON to stringResource(Res.string.settings_plant_names_common),
+            PlantNameDisplay.SCIENTIFIC to stringResource(Res.string.settings_plant_names_scientific),
+        )
+        plantNamesLines = mapOf(
+            PlantNameDisplay.BOTH to stringResource(Res.string.settings_plant_names_both_line),
+            PlantNameDisplay.COMMON to stringResource(Res.string.settings_plant_names_common_line),
+            PlantNameDisplay.SCIENTIFIC to stringResource(Res.string.settings_plant_names_scientific_line),
         )
         usageStatistics = stringResource(Res.string.settings_usage_statistics)
         usageStatisticsLine = stringResource(Res.string.settings_usage_statistics_line)
@@ -214,6 +239,7 @@ class SettingsScreenUiTest {
                     onNodeWithTag(SETTINGS_ACCOUNT_CARD_TAG),
                     title,
                     onNodeWithTag(SETTINGS_APPEARANCE_TAG),
+                    onNodeWithTag(SETTINGS_PLANT_NAMES_TAG),
                     onNodeWithTag(SETTINGS_USAGE_STATISTICS_TAG),
                     onNodeWithTag(SETTINGS_CREDITS_TAG),
                 ).map { it.fetchSemanticsNode().positionInRoot.y }
@@ -281,6 +307,103 @@ class SettingsScreenUiTest {
             onNodeWithTag(settingsAppearanceTag(Appearance.Dark)).assertDoesNotExist()
             assertEquals(listOf(texts.appearance, texts.appearances.getValue(Appearance.Dark)), onNodeWithTag(SETTINGS_APPEARANCE_TAG).spoken())
             assertEquals(listOf(SettingsAction.OnAppearanceClick, SettingsAction.OnAppearanceSelect(Appearance.Dark)), actions)
+        }
+    }
+
+    @Test
+    fun theSpeciesNamesEntryIsReadWithTheCurrentChoiceAsAButtonForGuestsAndAccounts() {
+        listOf(guest, account).forEach { state ->
+            PlantNameDisplay.entries.forEach { display ->
+                settingsTest(state.copy(plantNameDisplay = display)) { texts, actions ->
+                    val entry = onNodeWithTag(SETTINGS_PLANT_NAMES_TAG).performScrollTo().assertIsEnabled().assertHasClickAction()
+                    assertEquals(listOf(texts.plantNames, texts.plantNamesLabels.getValue(display)), entry.spoken())
+                    assertEquals(Role.Button, entry.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Role))
+                    assertFalse(entry.has(SemanticsProperties.Disabled))
+
+                    entry.performClick()
+                    assertEquals(listOf<SettingsAction>(SettingsAction.OnPlantNamesClick), actions)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun theSpeciesNamesEntryReadsBothUntilAChoiceIsMadeInFrenchOrInEnglish() = settingsTest(guest) { texts, _ ->
+        val spoken = onNodeWithTag(SETTINGS_PLANT_NAMES_TAG).performScrollTo().spoken()
+        assertTrue(spoken == listOf("Species names", "Both") || spoken == listOf("Noms des espèces", "Les deux"), "$spoken")
+        assertEquals(listOf(texts.plantNames, texts.plantNamesLabels.getValue(PlantNameDisplay.BOTH)), spoken)
+    }
+
+    @Test
+    fun theChoiceOfTheSpeciesNamesOffersThreeRadioButtonsInOrderEachWithItsLineAndTheCurrentOneSelected() {
+        val order = listOf(PlantNameDisplay.BOTH, PlantNameDisplay.COMMON, PlantNameDisplay.SCIENTIFIC)
+        order.forEachIndexed { current, selected ->
+            settingsTest(guest, content = { PlantNamesChoiceContent(selected = selected, onAction = it) }) { texts, actions ->
+                val options = order.map { onNodeWithTag(settingsPlantNamesTag(it)).assertIsDisplayed().assertHasClickAction() }
+
+                // A screen reader reads the title of an option, then its line, whichever option is the current one.
+                assertEquals(
+                    order.map { listOf(texts.plantNamesLabels.getValue(it), texts.plantNamesLines.getValue(it)) },
+                    options.map { it.spoken() },
+                )
+                val configs = options.map { it.fetchSemanticsNode().config }
+                assertEquals(List(3) { Role.RadioButton }, configs.map { it.getOrNull(SemanticsProperties.Role) })
+                assertEquals(List(3) { it == current }, configs.map { it.getOrNull(SemanticsProperties.Selected) })
+                val tops = options.map { it.fetchSemanticsNode().positionInRoot.y }
+                assertEquals(tops.sorted(), tops)
+                assertTrue(onNodeWithText(texts.plantNames).has(SemanticsProperties.Heading))
+
+                options.forEach { it.performClick() }
+                assertEquals(order.map { SettingsAction.OnPlantNamesChange(it) }, actions)
+            }
+        }
+    }
+
+    @Test
+    fun theLinesOfTheChoiceOfTheSpeciesNamesReadAsTheSpecSaysInFrenchOrInEnglish() = settingsTest(
+        guest,
+        content = { PlantNamesChoiceContent(selected = PlantNameDisplay.BOTH, onAction = it) },
+    ) { texts, _ ->
+        val lines = PlantNameDisplay.entries.map { texts.plantNamesLines.getValue(it) }
+        assertTrue(
+            lines == listOf(
+                "Common name and scientific name",
+                "The scientific name is shown when a species has no common name",
+                "Scientific name only",
+            ) || lines == listOf(
+                "Nom commun et nom scientifique",
+                "Le nom scientifique est affiché quand une espèce n’a pas de nom commun",
+                "Nom scientifique uniquement",
+            ),
+            "$lines",
+        )
+    }
+
+    @Test
+    fun aTapOnTheSpeciesNamesEntryShowsTheChoiceAndAChangeShowsTheNewLine() {
+        var state by mutableStateOf(guest)
+        settingsTest(guest, content = { onAction ->
+            SettingsScreen(state, onAction = { action ->
+                onAction(action)
+                if (action == SettingsAction.OnPlantNamesClick) state = state.copy(isPlantNamesChoiceOpen = true)
+            })
+            if (state.isPlantNamesChoiceOpen) {
+                PlantNamesChoiceContent(selected = state.plantNameDisplay, onAction = { action ->
+                    onAction(action)
+                    if (action is SettingsAction.OnPlantNamesChange) state = state.copy(plantNameDisplay = action.display, isPlantNamesChoiceOpen = false)
+                })
+            }
+        }) { texts, actions ->
+            onNodeWithTag(settingsPlantNamesTag(PlantNameDisplay.SCIENTIFIC)).assertDoesNotExist()
+            onNodeWithTag(SETTINGS_PLANT_NAMES_TAG).performScrollTo().performClick()
+            onNodeWithTag(settingsPlantNamesTag(PlantNameDisplay.SCIENTIFIC)).performClick()
+
+            onNodeWithTag(settingsPlantNamesTag(PlantNameDisplay.SCIENTIFIC)).assertDoesNotExist()
+            assertEquals(
+                listOf(texts.plantNames, texts.plantNamesLabels.getValue(PlantNameDisplay.SCIENTIFIC)),
+                onNodeWithTag(SETTINGS_PLANT_NAMES_TAG).spoken(),
+            )
+            assertEquals(listOf(SettingsAction.OnPlantNamesClick, SettingsAction.OnPlantNamesChange(PlantNameDisplay.SCIENTIFIC)), actions)
         }
     }
 

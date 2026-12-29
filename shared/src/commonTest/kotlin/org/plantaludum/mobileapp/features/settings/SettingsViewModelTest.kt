@@ -31,6 +31,7 @@ import org.plantaludum.mobileapp.core.domain.AppVersion
 import org.plantaludum.mobileapp.core.preferences.AppAppearance
 import org.plantaludum.mobileapp.core.preferences.Appearance
 import org.plantaludum.mobileapp.core.preferences.FakeAppearancePreferences
+import org.plantaludum.mobileapp.core.preferences.PlantNameDisplay
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SettingsAccount
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SettingsAction
 import org.plantaludum.mobileapp.features.settings.presentation.settings.SettingsEvent
@@ -89,7 +90,7 @@ class SettingsViewModelTest {
         )
         settle()
         val appearance = AppAppearance(preferences, preferences.stored.value, backgroundScope)
-        val viewModel = SettingsViewModel(session, session, AppVersion { "1.2.0" }, consent, avatars, appearance)
+        val viewModel = SettingsViewModel(session, session, AppVersion { "1.2.0" }, consent, avatars, appearance, preferences)
         backgroundScope.launch { viewModel.state.collect {} }
         backgroundScope.launch { viewModel.events.collect { events += it } }
         settle()
@@ -342,6 +343,56 @@ class SettingsViewModelTest {
 
         assertFalse(viewModel.state.value.usageStatistics)
         assertFalse(analytics.enabled)
+    }
+
+    @Test
+    fun theStoredChoiceOfTheSpeciesNamesIsShownToAGuestAndToAnAccount() = runTest(dispatcher) {
+        assertEquals(PlantNameDisplay.BOTH, viewModel().state.value.plantNameDisplay)
+        preferences.storedPlantNameDisplay.value = PlantNameDisplay.SCIENTIFIC
+
+        assertEquals(PlantNameDisplay.SCIENTIFIC, viewModel().state.value.plantNameDisplay)
+        assertEquals(PlantNameDisplay.SCIENTIFIC, viewModel(signedIn = true).state.value.plantNameDisplay)
+    }
+
+    @Test
+    fun aChangeOfTheSpeciesNamesIsStoredAndClosesTheChoice() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        viewModel.onAction(SettingsAction.OnPlantNamesClick)
+        settle()
+        assertEquals(SettingsState(version = "1.2.0", isPlantNamesChoiceOpen = true), viewModel.state.value)
+
+        viewModel.onAction(SettingsAction.OnPlantNamesChange(PlantNameDisplay.COMMON))
+        settle()
+
+        assertEquals(PlantNameDisplay.COMMON, preferences.storedPlantNameDisplay.value)
+        assertEquals(SettingsState(version = "1.2.0", plantNameDisplay = PlantNameDisplay.COMMON), viewModel.state.value)
+    }
+
+    @Test
+    fun aDismissedChoiceOfTheSpeciesNamesStoresNothing() = runTest(dispatcher) {
+        preferences.storedPlantNameDisplay.value = PlantNameDisplay.SCIENTIFIC
+        val viewModel = viewModel()
+
+        viewModel.onAction(SettingsAction.OnPlantNamesClick)
+        settle()
+        viewModel.onAction(SettingsAction.OnPlantNamesDismiss)
+        settle()
+
+        assertEquals(SettingsState(version = "1.2.0", plantNameDisplay = PlantNameDisplay.SCIENTIFIC), viewModel.state.value)
+        assertEquals(PlantNameDisplay.SCIENTIFIC, preferences.storedPlantNameDisplay.value)
+    }
+
+    @Test
+    fun aChangeOfTheSpeciesNamesThatCannotBeStoredShowsTheStoredChoice() = runTest(dispatcher) {
+        preferences.storedPlantNameDisplay.value = PlantNameDisplay.COMMON
+        preferences.failing = true
+        val viewModel = viewModel()
+
+        viewModel.onAction(SettingsAction.OnPlantNamesClick)
+        viewModel.onAction(SettingsAction.OnPlantNamesChange(PlantNameDisplay.SCIENTIFIC))
+        settle()
+
+        assertEquals(SettingsState(version = "1.2.0", plantNameDisplay = PlantNameDisplay.COMMON), viewModel.state.value)
     }
 
     @Test

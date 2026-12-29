@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,6 +44,8 @@ import com.composables.icons.lucide.Database
 import com.composables.icons.lucide.Earth
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
+import org.plantaludum.mobileapp.core.domain.PlantNames
+import org.plantaludum.mobileapp.core.domain.plantNames
 import org.plantaludum.mobileapp.core.i18n.LocaleFormatter
 import org.plantaludum.mobileapp.features.`quiz-detail`.domain.ObservationsAvailability
 import org.plantaludum.mobileapp.features.`quiz-detail`.domain.QuizDetailSpecies
@@ -53,7 +54,8 @@ import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.InfoRow
 import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.observationRows
 import org.plantaludum.mobileapp.features.explore.domain.displayImageUrl
 import org.plantaludum.mobileapp.core.ui.components.ImageAttribution
-import org.plantaludum.mobileapp.features.explore.presentation.feed.components.vernacularLineText
+import org.plantaludum.mobileapp.core.ui.components.LocalPlantNameDisplay
+import org.plantaludum.mobileapp.core.ui.components.PlantNameLines
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.detail_images_loading
 import plantaludum.shared.generated.resources.detail_info_hide
@@ -75,22 +77,12 @@ fun SpeciesDetailCard(
     formatter: LocaleFormatter,
     modifier: Modifier = Modifier,
 ) {
+    val display = LocalPlantNameDisplay.current
+    // A taxon that the API does not know has no name: its id takes the line of the scientific name.
+    val names = plantNames(species.vernacularName, species.scientificName, display)
+        ?: PlantNames(first = species.taxonId, firstIsScientific = true)
     Column(modifier = modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = vernacularLineText(species.vernacularName?.takeIf { it.isNotBlank() }).replaceFirstChar(Char::titlecase),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = species.scientificName ?: species.displayName,
-                style = MaterialTheme.typography.bodyMedium,
-                fontStyle = FontStyle.Italic,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
+        PlantNameLines(names, display, modifier = Modifier.padding(horizontal = 16.dp))
         when {
             species.availability == ObservationsAvailability.PENDING -> PendingImages()
             species.observations.isEmpty() -> ImageUnavailable()
@@ -99,7 +91,7 @@ fun SpeciesDetailCard(
                 contentPadding = PaddingValues(horizontal = 16.dp),
             ) {
                 items(species.observations, key = { it.id }) { observation ->
-                    ObservationImageCard(observation, species.displayName, formatter)
+                    ObservationImageCard(observation, names.first, formatter)
                 }
             }
         }

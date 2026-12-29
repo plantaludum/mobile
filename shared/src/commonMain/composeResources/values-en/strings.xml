@@ -464,6 +464,13 @@
     <string name="settings_appearance_system">System theme</string>
     <string name="settings_appearance_light">Light theme</string>
     <string name="settings_appearance_dark">Dark theme</string>
+    <string name="settings_plant_names">Species names</string>
+    <string name="settings_plant_names_both">Both</string>
+    <string name="settings_plant_names_both_line">Common name and scientific name</string>
+    <string name="settings_plant_names_common">Common names</string>
+    <string name="settings_plant_names_common_line">The scientific name is shown when a species has no common name</string>
+    <string name="settings_plant_names_scientific">Scientific names</string>
+    <string name="settings_plant_names_scientific_line">Scientific name only</string>
     <string name="settings_usage_statistics">Usage statistics</string>
     <string name="settings_usage_statistics_line">Send anonymous usage statistics</string>
 

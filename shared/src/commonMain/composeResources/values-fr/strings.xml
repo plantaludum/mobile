@@ -464,6 +464,13 @@
     <string name="settings_appearance_system">Thème du système</string>
     <string name="settings_appearance_light">Thème clair</string>
     <string name="settings_appearance_dark">Thème sombre</string>
+    <string name="settings_plant_names">Noms des espèces</string>
+    <string name="settings_plant_names_both">Les deux</string>
+    <string name="settings_plant_names_both_line">Nom commun et nom scientifique</string>
+    <string name="settings_plant_names_common">Noms communs</string>
+    <string name="settings_plant_names_common_line">Le nom scientifique est affiché quand une espèce n’a pas de nom commun</string>
+    <string name="settings_plant_names_scientific">Noms scientifiques</string>
+    <string name="settings_plant_names_scientific_line">Nom scientifique uniquement</string>
     <string name="settings_usage_statistics">Statistiques d’utilisation</string>
     <string name="settings_usage_statistics_line">Envoyer des statistiques d’utilisation anonymes</string>
 

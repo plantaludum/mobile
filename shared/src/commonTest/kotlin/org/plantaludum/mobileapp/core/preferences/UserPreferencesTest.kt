@@ -108,6 +108,47 @@ class UserPreferencesTest {
         }
     }
 
+    @Test
+    fun bothNamesAreShownAtFirstAndEachChoiceOfTheSpeciesNamesSurvivesARestart() = runTest {
+        onStore { assertEquals(PlantNameDisplay.BOTH, DataStoreUserPreferences(it).plantNameDisplay.first()) }
+        listOf(PlantNameDisplay.SCIENTIFIC, PlantNameDisplay.COMMON, PlantNameDisplay.BOTH).forEach { choice ->
+            onStore { DataStoreUserPreferences(it).setPlantNameDisplay(choice) }
+            onStore { assertEquals(choice, DataStoreUserPreferences(it).plantNameDisplay.first()) }
+        }
+    }
+
+    @Test
+    fun theChoiceOfTheSpeciesNamesIsStoredAsTheNameOfTheValue() = runTest {
+        onStore { store ->
+            DataStoreUserPreferences(store).setPlantNameDisplay(PlantNameDisplay.SCIENTIFIC)
+            assertEquals("SCIENTIFIC", store.data.first()[stringPreferencesKey("plant_name_display")])
+        }
+    }
+
+    @Test
+    fun anUnknownChoiceOfTheSpeciesNamesReadsAsBoth() = runTest {
+        onStore { store ->
+            store.edit { it[stringPreferencesKey("plant_name_display")] = "LATIN" }
+            assertEquals(PlantNameDisplay.BOTH, DataStoreUserPreferences(store).plantNameDisplay.first())
+        }
+    }
+
+    @Test
+    fun aChoiceOfTheSpeciesNamesThatCannotBeWrittenLeavesTheStoredOne() = runTest {
+        onStore { store ->
+            DataStoreUserPreferences(store).setPlantNameDisplay(PlantNameDisplay.COMMON)
+            val full = object : DataStore<Preferences> {
+                override val data = store.data
+                override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences) = throw IOException("storage full")
+            }
+            val preferences = DataStoreUserPreferences(full)
+
+            preferences.setPlantNameDisplay(PlantNameDisplay.SCIENTIFIC)
+
+            assertEquals(PlantNameDisplay.COMMON, preferences.plantNameDisplay.first())
+        }
+    }
+
     /** Opens the file, then closes it, because it accepts a new instance only after that. */
     private suspend fun onStore(use: suspend (DataStore<Preferences>) -> Unit) {
         val scope = CoroutineScope(Dispatchers.Default + Job())

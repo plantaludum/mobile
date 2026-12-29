@@ -18,13 +18,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
+import org.plantaludum.mobileapp.core.domain.PlantNames
+import org.plantaludum.mobileapp.core.domain.plantNames
 import org.plantaludum.mobileapp.core.ui.components.ImageAttribution
+import org.plantaludum.mobileapp.core.ui.components.LocalPlantNameDisplay
+import org.plantaludum.mobileapp.core.ui.components.PlantNameLines
 import coil3.compose.rememberAsyncImagePainter
 import org.jetbrains.compose.resources.stringResource
 import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
@@ -33,15 +35,12 @@ import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.feed_image_unavailable
 
 /**
- * A single plant preview inside a [QuizCard]'s horizontal carousel: scientific name (italic),
- * vernacular name when known (the fallback is the scientific name alone), the cover
- * image and its mandatory attribution.
+ * A single plant preview inside a [QuizCard]'s horizontal carousel: the names of the plant as
+ * chosen in the settings ([LocalPlantNameDisplay]), the cover image and its mandatory attribution.
  *
  * The name block and the image area keep a constant height so the images line up from one card
  * to the next (side by side in a carousel, and down the feed):
- * - the vernacular line is always rendered, with a blank placeholder when the species has no
- *   name, so a 2-line card is never followed by a 1-line one; its style line height follows
- *   font scaling, and `maxLines = 1` stops a long name from growing the block again;
+ * - [PlantNameLines] has the same number of lines for every plant;
  * - the image area always keeps its height. It says "image unavailable" when the API has no
  *   preview for the taxon (currently a data gap: not every taxon has ingested observations) or
  *   when the download fails, so an empty box is never mistaken for a loading bug.
@@ -51,32 +50,15 @@ fun QuizSpeciesCard(
     species: QuizSpecies,
     modifier: Modifier = Modifier,
 ) {
-    val vernacular = species.vernacularName?.takeIf { it.isNotBlank() }
+    val display = LocalPlantNameDisplay.current
+    val names = plantNames(species.vernacularName, species.scientificName, display)
+        ?: PlantNames(first = species.scientificName, firstIsScientific = true)
 
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = vernacularLineText(vernacular).replaceFirstChar(Char::titlecase),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                // One line max: a long vernacular must not make this card taller than its
-                // neighbours and push its image out of line.
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = species.scientificName,
-                style = MaterialTheme.typography.bodyMedium,
-                fontStyle = FontStyle.Italic,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
+        PlantNameLines(names, display, modifier = Modifier.padding(horizontal = 16.dp))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -92,7 +74,7 @@ fun QuizSpeciesCard(
                 val state by painter.state.collectAsState()
                 Image(
                     painter = painter,
-                    contentDescription = species.displayName,
+                    contentDescription = names.first,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -118,14 +100,6 @@ private fun ImageUnavailable() {
         modifier = Modifier.padding(horizontal = 16.dp),
     )
 }
-
-/**
- * Text for the vernacular slot: the name, or a single space when there is none, so the line
- * always occupies the style's line height and the image below starts at the same y on every
- * card. A space (rather than an empty string) is what makes Text measure one line.
- */
-internal fun vernacularLineText(vernacularName: String?): String =
-    vernacularName?.takeIf { it.isNotBlank() } ?: " "
 
 @Preview
 @Composable

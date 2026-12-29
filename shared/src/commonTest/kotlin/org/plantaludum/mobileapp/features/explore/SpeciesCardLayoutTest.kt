@@ -1,6 +1,6 @@
 package org.plantaludum.mobileapp.features.explore.presentation.feed
 
-import org.plantaludum.mobileapp.features.explore.presentation.feed.components.vernacularLineText
+import org.plantaludum.mobileapp.core.ui.components.nameLineText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -14,15 +14,15 @@ class SpeciesCardLayoutTest {
 
     @Test
     fun theVernacularLineIsAlwaysNonEmptySoImagesStayAligned() {
-        assertEquals(" ", vernacularLineText(null))
-        assertEquals(" ", vernacularLineText("  "))
-        assertEquals("Pâquerette", vernacularLineText("Pâquerette"))
+        assertEquals(" ", nameLineText(null))
+        assertEquals(" ", nameLineText("  "))
+        assertEquals("Pâquerette", nameLineText("Pâquerette"))
     }
 
     @Test
     fun thePlaceholderIsARealSpaceCharacter() {
         // Not an empty string: Text would then measure zero height and the image would move up.
-        val placeholder = vernacularLineText(null)
+        val placeholder = nameLineText(null)
         assertTrue(placeholder.isNotEmpty())
         assertTrue(placeholder.isBlank())
     }

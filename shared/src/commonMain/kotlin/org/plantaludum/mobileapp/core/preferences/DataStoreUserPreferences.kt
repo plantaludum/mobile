@@ -48,6 +48,10 @@ class DataStoreUserPreferences(private val dataStore: DataStore<Preferences>) : 
         .map { it[APPEARANCE].toAppearance() }
         .distinctUntilChanged()
 
+    override val plantNameDisplay: Flow<PlantNameDisplay> = preferences
+        .map { it[PLANT_NAME_DISPLAY].toPlantNameDisplay() }
+        .distinctUntilChanged()
+
     override suspend fun setShowSpeciesPhotos(show: Boolean) {
         save("The photo preference was not saved") { it[SHOW_SPECIES_PHOTOS] = show }
     }
@@ -58,6 +62,10 @@ class DataStoreUserPreferences(private val dataStore: DataStore<Preferences>) : 
 
     override suspend fun setAppearance(appearance: Appearance) {
         save("The appearance was not saved") { it[APPEARANCE] = appearance.toText() }
+    }
+
+    override suspend fun setPlantNameDisplay(display: PlantNameDisplay) {
+        save("The choice of the species names was not saved") { it[PLANT_NAME_DISPLAY] = display.toText() }
     }
 
     private suspend fun save(failure: String, change: (MutablePreferences) -> Unit) {
@@ -85,9 +93,20 @@ class DataStoreUserPreferences(private val dataStore: DataStore<Preferences>) : 
     private fun String?.toAppearance(): Appearance =
         Appearance.entries.firstOrNull { it.toText() == this } ?: Appearance.System
 
+    private fun PlantNameDisplay.toText(): String = when (this) {
+        PlantNameDisplay.BOTH -> "BOTH"
+        PlantNameDisplay.COMMON -> "COMMON"
+        PlantNameDisplay.SCIENTIFIC -> "SCIENTIFIC"
+    }
+
+    // A text written by a later version is unknown here, and must not hide a name.
+    private fun String?.toPlantNameDisplay(): PlantNameDisplay =
+        PlantNameDisplay.entries.firstOrNull { it.toText() == this } ?: PlantNameDisplay.BOTH
+
     private companion object {
         val SHOW_SPECIES_PHOTOS = booleanPreferencesKey("show_species_photos")
         val LAST_GAME_SETTINGS = stringPreferencesKey("last_game_settings")
         val APPEARANCE = stringPreferencesKey("appearance")
+        val PLANT_NAME_DISPLAY = stringPreferencesKey("plant_name_display")
     }
 }

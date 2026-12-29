@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.plantaludum.mobileapp.core.domain.Result
 import org.plantaludum.mobileapp.core.preferences.Appearance
+import org.plantaludum.mobileapp.core.preferences.PlantNameDisplay
 import org.plantaludum.mobileapp.core.preferences.UserPreferences
 import org.plantaludum.mobileapp.features.`species-select`.domain.MediaUi
 import org.plantaludum.mobileapp.features.`species-select`.domain.PreviewStatus
@@ -55,6 +56,8 @@ private class FakeUserPreferences(show: Boolean = true) : UserPreferences {
     override suspend fun setLastGameSettings(settings: String) = Unit
     override val appearance: Flow<Appearance> = MutableStateFlow(Appearance.System)
     override suspend fun setAppearance(appearance: Appearance) = Unit
+    override val plantNameDisplay: Flow<PlantNameDisplay> = MutableStateFlow(PlantNameDisplay.BOTH)
+    override suspend fun setPlantNameDisplay(display: PlantNameDisplay) = Unit
 }
 
 /** Pages of 5 over [catalogue]; [answers] overrides the answer of a given page. */

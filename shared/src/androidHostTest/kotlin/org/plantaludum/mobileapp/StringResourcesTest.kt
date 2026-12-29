@@ -114,6 +114,22 @@ class StringResourcesTest {
     }
 
     @Test
+    fun theSpeciesNamesReadAsTheSpecSaysInFrenchAndInEnglish() {
+        val french = file("values-fr")
+        listOf(
+            ">Noms des espèces<", ">Les deux<", ">Noms communs<", ">Noms scientifiques<", ">Nom commun et nom scientifique<",
+            ">Le nom scientifique est affiché quand une espèce n’a pas de nom commun<", ">Nom scientifique uniquement<",
+        ).forEach { assertTrue(it in french, "values-fr: $it") }
+        listOf("values", "values-en").forEach { directory ->
+            val english = file(directory)
+            listOf(
+                ">Species names<", ">Both<", ">Common names<", ">Scientific names<", ">Common name and scientific name<",
+                ">The scientific name is shown when a species has no common name<", ">Scientific name only<",
+            ).forEach { assertTrue(it in english, "$directory: $it") }
+        }
+    }
+
+    @Test
     fun theStatementOfTheCreditsNamesNobody() {
         listOf("values", "values-en", "values-fr").forEach { directory ->
             val statement = Regex("""name="credits_statement">([^<]*)<""").find(file(directory))!!.groupValues[1]

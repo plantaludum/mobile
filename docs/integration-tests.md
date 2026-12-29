@@ -121,7 +121,9 @@ Write an integration scenario for a user action that crosses layers.
 - **Connection**: the production `ConnectionMonitor` runs in every scenario, visible, over
   `app.network`, a fake device network that starts connected. Call `app.network.setOnline(false)`
   before `setScreen` for an app opened without network, and `setOnline(true)` for its return.
-  `setScreen` provides the state to the connection icon, as `App.kt` does. The monitor checks the
+  `setScreen` provides the state to the connection icon, as `App.kt` does. It provides the choice
+  of the species names the same way, through the `ProvidePlantNameDisplay` of `App.kt`, so a
+  scenario that changes the choice in the settings sees every screen follow it. The monitor checks the
   connection after any request that fails: that check (`GET TestApp.STATUS_PATH`) is answered
   `204` by the harness and left out of `api.calls`. Give it a `Reply` (`offline = true` or a
   `5xx`) for a service that is unreachable; it is then counted like any request. The next check

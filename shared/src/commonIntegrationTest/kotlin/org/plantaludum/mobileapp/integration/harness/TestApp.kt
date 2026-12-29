@@ -24,6 +24,7 @@ import org.koin.compose.KoinIsolatedContext
 import org.koin.core.Koin
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
+import org.plantaludum.mobileapp.app.ProvidePlantNameDisplay
 import org.plantaludum.mobileapp.core.analytics.Analytics
 import org.plantaludum.mobileapp.core.analytics.AuthOrigin
 import org.plantaludum.mobileapp.core.analytics.ConsentController
@@ -255,7 +256,7 @@ internal class TestApp(
     @Composable
     fun Content(content: @Composable () -> Unit) = KoinIsolatedContext(application) {
         val status by get<ConnectionMonitor>().status.collectAsState()
-        CompositionLocalProvider(LocalConnectionStatus provides status, content = content)
+        CompositionLocalProvider(LocalConnectionStatus provides status) { ProvidePlantNameDisplay(content) }
     }
 
     override fun close() {

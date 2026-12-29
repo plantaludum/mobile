@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -25,7 +23,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -51,6 +48,7 @@ import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.FileText
 import com.composables.icons.lucide.Heart
 import com.composables.icons.lucide.Info
+import com.composables.icons.lucide.Leaf
 import com.composables.icons.lucide.LogIn
 import com.composables.icons.lucide.LogOut
 import com.composables.icons.lucide.Lucide
@@ -64,10 +62,13 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.plantaludum.mobileapp.core.preferences.Appearance
+import org.plantaludum.mobileapp.core.preferences.PlantNameDisplay
 import org.plantaludum.mobileapp.core.ui.components.Avatar
-import org.plantaludum.mobileapp.core.ui.components.SectionTitle
 import org.plantaludum.mobileapp.core.ui.components.SignOutDialog
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
+import org.plantaludum.mobileapp.features.settings.presentation.components.SettingsChoiceContent
+import org.plantaludum.mobileapp.features.settings.presentation.components.SettingsChoiceOption
+import org.plantaludum.mobileapp.features.settings.presentation.components.SettingsChoiceSheet
 import org.plantaludum.mobileapp.features.settings.presentation.components.SettingsEntry
 import org.plantaludum.mobileapp.features.settings.presentation.components.SettingsGroup
 import org.plantaludum.mobileapp.features.settings.presentation.components.SettingsGroupShape
@@ -91,6 +92,13 @@ import plantaludum.shared.generated.resources.settings_feedback
 import plantaludum.shared.generated.resources.settings_feedback_line
 import plantaludum.shared.generated.resources.settings_guest_name
 import plantaludum.shared.generated.resources.settings_log_in
+import plantaludum.shared.generated.resources.settings_plant_names
+import plantaludum.shared.generated.resources.settings_plant_names_both
+import plantaludum.shared.generated.resources.settings_plant_names_both_line
+import plantaludum.shared.generated.resources.settings_plant_names_common
+import plantaludum.shared.generated.resources.settings_plant_names_common_line
+import plantaludum.shared.generated.resources.settings_plant_names_scientific
+import plantaludum.shared.generated.resources.settings_plant_names_scientific_line
 import plantaludum.shared.generated.resources.settings_preferences_title
 import plantaludum.shared.generated.resources.settings_privacy
 import plantaludum.shared.generated.resources.settings_privacy_line
@@ -110,6 +118,7 @@ internal const val SETTINGS_SUPPORT_TAG = "settings-support"
 internal const val SETTINGS_FEEDBACK_TAG = "settings-feedback"
 internal const val SETTINGS_ABOUT_TAG = "settings-about"
 internal const val SETTINGS_APPEARANCE_TAG = "settings-appearance"
+internal const val SETTINGS_PLANT_NAMES_TAG = "settings-plant-names"
 internal const val SETTINGS_USAGE_STATISTICS_TAG = "settings-usage-statistics"
 internal const val SETTINGS_SIGN_OUT_TAG = "settings-sign-out"
 internal const val SETTINGS_CREATE_ACCOUNT_TAG = "settings-create-account"
@@ -117,6 +126,9 @@ internal const val SETTINGS_LOG_IN_TAG = "settings-log-in"
 
 /** Tag of the option of [appearance] in the choice of the appearance. */
 internal fun settingsAppearanceTag(appearance: Appearance) = "settings-appearance-${appearance.name}"
+
+/** Tag of the option of [display] in the choice of the species names. */
+internal fun settingsPlantNamesTag(display: PlantNameDisplay) = "settings-plant-names-${display.name}"
 
 /**
  * Settings of a guest or of a signed-in user. [onSignedIn] is called once a sign-in or a sign-up
@@ -165,13 +177,22 @@ fun SettingsScreenRoot(
         }
     }
     if (state.isAppearanceChoiceOpen) {
-        ModalBottomSheet(
-            onDismissRequest = { viewModel.onAction(SettingsAction.OnAppearanceDismiss) },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ) {
-            AppearanceChoiceContent(selected = state.appearance, onAction = viewModel::onAction)
-        }
+        SettingsChoiceSheet(
+            title = stringResource(Res.string.settings_appearance_choice_title),
+            options = appearanceOptions(),
+            selected = state.appearance,
+            onSelect = { viewModel.onAction(SettingsAction.OnAppearanceSelect(it)) },
+            onDismiss = { viewModel.onAction(SettingsAction.OnAppearanceDismiss) },
+        )
+    }
+    if (state.isPlantNamesChoiceOpen) {
+        SettingsChoiceSheet(
+            title = stringResource(Res.string.settings_plant_names),
+            options = plantNamesOptions(),
+            selected = state.plantNameDisplay,
+            onSelect = { viewModel.onAction(SettingsAction.OnPlantNamesChange(it)) },
+            onDismiss = { viewModel.onAction(SettingsAction.OnPlantNamesDismiss) },
+        )
     }
     if (state.isSignOutDialogOpen) {
         SignOutDialog(
@@ -228,6 +249,14 @@ fun SettingsScreen(
                         onClick = { onAction(SettingsAction.OnAppearanceClick) },
                         trailingIcon = Lucide.ChevronRight,
                         modifier = Modifier.testTag(SETTINGS_APPEARANCE_TAG),
+                    )
+                    SettingsEntry(
+                        icon = Lucide.Leaf,
+                        title = stringResource(Res.string.settings_plant_names),
+                        line = stringResource(state.plantNameDisplay.label),
+                        onClick = { onAction(SettingsAction.OnPlantNamesClick) },
+                        trailingIcon = Lucide.ChevronRight,
+                        modifier = Modifier.testTag(SETTINGS_PLANT_NAMES_TAG),
                     )
                     SettingsSwitchEntry(
                         icon = Lucide.ChartColumn,
@@ -390,39 +419,52 @@ private val Appearance.label: StringResource
         Appearance.Dark -> Res.string.settings_appearance_dark
     }
 
+@Composable
+private fun appearanceOptions(): List<SettingsChoiceOption<Appearance>> = Appearance.entries.map {
+    SettingsChoiceOption(value = it, label = stringResource(it.label), tag = settingsAppearanceTag(it))
+}
+
 /** The choice between the appearances, in the order of the enum, with the current one selected. */
 @Composable
 internal fun AppearanceChoiceContent(selected: Appearance, onAction: (SettingsAction) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier = modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
-        SectionTitle(
-            title = stringResource(Res.string.settings_appearance_choice_title),
-            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 8.dp),
-        )
-        Column(modifier = Modifier.selectableGroup()) {
-            Appearance.entries.forEach { appearance ->
-                AppearanceChoice(appearance, selected = appearance == selected) {
-                    onAction(SettingsAction.OnAppearanceSelect(appearance))
-                }
-            }
-        }
-    }
+    SettingsChoiceContent(
+        title = stringResource(Res.string.settings_appearance_choice_title),
+        options = appearanceOptions(),
+        selected = selected,
+        onSelect = { onAction(SettingsAction.OnAppearanceSelect(it)) },
+        modifier = modifier,
+    )
 }
 
-@Composable
-private fun AppearanceChoice(appearance: Appearance, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .testTag(settingsAppearanceTag(appearance))
-            .padding(horizontal = 24.dp, vertical = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // The row carries the action and the state, so the radio button itself is only drawn.
-        RadioButton(selected = selected, onClick = null)
-        Text(stringResource(appearance.label), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+private val PlantNameDisplay.label: StringResource
+    get() = when (this) {
+        PlantNameDisplay.BOTH -> Res.string.settings_plant_names_both
+        PlantNameDisplay.COMMON -> Res.string.settings_plant_names_common
+        PlantNameDisplay.SCIENTIFIC -> Res.string.settings_plant_names_scientific
     }
+
+private val PlantNameDisplay.line: StringResource
+    get() = when (this) {
+        PlantNameDisplay.BOTH -> Res.string.settings_plant_names_both_line
+        PlantNameDisplay.COMMON -> Res.string.settings_plant_names_common_line
+        PlantNameDisplay.SCIENTIFIC -> Res.string.settings_plant_names_scientific_line
+    }
+
+@Composable
+private fun plantNamesOptions(): List<SettingsChoiceOption<PlantNameDisplay>> = PlantNameDisplay.entries.map {
+    SettingsChoiceOption(value = it, label = stringResource(it.label), line = stringResource(it.line), tag = settingsPlantNamesTag(it))
+}
+
+/** The choice of the species names, in the order of the enum, with the current one selected. */
+@Composable
+internal fun PlantNamesChoiceContent(selected: PlantNameDisplay, onAction: (SettingsAction) -> Unit, modifier: Modifier = Modifier) {
+    SettingsChoiceContent(
+        title = stringResource(Res.string.settings_plant_names),
+        options = plantNamesOptions(),
+        selected = selected,
+        onSelect = { onAction(SettingsAction.OnPlantNamesChange(it)) },
+        modifier = modifier,
+    )
 }
 
 @Preview
@@ -480,3 +522,15 @@ private fun AppearanceChoiceDarkPreview() {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { AppearanceChoiceContent(Appearance.Dark, onAction = {}) }
     }
 }
+
+@Preview
+@Composable
+private fun PlantNamesChoicePreview() {
+    PlantaludumTheme {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { PlantNamesChoiceContent(PlantNameDisplay.COMMON, onAction = {}) }
+    }
+}
+
+@Preview(locale = "fr")
+@Composable
+private fun PlantNamesChoiceFrenchPreview() = PlantNamesChoicePreview()

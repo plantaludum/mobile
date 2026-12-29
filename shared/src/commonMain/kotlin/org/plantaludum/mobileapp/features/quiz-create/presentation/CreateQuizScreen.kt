@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -68,7 +69,12 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.plantaludum.mobileapp.core.domain.PlantNames
+import org.plantaludum.mobileapp.core.domain.plantNames
 import org.plantaludum.mobileapp.core.ui.SystemBackHandler
+import org.plantaludum.mobileapp.core.ui.components.LocalPlantNameDisplay
+import org.plantaludum.mobileapp.core.ui.components.PLANT_SCIENTIFIC_NAME_TAG
+import org.plantaludum.mobileapp.core.ui.components.PLANT_VERNACULAR_NAME_TAG
 import org.plantaludum.mobileapp.core.ui.components.SectionTitle
 import org.plantaludum.mobileapp.core.ui.components.SectionTitleDefaults
 import org.plantaludum.mobileapp.core.ui.components.TonalTextField
@@ -356,9 +362,16 @@ private fun SpeciesSection(
     }
 }
 
+/** The names of [this] species as chosen in the settings. Its first name also names it in a label or a message. */
+@Composable
+private fun DraftSpecies.names(): PlantNames =
+    plantNames(vernacularName, scientificNameFull, LocalPlantNameDisplay.current)
+        ?: PlantNames(first = scientificNameFull, firstIsScientific = true)
+
 @Composable
 private fun SpeciesRow(species: DraftSpecies, onRemove: () -> Unit) {
-    val hasVernacular = !species.vernacularName.isNullOrBlank()
+    val names = species.names()
+    val scientificName = names.second
     ListItem(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)),
         colors = ListItemDefaults.colors(
@@ -368,21 +381,23 @@ private fun SpeciesRow(species: DraftSpecies, onRemove: () -> Unit) {
         ),
         headlineContent = {
             Text(
-                species.displayName.replaceFirstChar(Char::titlecase),
+                names.first,
                 style = MaterialTheme.typography.bodyLarge,
-                fontStyle = if (hasVernacular) FontStyle.Normal else FontStyle.Italic,
+                fontStyle = if (names.firstIsScientific) FontStyle.Italic else FontStyle.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag(if (names.firstIsScientific) PLANT_SCIENTIFIC_NAME_TAG else PLANT_VERNACULAR_NAME_TAG),
             )
         },
-        supportingContent = if (hasVernacular) {
+        supportingContent = if (scientificName != null) {
             {
                 Text(
-                    species.scientificNameFull,
+                    scientificName,
                     style = MaterialTheme.typography.bodyMedium,
                     fontStyle = FontStyle.Italic,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag(PLANT_SCIENTIFIC_NAME_TAG),
                 )
             }
         } else {
@@ -390,7 +405,7 @@ private fun SpeciesRow(species: DraftSpecies, onRemove: () -> Unit) {
         },
         trailingContent = {
             IconButton(onClick = onRemove) {
-                Icon(Lucide.Trash2, contentDescription = stringResource(Res.string.create_species_remove, species.displayName))
+                Icon(Lucide.Trash2, contentDescription = stringResource(Res.string.create_species_remove, names.first))
             }
         },
     )
@@ -402,7 +417,7 @@ private fun RemoveSpeciesDialog(species: DraftSpecies, onConfirm: () -> Unit, on
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.create_species_remove_title)) },
-        text = { Text(stringResource(Res.string.create_species_remove_message, species.displayName)) },
+        text = { Text(stringResource(Res.string.create_species_remove_message, species.names().first)) },
         confirmButton = {
             TextButton(
                 onClick = onConfirm,

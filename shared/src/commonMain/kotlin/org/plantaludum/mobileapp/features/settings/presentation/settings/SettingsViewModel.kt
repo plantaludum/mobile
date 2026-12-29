@@ -21,6 +21,7 @@ import org.plantaludum.mobileapp.core.auth.service.SignOutConfirmation
 import org.plantaludum.mobileapp.core.data.AccountAvatarSource
 import org.plantaludum.mobileapp.core.domain.AppVersion
 import org.plantaludum.mobileapp.core.preferences.AppAppearance
+import org.plantaludum.mobileapp.core.preferences.UserPreferences
 
 class SettingsViewModel(
     private val profileSource: ProfileSource,
@@ -29,6 +30,7 @@ class SettingsViewModel(
     private val consent: ConsentController,
     avatars: AccountAvatarSource,
     private val appearance: AppAppearance,
+    private val preferences: UserPreferences,
 ) : ViewModel() {
 
     private val version = appVersion.name()
@@ -36,6 +38,7 @@ class SettingsViewModel(
     private val signOut = SignOutConfirmation(session)
     private val guestChoiceOpen = MutableStateFlow(false)
     private val appearanceChoiceOpen = MutableStateFlow(false)
+    private val plantNamesChoiceOpen = MutableStateFlow(false)
 
     /**
      * The account that is signing out. It stays on screen until the app leaves the main area,
@@ -72,6 +75,11 @@ class SettingsViewModel(
         state.copy(appearance = appearance)
     }.combine(appearanceChoiceOpen) { state, open ->
         state.copy(isAppearanceChoiceOpen = open)
+    }.combine(preferences.plantNameDisplay) { state, display ->
+        // The stored choice, so that a change that could not be saved shows as not made.
+        state.copy(plantNameDisplay = display)
+    }.combine(plantNamesChoiceOpen) { state, open ->
+        state.copy(isPlantNamesChoiceOpen = open)
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000L),
@@ -97,6 +105,12 @@ class SettingsViewModel(
             is SettingsAction.OnAppearanceSelect -> viewModelScope.launch {
                 appearance.set(action.appearance)
                 appearanceChoiceOpen.value = false
+            }
+            SettingsAction.OnPlantNamesClick -> plantNamesChoiceOpen.value = true
+            SettingsAction.OnPlantNamesDismiss -> plantNamesChoiceOpen.value = false
+            is SettingsAction.OnPlantNamesChange -> viewModelScope.launch {
+                preferences.setPlantNameDisplay(action.display)
+                plantNamesChoiceOpen.value = false
             }
             is SettingsAction.OnUsageStatisticsChange -> viewModelScope.launch {
                 if (action.enabled) consent.accept() else consent.refuse()

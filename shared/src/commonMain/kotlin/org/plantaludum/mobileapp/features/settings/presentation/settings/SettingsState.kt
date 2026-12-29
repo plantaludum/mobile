@@ -1,6 +1,7 @@
 package org.plantaludum.mobileapp.features.settings.presentation.settings
 
 import org.plantaludum.mobileapp.core.preferences.Appearance
+import org.plantaludum.mobileapp.core.preferences.PlantNameDisplay
 
 data class SettingsState(
     /** Null for a guest. */
@@ -19,6 +20,10 @@ data class SettingsState(
     val appearance: Appearance = Appearance.System,
     /** The choice between the appearances is shown. */
     val isAppearanceChoiceOpen: Boolean = false,
+    /** The stored choice of the names shown for a plant outside a game. */
+    val plantNameDisplay: PlantNameDisplay = PlantNameDisplay.BOTH,
+    /** The choice of the species names is shown. */
+    val isPlantNamesChoiceOpen: Boolean = false,
 )
 
 data class SettingsAccount(
@@ -54,6 +59,11 @@ sealed interface SettingsAction {
     data object OnAppearanceClick : SettingsAction
     data object OnAppearanceDismiss : SettingsAction
     data class OnAppearanceSelect(val appearance: Appearance) : SettingsAction
+
+    /** The "Species names" entry: opens the choice. */
+    data object OnPlantNamesClick : SettingsAction
+    data object OnPlantNamesDismiss : SettingsAction
+    data class OnPlantNamesChange(val display: PlantNameDisplay) : SettingsAction
     data class OnUsageStatisticsChange(val enabled: Boolean) : SettingsAction
 }
 
