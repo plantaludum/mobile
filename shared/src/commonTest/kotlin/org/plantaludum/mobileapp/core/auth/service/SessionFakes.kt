@@ -38,6 +38,7 @@ internal object NoCacheMaintenance : CacheMaintenanceDao {
     override suspend fun clearTaxons() = Unit
     override suspend fun clearAccountProfiles() = Unit
     override suspend fun clearAccountProfileSections() = Unit
+    override suspend fun clearSpeciesDetails() = Unit
 }
 
 /** In-memory flag. [failing] makes every write throw, as a full or broken storage does. */

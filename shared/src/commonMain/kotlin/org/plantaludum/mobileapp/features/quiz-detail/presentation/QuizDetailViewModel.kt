@@ -79,7 +79,8 @@ class QuizDetailViewModel(
             QuizDetailAction.OnDeleteDismissed -> updateContent { if (deletion?.isDeleting == true) this else copy(deletion = null) }
             QuizDetailAction.OnDeleteConfirmed -> delete()
             // Navigation belongs to the screen root.
-            QuizDetailAction.OnBack, QuizDetailAction.OnEditClick, is QuizDetailAction.OnAuthorClick -> Unit
+            QuizDetailAction.OnBack, QuizDetailAction.OnEditClick, is QuizDetailAction.OnAuthorClick,
+            is QuizDetailAction.OnSpeciesClick -> Unit
         }
     }
 

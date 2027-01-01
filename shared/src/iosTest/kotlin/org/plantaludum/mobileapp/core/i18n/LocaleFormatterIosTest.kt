@@ -67,6 +67,20 @@ class LocaleFormatterIosTest {
     }
 
     @Test
+    fun aLanguageIsNamedInTheRequestedLanguage() {
+        assertEquals("français", PlatformLocaleFormatter.languageName("fr", french))
+        assertEquals("anglais", PlatformLocaleFormatter.languageName("EN", french))
+        assertEquals("French", PlatformLocaleFormatter.languageName("fr", english))
+    }
+
+    @Test
+    fun aLanguageThatThePlatformCannotNameOrAMalformedCodeHasNoName() {
+        assertNull(PlatformLocaleFormatter.languageName("zzz", french))
+        assertNull(PlatformLocaleFormatter.languageName("", french))
+        assertNull(PlatformLocaleFormatter.languageName("fr-FR", french))
+    }
+
+    @Test
     fun theMonthAndTheYearAreWrittenInTheLanguageAndTheZone() {
         val zone = TimeZoneContext.System.get("Europe/Paris")
         assertEquals("mars 2026", PlatformLocaleFormatter.monthYear(at("2026-03-14 10:30"), french, zone))

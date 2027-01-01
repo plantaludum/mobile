@@ -41,6 +41,9 @@ interface DeviceMaintenanceDao {
     @Query("DELETE FROM account_profile_section")
     suspend fun clearAccountProfileSections()
 
+    @Query("DELETE FROM species_detail_cache")
+    suspend fun clearSpeciesDetails()
+
     @Transaction
     suspend fun clearEverything() {
         clearQuizTaxonCrossRefs()
@@ -52,5 +55,6 @@ interface DeviceMaintenanceDao {
         clearSeenPhotos()
         clearAccountProfiles()
         clearAccountProfileSections()
+        clearSpeciesDetails()
     }
 }

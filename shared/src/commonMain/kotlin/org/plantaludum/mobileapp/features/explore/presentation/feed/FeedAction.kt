@@ -19,6 +19,9 @@ sealed interface FeedAction {
     /** A tap on the author name of a card: opens the profile of the author. */
     data class OnAuthorClick(val authorId: String, val authorName: String) : FeedAction
 
+    /** A tap on a species of the carousel of a card: opens the page of the species. */
+    data class OnSpeciesClick(val taxonId: String) : FeedAction
+
     /** The heart of a card: adds or removes the quiz from the favorites. */
     data class OnToggleFavorite(val quiz: Quiz) : FeedAction
 }

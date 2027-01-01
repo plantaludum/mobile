@@ -44,6 +44,7 @@ Under `shared/src/commonIntegrationTest/kotlin/org/plantaludum/mobileapp/integra
 | `harness/AccountProfileReplies.kt` | The replies of the two endpoints that the app asks for when a session starts and that a screen of a signed-in user asks for, and the avatar addresses. |
 | `harness/ProfileSectionReplies.kt` | The replies of the two sections of the profile of a signed-in user, and the JSON of a quiz, a game and a page. |
 | `harness/ShellReplies.kt` | The first page of Explore and the answers to what the app shell of a signed-in user sends by itself: the syncs and the profile of the account. |
+| `harness/SpeciesDetailReplies.kt` | The replies of the four reads of a species detail (taxon, vernacular names, description, photos), the JSON of a taxon and of a photo, and the 404 of an unknown taxon. |
 | `harness/ShellNavigation.kt` | `tapTab`, `awaitSelectedTab` and `awaitNoNavigationBar`, for the bottom bar of the app shell, and `openSettings`, through the profile. |
 | `harness/*Test.kt` | Tests of the harness itself. |
 
@@ -170,6 +171,16 @@ Write an integration scenario for a user action that crosses layers.
   The profile of another account asks for three answers when it opens: give it
   `userProfileReplies(userId, username, ...)` or `userProfileGoneReplies(userId)`
   (`harness/UserProfileReplies.kt`), once per opening.
+- **Species detail**: a species detail asks for four answers when it opens: give it
+  `speciesDetailReplies(taxonId, taxon = taxonJson(...))` (`harness/SpeciesDetailReplies.kt`),
+  once per opening. Its defaults are a species without vernacular name, without description (the
+  200 without sections that the API answers) and without photo; pass `names`, `description` and
+  `photos` for more. The gallery is a new screen that asks again for the taxon and for the first
+  page of the photos: add `Reply(taxonPath(id), ...)` and `Reply(taxonPhotosPath(id), ...)` for a
+  scenario that opens it. `taxonNotFoundReply(id)` is the taxon read of an unknown species, after
+  which the screen asks for nothing else. The description tree of a full sheet is a fixture of
+  `features/species-detail/SpeciesDetailFixtures.kt`. The photo count of the header is inside the
+  header button: find it with `useUnmergedTree = true`.
 - **Analytics**: `app.analytics` is a `RecordingAnalytics` (`core/analytics` of `commonTest`)
   bound in place of the PostHog SDK. `calls` lists everything the app asked, in order.
   `events` and `screens` list what would have left the device: like the SDK, it starts
@@ -182,7 +193,7 @@ Write an integration scenario for a user action that crosses layers.
   `avatarPath = avatarPath(userId)` and look for `avatarUrl(avatarPath(userId))`, as `AvatarTest`
   does. A reply without `avatarPath` is an account without avatar.
 - **Koin**: never call `startKoin`. `TestApp` already loads the onboarding, explore, search,
-  favorites, quiz-detail, quiz-play, quiz-create, species-select, profile, my-quizzes, settings and feedback modules. To show a screen
+  favorites, quiz-detail, quiz-play, quiz-create, species-select, species-detail, profile, my-quizzes, settings, feedback and credits modules. To show a screen
   again with a new ViewModel, as after a relaunch, pass `koinViewModel(key = ...)` with a new
   key, as `WelcomePhotosTest` does. Scenarios run one after the
   other; do not run two `TestApp` at once.

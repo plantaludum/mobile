@@ -97,12 +97,23 @@ data class UserProfileRoute(val userId: String, val username: String, val origin
 @Serializable
 data class PublicQuizzesRoute(val userId: String, val username: String, val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
 
+/**
+ * Detail of the species [taxonId], pushed without the bottom bar from a quiz card, a quiz detail,
+ * the species selection, the comparison of a game or another species detail. It passes its
+ * [origin] on to its gallery and to the species it opens.
+ */
+@Serializable data class SpeciesDetailRoute(val taxonId: String, val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
+
+/** Photo gallery of the species [taxonId], pushed without the bottom bar from its detail, whose [origin] it takes. */
+@Serializable data class SpeciesGalleryRoute(val taxonId: String, val origin: TopLevelDestination = TopLevelDestination.Explore) : ShellRoute
+
 /** Every route of the shell that is not the first screen of a tab. */
 internal val PUSHED_ROUTES: List<KClass<out ShellRoute>> = listOf(
     SearchRoute::class, SettingsRoute::class, FeedbackRoute::class, CreditsRoute::class, PhotoCreditsRoute::class,
     LibrariesRoute::class, AcknowledgementsRoute::class, LibraryRoute::class, AccountRoute::class, MyQuizzesRoute::class,
     GameHistoryRoute::class, FavoritesRoute::class, CreateQuizRoute::class, EditQuizRoute::class, SpeciesSelectRoute::class,
-    QuizDetailRoute::class, UserProfileRoute::class, PublicQuizzesRoute::class, GameRoute::class,
+    QuizDetailRoute::class, UserProfileRoute::class, PublicQuizzesRoute::class, GameRoute::class, SpeciesDetailRoute::class,
+    SpeciesGalleryRoute::class,
 )
 
 /**
@@ -116,6 +127,8 @@ internal fun originOf(route: Any?): TopLevelDestination? = when (route) {
     is EditQuizRoute -> route.origin
     is UserProfileRoute -> route.origin
     is PublicQuizzesRoute -> route.origin
+    is SpeciesDetailRoute -> route.origin
+    is SpeciesGalleryRoute -> route.origin
     SearchRoute -> TopLevelDestination.Explore
     FavoritesRoute -> TopLevelDestination.Games
     MyQuizzesRoute, GameHistoryRoute, SettingsRoute, AccountRoute, FeedbackRoute, CreditsRoute -> TopLevelDestination.Profile

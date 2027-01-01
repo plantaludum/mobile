@@ -70,6 +70,7 @@ class SpeciesSelectViewModel(
             SpeciesSelectAction.OnRetry -> retry()
             SpeciesSelectAction.OnConfirm -> confirm()
             SpeciesSelectAction.OnCancel -> viewModelScope.launch { _events.send(SpeciesSelectEvent.Cancelled) }
+            is SpeciesSelectAction.OnSpeciesDetailClick -> Unit
         }
     }
 

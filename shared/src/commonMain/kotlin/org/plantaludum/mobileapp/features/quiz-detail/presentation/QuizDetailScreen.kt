@@ -95,6 +95,7 @@ fun QuizDetailScreenRoot(
     onBack: () -> Unit = {},
     onPlay: () -> Unit = {},
     onAuthorClick: (authorId: String, authorName: String) -> Unit = { _, _ -> },
+    onSpeciesClick: (taxonId: String) -> Unit = {},
     onEdit: () -> Unit = {},
     onDeleted: (quizName: String) -> Unit = {},
     /** Saved state of this screen's navigation entry, where the edit form says that it saved the quiz. */
@@ -129,6 +130,7 @@ fun QuizDetailScreenRoot(
                 QuizDetailAction.OnBack -> onBack()
                 QuizDetailAction.OnEditClick -> onEdit()
                 is QuizDetailAction.OnAuthorClick -> onAuthorClick(action.authorId, action.authorName)
+                is QuizDetailAction.OnSpeciesClick -> onSpeciesClick(action.taxonId)
                 else -> viewModel.onAction(action)
             }
         },
@@ -205,7 +207,11 @@ fun QuizDetailScreen(
                     onPlay = { onAction(QuizDetailAction.OnPlayClick) },
                 ) {
                     items(state.displayedSpecies, key = { it.taxonId }) { species ->
-                        SpeciesDetailCard(species, formatter)
+                        SpeciesDetailCard(
+                            species = species,
+                            formatter = formatter,
+                            onNamesClick = { onAction(QuizDetailAction.OnSpeciesClick(species.taxonId)) },
+                        )
                     }
                 }
                 is QuizDetailState.Snapshot -> SpeciesList(
@@ -213,7 +219,11 @@ fun QuizDetailScreen(
                     onPlay = { onAction(QuizDetailAction.OnPlayClick) },
                 ) {
                     items(state.quiz.species, key = { it.taxonId }) { species ->
-                        QuizSpeciesCard(species, modifier = Modifier.padding(vertical = 12.dp))
+                        QuizSpeciesCard(
+                            species = species,
+                            modifier = Modifier.padding(vertical = 12.dp),
+                            onNamesClick = { onAction(QuizDetailAction.OnSpeciesClick(species.taxonId)) },
+                        )
                     }
                 }
             }

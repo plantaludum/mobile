@@ -22,6 +22,8 @@ import org.plantaludum.mobileapp.app.shell.QuizDetailRoute
 import org.plantaludum.mobileapp.app.shell.SearchRoute
 import org.plantaludum.mobileapp.app.shell.SettingsRoute
 import org.plantaludum.mobileapp.app.shell.ShellRoute
+import org.plantaludum.mobileapp.app.shell.SpeciesDetailRoute
+import org.plantaludum.mobileapp.app.shell.SpeciesGalleryRoute
 import org.plantaludum.mobileapp.app.shell.SpeciesSelectRoute
 import org.plantaludum.mobileapp.core.analytics.AnalyticsCall
 import org.plantaludum.mobileapp.core.analytics.RecordingAnalytics
@@ -60,6 +62,8 @@ class ScreenNamesTest {
         EditQuizRoute("quiz-1"),
         SpeciesSelectRoute(emptyList(), 4),
         GameRoute("quiz-1", null, 5, 3, NameDisplay.BOTH, false),
+        SpeciesDetailRoute("4QHKG"),
+        SpeciesGalleryRoute("4QHKG"),
     )
     private val appRoutes: List<Route> = listOf(Route.OnboardingGraph, Route.Welcome, Route.Main())
 
@@ -80,7 +84,7 @@ class ScreenNamesTest {
                 "explore", "search", "games", "profile", "settings", "account", "feedback",
                 "credits", "photo_credits", "libraries", "library", "acknowledgements",
                 "my_quizzes", "game_history", "user_profile", "public_quizzes", "favorites", "quiz_detail", "quiz_create", "quiz_edit",
-                "species_select", "game",
+                "species_select", "game", "species_detail", "species_gallery",
             ),
             shellRoutes.map { it.screenName },
         )
@@ -99,6 +103,26 @@ class ScreenNamesTest {
         assertEquals("quiz_detail", screenNameOf { it == QuizDetailRoute::class })
         assertEquals("welcome", screenNameOf { it == Route.Welcome::class })
         assertNull(screenNameOf { false })
+    }
+
+    @Test
+    fun aSpeciesDetailAndItsGalleryAreNamedWithoutTheirSpecies() {
+        assertEquals("species_detail", screenNameOf { it == SpeciesDetailRoute::class })
+        assertEquals("species_gallery", screenNameOf { it == SpeciesGalleryRoute::class })
+        assertEquals("species_detail", SpeciesDetailRoute("4QHKG").screenName)
+        assertEquals("species_gallery", SpeciesGalleryRoute("4QHKG").screenName)
+    }
+
+    @Test
+    fun openingTheGalleryThenGoingBackSendsTheGalleryThenTheDetail() {
+        analytics.setEnabled(true)
+
+        screenViews.shown(screenNameOf { it == SpeciesDetailRoute::class })
+        screenViews.shown(screenNameOf { it == SpeciesGalleryRoute::class })
+        screenViews.shown(screenNameOf { it == SpeciesDetailRoute::class })
+
+        assertEquals(listOf("species_detail", "species_gallery", "species_detail"), analytics.screens)
+        assertTrue(analytics.events.isEmpty())
     }
 
     private val analytics = RecordingAnalytics()

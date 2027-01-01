@@ -56,6 +56,7 @@ import org.plantaludum.mobileapp.features.explore.domain.displayImageUrl
 import org.plantaludum.mobileapp.core.ui.components.ImageAttribution
 import org.plantaludum.mobileapp.core.ui.components.LocalPlantNameDisplay
 import org.plantaludum.mobileapp.core.ui.components.PlantNameLines
+import org.plantaludum.mobileapp.core.ui.components.opensSpeciesPage
 import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.detail_images_loading
 import plantaludum.shared.generated.resources.detail_info_hide
@@ -69,20 +70,29 @@ private val IMAGE_HEIGHT = 223.dp
 /**
  * One species of the detail: its names, then up to three image cards served by the API. A species
  * still being filled from GBIF shows placeholders; a species without images shows the same
- * "image unavailable" text as the feed.
+ * "image unavailable" text as the feed. With [onNamesClick], the names are a button that opens the
+ * page of the species; an image keeps its own tap.
  */
 @Composable
 fun SpeciesDetailCard(
     species: QuizDetailSpecies,
     formatter: LocaleFormatter,
     modifier: Modifier = Modifier,
+    onNamesClick: (() -> Unit)? = null,
 ) {
     val display = LocalPlantNameDisplay.current
     // A taxon that the API does not know has no name: its id takes the line of the scientific name.
     val names = plantNames(species.vernacularName, species.scientificName, display)
         ?: PlantNames(first = species.taxonId, firstIsScientific = true)
     Column(modifier = modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        PlantNameLines(names, display, modifier = Modifier.padding(horizontal = 16.dp))
+        PlantNameLines(
+            names = names,
+            display = display,
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (onNamesClick != null) Modifier.opensSpeciesPage(onNamesClick) else Modifier)
+                .padding(horizontal = 16.dp),
+        )
         when {
             species.availability == ObservationsAvailability.PENDING -> PendingImages()
             species.observations.isEmpty() -> ImageUnavailable()

@@ -37,6 +37,8 @@ import org.plantaludum.mobileapp.features.`quiz-create`.presentation.CreateQuizV
 import org.plantaludum.mobileapp.features.`quiz-create`.presentation.QuizzesChangedResult
 import org.plantaludum.mobileapp.features.`quiz-create`.presentation.SpeciesSelectionResult
 import org.plantaludum.mobileapp.features.`quiz-play`.presentation.history.GameHistoryScreenRoot
+import org.plantaludum.mobileapp.features.`species-detail`.presentation.`species-detail`.SpeciesDetailScreenRoot
+import org.plantaludum.mobileapp.features.`species-detail`.presentation.`species-gallery`.SpeciesGalleryScreenRoot
 import org.plantaludum.mobileapp.features.`species-select`.domain.SpeciesCandidate
 import org.plantaludum.mobileapp.features.`species-select`.presentation.SpeciesSelectScreenRoot
 import org.plantaludum.mobileapp.features.`quiz-detail`.presentation.QuizDetailScreenRoot
@@ -77,6 +79,7 @@ import org.plantaludum.mobileapp.features.`quiz-play`.presentation.settings.Game
 private val HIDDEN_NAV_ROUTES = listOf(
     CreateQuizRoute::class, EditQuizRoute::class, SpeciesSelectRoute::class, GameRoute::class, SettingsRoute::class, AccountRoute::class,
     FeedbackRoute::class, CreditsRoute::class, PhotoCreditsRoute::class, LibrariesRoute::class, LibraryRoute::class, AcknowledgementsRoute::class,
+    SpeciesDetailRoute::class, SpeciesGalleryRoute::class,
 )
 
 /** [isCurrent] tells whether the screen shown belongs to the given route. */
@@ -164,6 +167,7 @@ fun AppShell(
                     onSearchClick = { nestedNav.navigate(SearchRoute) { launchSingleTop = true } },
                     onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, TopLevelDestination.Explore)) },
                     onAuthorClick = { id, name -> nestedNav.navigate(UserProfileRoute(id, name, TopLevelDestination.Explore)) },
+                    onSpeciesClick = { nestedNav.navigate(SpeciesDetailRoute(it, TopLevelDestination.Explore)) },
                     onCreateQuizClick = { nestedNav.navigate(CreateQuizRoute(TopLevelDestination.Explore)) },
                     scrollToTopRequests = scrollToTopRequests(TopLevelDestination.Explore),
                 )
@@ -213,6 +217,8 @@ fun AppShell(
                         nestedNav.popBackStack()
                     },
                     onCancel = { nestedNav.popBackStack() },
+                    // The species selection keeps Explore, as its own route does.
+                    onSpeciesClick = { nestedNav.navigate(SpeciesDetailRoute(it, TopLevelDestination.Explore)) },
                 )
             }
             composable<FavoritesRoute>(typeMap = RouteArgumentTypes) {
@@ -222,6 +228,7 @@ fun AppShell(
                     onBack = { nestedNav.popBackStack() },
                     onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, origin)) },
                     onAuthorClick = { id, name -> nestedNav.navigate(UserProfileRoute(id, name, origin)) },
+                    onSpeciesClick = { nestedNav.navigate(SpeciesDetailRoute(it, origin)) },
                 )
             }
             composable<QuizDetailRoute>(typeMap = RouteArgumentTypes) { entry ->
@@ -240,6 +247,7 @@ fun AppShell(
                     onBack = { nestedNav.popBackStack() },
                     onPlay = { showGameSettings = true },
                     onAuthorClick = { id, name -> nestedNav.navigate(UserProfileRoute(id, name, route.origin)) },
+                    onSpeciesClick = { nestedNav.navigate(SpeciesDetailRoute(it, route.origin)) },
                     onEdit = { nestedNav.navigate(EditQuizRoute(route.quizId, route.origin)) { launchSingleTop = true } },
                     onDeleted = { quizName ->
                         nestedNav.reportQuizzesChanged()
@@ -271,6 +279,9 @@ fun AppShell(
                     contentPadding = innerPadding,
                     // The game and its result are one entry, so one pop returns to the detail or to Games, whatever the replays.
                     onLeave = { nestedNav.popBackStack<GameRoute>(inclusive = true) },
+                    // A game carries no origin. Neither the game nor the species detail shows the bar,
+                    // so the tab of this route is never seen.
+                    onPlantClick = { nestedNav.navigate(SpeciesDetailRoute(it)) },
                 )
             }
             composable<SearchRoute>(typeMap = RouteArgumentTypes) {
@@ -281,6 +292,7 @@ fun AppShell(
                     onShowAllQuizzes = { nestedNav.navigateToExploreList() },
                     onQuizClick = { nestedNav.navigate(QuizDetailRoute(it, origin)) },
                     onAuthorClick = { id, name -> nestedNav.navigate(UserProfileRoute(id, name, origin)) },
+                    onSpeciesClick = { nestedNav.navigate(SpeciesDetailRoute(it, origin)) },
                 )
             }
             composable<GamesRoute>(typeMap = RouteArgumentTypes) {
@@ -392,6 +404,25 @@ fun AppShell(
             }
             composable<FeedbackRoute>(typeMap = RouteArgumentTypes) {
                 FeedbackScreenRoot(contentPadding = innerPadding, onClose = { nestedNav.popBackStack() })
+            }
+            // Pushed without launchSingleTop: a look-alike is a new entry on top of the species it was
+            // opened from, and back shows each species in turn.
+            composable<SpeciesDetailRoute>(typeMap = RouteArgumentTypes) { entry ->
+                val route = entry.toRoute<SpeciesDetailRoute>()
+                SpeciesDetailScreenRoot(
+                    taxonId = route.taxonId,
+                    contentPadding = innerPadding,
+                    onBack = { nestedNav.popBackStack() },
+                    onOpenGallery = { nestedNav.navigate(SpeciesGalleryRoute(route.taxonId, route.origin)) { launchSingleTop = true } },
+                    onOpenSpecies = { nestedNav.navigate(SpeciesDetailRoute(it, route.origin)) },
+                )
+            }
+            composable<SpeciesGalleryRoute>(typeMap = RouteArgumentTypes) { entry ->
+                SpeciesGalleryScreenRoot(
+                    taxonId = entry.toRoute<SpeciesGalleryRoute>().taxonId,
+                    contentPadding = innerPadding,
+                    onBack = { nestedNav.popBackStack() },
+                )
             }
             creditsDestinations(nestedNav, innerPadding)
         }

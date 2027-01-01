@@ -35,6 +35,7 @@ import com.composables.icons.lucide.Leaf
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.plantaludum.mobileapp.core.ui.components.opensSpeciesPage
 import org.plantaludum.mobileapp.core.ui.icons.HeartFilled
 import org.plantaludum.mobileapp.features.explore.domain.Quiz
 import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
@@ -53,9 +54,9 @@ import plantaludum.shared.generated.resources.feed_quiz_species_count
  * A tap on the title block of the header (name, plant count) opens the quiz detail
  * ([onQuizClick]). The author name is a control of its own that opens the profile of the author
  * ([onAuthorClick]); it is plain text when [onAuthorClick] is null, which is the case of a card
- * whose author id is not known. The species carousel does not navigate, so that swiping or
- * tapping an image never opens the detail by accident, and the favorite heart at the end of the
- * title row is a separate control. There is no share/menu or play button on the card. Explore, Search and the favorites screen share this card, so the heart state comes
+ * whose author id is not known. Each species of the carousel is one button that opens the page of
+ * the species ([onSpeciesClick], with its taxon id), never the quiz detail; a swipe only moves the
+ * carousel. The favorite heart at the end of the title row is a separate control. There is no share/menu or play button on the card. Explore, Search and the favorites screen share this card, so the heart state comes
  * from the caller, which reads it from the favorites store.
  */
 @Composable
@@ -66,6 +67,7 @@ fun QuizCard(
     modifier: Modifier = Modifier,
     onQuizClick: () -> Unit = {},
     onAuthorClick: (() -> Unit)? = null,
+    onSpeciesClick: (taxonId: String) -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -90,7 +92,7 @@ fun QuizCard(
             items(quiz.species, key = { it.taxonId }) { species ->
                 QuizSpeciesCard(
                     species = species,
-                    modifier = Modifier.fillParentMaxWidth(0.9f),
+                    modifier = Modifier.fillParentMaxWidth(0.9f).opensSpeciesPage { onSpeciesClick(species.taxonId) },
                 )
             }
         }

@@ -85,6 +85,7 @@ fun FeedScreenRoot(
     onSearchClick: () -> Unit = {},
     onQuizClick: (String) -> Unit = {},
     onAuthorClick: (authorId: String, authorName: String) -> Unit = { _, _ -> },
+    onSpeciesClick: (taxonId: String) -> Unit = {},
     onCreateQuizClick: () -> Unit = {},
     scrollToTopRequests: Flow<Unit> = emptyFlow(),
     viewModel: FeedViewModel = koinViewModel(),
@@ -99,6 +100,7 @@ fun FeedScreenRoot(
                 FeedAction.OnSearchClick -> onSearchClick()
                 is FeedAction.OnQuizClick -> onQuizClick(action.quizId)
                 is FeedAction.OnAuthorClick -> onAuthorClick(action.authorId, action.authorName)
+                is FeedAction.OnSpeciesClick -> onSpeciesClick(action.taxonId)
                 FeedAction.OnCreateQuiz -> onCreateQuizClick()
                 else -> viewModel.onAction(action)
             }
@@ -207,6 +209,7 @@ fun FeedScreen(
                                 onToggleFavorite = { onAction(FeedAction.OnToggleFavorite(quiz)) },
                                 onQuizClick = { onAction(FeedAction.OnQuizClick(quiz.id)) },
                                 onAuthorClick = quiz.authorClick { id, name -> onAction(FeedAction.OnAuthorClick(id, name)) },
+                                onSpeciesClick = { onAction(FeedAction.OnSpeciesClick(it)) },
                             )
                         }
 

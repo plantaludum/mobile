@@ -46,6 +46,8 @@ The names are in `app/ScreenViews.kt`.
 | `quiz_edit` | Edit form of a quiz |
 | `species_select` | Choice of the species of a quiz |
 | `game` | A game: the question, the comparison and the result are one screen |
+| `species_detail` | Detail of a species. The view carries neither the id nor a name of the species, and the sources sheet sends no view of its own |
+| `species_gallery` | Photo gallery of a species, without its id or a name either. The grid, the list and the full-screen photo are one screen |
 
 The consent page is not a screen and sends no view.
 

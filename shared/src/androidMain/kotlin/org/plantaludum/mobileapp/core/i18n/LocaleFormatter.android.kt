@@ -49,6 +49,14 @@ actual object PlatformLocaleFormatter : LocaleFormatter {
         return SimpleDateFormat("LLLL", locale).apply { timeZone = utc }.format(midMonth)
     }
 
+    actual override fun languageName(code: String): String? = languageName(code, Locale.getDefault())
+
+    internal fun languageName(code: String, locale: Locale): String? {
+        val language = normalizedLanguageCode(code) ?: return null
+        // A language without a name is given back as its code.
+        return Locale(language).getDisplayLanguage(locale).takeIf { it.isNotBlank() && !it.equals(language, ignoreCase = true) }
+    }
+
     internal fun countryName(isoCode: String, locale: Locale): String? {
         val code = normalizedCountryCode(isoCode) ?: return null
         if (code !in Locale.getISOCountries()) return null

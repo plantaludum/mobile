@@ -16,4 +16,5 @@ val databaseModule = module {
     single { get<PlantaludumDatabase>().seenPhotoDao() }
     single { get<PlantaludumDatabase>().accountProfileDao() }
     single { get<PlantaludumDatabase>().accountProfileSectionDao() }
+    single { get<PlantaludumDatabase>().speciesDetailDao() }
 }

@@ -36,6 +36,12 @@ class NavigationBarVisibilityTest {
     }
 
     @Test
+    fun aSpeciesDetailAndItsGalleryHideTheBar() {
+        assertFalse(showsNavigationBar { it == SpeciesDetailRoute::class })
+        assertFalse(showsNavigationBar { it == SpeciesGalleryRoute::class })
+    }
+
+    @Test
     fun otherScreensShowTheBar() {
         assertTrue(showsNavigationBar { it == ExploreRoute::class })
         assertTrue(showsNavigationBar { it == GamesRoute::class })

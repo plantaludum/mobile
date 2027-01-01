@@ -17,11 +17,12 @@ import org.plantaludum.mobileapp.features.onboarding.di.onboardingModule
 import org.plantaludum.mobileapp.features.profile.di.profileModule
 import org.plantaludum.mobileapp.features.search.di.searchModule
 import org.plantaludum.mobileapp.features.settings.di.settingsModule
+import org.plantaludum.mobileapp.features.`species-detail`.di.speciesDetailModule
 import org.plantaludum.mobileapp.features.`species-select`.di.speciesSelectModule
 
 fun initKoin(config: KoinAppDeclaration? = null) {
     startKoin {
         config?.invoke(this)
-        modules(sharedModule, platformModule, databaseModule, analyticsModule, authModule, onboardingModule, exploreModule, searchModule, favoritesModule, quizDetailModule, quizPlayModule, quizCreateModule, speciesSelectModule, profileModule, myQuizzesModule, settingsModule, feedbackModule, creditsModule)
+        modules(sharedModule, platformModule, databaseModule, analyticsModule, authModule, onboardingModule, exploreModule, searchModule, favoritesModule, quizDetailModule, quizPlayModule, quizCreateModule, speciesSelectModule, speciesDetailModule, profileModule, myQuizzesModule, settingsModule, feedbackModule, creditsModule)
     }
 }

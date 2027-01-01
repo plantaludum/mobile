@@ -189,6 +189,23 @@ val MIGRATION_12_13 = object : Migration(12, 13) {
     }
 }
 
+/**
+ * v13 -> v14: a cache table keeps the last answers received for each species detail. It is listed
+ * in `CacheMaintenanceDao`, so a sign-out erases it.
+ *
+ * Additive only: no existing table changes. The DDL is copied from `schemas/.../14.json`; Room
+ * validates it against the entity at startup.
+ */
+val MIGRATION_13_14 = object : Migration(13, 14) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.exec(
+            "CREATE TABLE IF NOT EXISTS `species_detail_cache` (`taxonId` TEXT NOT NULL, `language` TEXT NOT NULL, " +
+                "`taxonJson` TEXT, `namesJson` TEXT, `descriptionJson` TEXT, `photosJson` TEXT, " +
+                "`cachedAt` INTEGER NOT NULL, `lastAccessedAt` INTEGER NOT NULL, PRIMARY KEY(`taxonId`))",
+        )
+    }
+}
+
 private const val QUIZ_GAME_V7_DDL =
     "CREATE TABLE IF NOT EXISTS `quiz_game` (`id` TEXT NOT NULL, `quizId` TEXT NOT NULL, `quizName` TEXT NOT NULL, " +
         "`ownerSubject` TEXT, `status` TEXT NOT NULL, `settings` TEXT NOT NULL, `questionCount` INTEGER NOT NULL, " +

@@ -2,6 +2,7 @@ package org.plantaludum.mobileapp.features.`quiz-play`.presentation.game.compone
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,9 +31,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -44,6 +45,7 @@ import com.composables.icons.lucide.ImageOff
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
 import org.jetbrains.compose.resources.stringResource
+import org.plantaludum.mobileapp.core.ui.components.opensSpeciesPage
 import org.plantaludum.mobileapp.core.ui.theme.PlantaludumTheme
 import org.plantaludum.mobileapp.features.explore.domain.displayImageUrl
 import org.plantaludum.mobileapp.features.`quiz-play`.domain.ComparedPlant
@@ -72,7 +74,8 @@ internal const val COMPARISON_CHOSEN_TAG = "comparison-chosen"
  * during a game, `1111:6549` from the result, `1111:6632` without an answer). Each photo is a
  * single one, without the dots of the mockup. The plants scroll on a small screen, while the
  * action stays at the bottom. [onPhotoVisible] gets each photo once it is drawn, because a photo
- * compared counts as seen.
+ * compared counts as seen. A tap on a plant gives its taxon id to [onPlantClick], which opens the
+ * page of the species.
  */
 @Composable
 fun ComparisonContent(
@@ -81,6 +84,7 @@ fun ComparisonContent(
     onExit: () -> Unit,
     modifier: Modifier = Modifier,
     onPhotoVisible: (PlantPhoto) -> Unit = {},
+    onPlantClick: (taxonId: String) -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     Column(modifier.fillMaxSize().background(colors.surface).statusBarsPadding()) {
@@ -97,6 +101,7 @@ fun ComparisonContent(
                 iconTint = colors.primary,
                 tag = COMPARISON_RIGHT_TAG,
                 onPhotoVisible = onPhotoVisible,
+                onClick = { onPlantClick(comparison.right.label.taxonId) },
             )
             val chosen = comparison.chosen
             if (chosen != null) {
@@ -109,6 +114,7 @@ fun ComparisonContent(
                     iconTint = colors.error,
                     tag = COMPARISON_CHOSEN_TAG,
                     onPhotoVisible = onPhotoVisible,
+                    onClick = { onPlantClick(chosen.label.taxonId) },
                 )
             } else {
                 Text(
@@ -133,7 +139,9 @@ private val COMPARED_PHOTO_HEIGHT = 280.dp
 /**
  * One plant: its photo with the credit, then a card with the caption, the names and an icon. The
  * caption and the icon tell the two plants apart, so that the colour of the card is never the only
- * difference. A screen reader reads the card in one go: the caption, then the names.
+ * difference. The card is the button that a screen reader announces, in one go: the caption, the
+ * names, then that a tap opens the species page. The photo opens the page too, without being a
+ * second button with the same action.
  */
 @Composable
 private fun ComparedPlantBlock(
@@ -145,9 +153,15 @@ private fun ComparedPlantBlock(
     iconTint: Color,
     tag: String,
     onPhotoVisible: (PlantPhoto) -> Unit,
+    onClick: () -> Unit,
 ) {
+    val currentOnClick by rememberUpdatedState(onClick)
     Column(Modifier.fillMaxWidth()) {
-        ComparedPhoto(plant.photo, onPhotoVisible)
+        ComparedPhoto(
+            photo = plant.photo,
+            onVisible = onPhotoVisible,
+            modifier = Modifier.pointerInput(Unit) { detectTapGestures(onTap = { currentOnClick() }) },
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -155,7 +169,7 @@ private fun ComparedPlantBlock(
                 .clip(RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp))
                 .background(container)
                 .testTag(tag)
-                .semantics(mergeDescendants = true) { }
+                .opensSpeciesPage(onClick)
                 .heightIn(min = 72.dp)
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -180,10 +194,10 @@ private fun ComparedNames(label: PlantLabel, color: Color) = PlantNames(label, c
  * says nothing to a screen reader.
  */
 @Composable
-private fun ComparedPhoto(photo: PlantPhoto?, onVisible: (PlantPhoto) -> Unit) {
+private fun ComparedPhoto(photo: PlantPhoto?, onVisible: (PlantPhoto) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Box(
-        modifier = Modifier.fillMaxWidth().height(COMPARED_PHOTO_HEIGHT).background(colors.surfaceContainerHigh),
+        modifier = modifier.fillMaxWidth().height(COMPARED_PHOTO_HEIGHT).background(colors.surfaceContainerHigh),
         contentAlignment = Alignment.Center,
     ) {
         if (photo == null) {

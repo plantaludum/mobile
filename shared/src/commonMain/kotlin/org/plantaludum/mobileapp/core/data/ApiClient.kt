@@ -5,6 +5,7 @@ import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logging
 import org.plantaludum.api.sdk.PlantaludumClient
 import org.plantaludum.api.sdk.api.QuizStatisticsApi
+import org.plantaludum.api.sdk.api.SpeciesDescriptionsApi
 import org.plantaludum.api.sdk.api.StatusApi
 import org.plantaludum.api.sdk.api.UserProfilesApi
 import org.plantaludum.mobileapp.config.BuildKonfig
@@ -44,5 +45,6 @@ class ApiClient(
     // which carries the bearer token.
     val userProfiles: UserProfilesApi by lazy { UserProfilesApi(BuildKonfig.API_BASE_URL.trimEnd('/'), httpClient) }
     val quizStatistics: QuizStatisticsApi by lazy { QuizStatisticsApi(BuildKonfig.API_BASE_URL.trimEnd('/'), httpClient) }
+    val speciesDescriptions: SpeciesDescriptionsApi by lazy { SpeciesDescriptionsApi(BuildKonfig.API_BASE_URL.trimEnd('/'), httpClient) }
     val status: StatusApi by lazy { StatusApi(BuildKonfig.API_BASE_URL.trimEnd('/'), httpClient) }
 }

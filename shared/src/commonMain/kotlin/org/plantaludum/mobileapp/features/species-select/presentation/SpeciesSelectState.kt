@@ -45,6 +45,9 @@ data class SpeciesSelectState(
 sealed interface SpeciesSelectAction {
     data class OnQueryChange(val query: String) : SpeciesSelectAction
     data class OnToggle(val candidate: SpeciesCandidate) : SpeciesSelectAction
+
+    /** The detail control of a card: opens the page of the species, without changing the selection. */
+    data class OnSpeciesDetailClick(val taxonId: String) : SpeciesSelectAction
     data object OnTogglePhotos : SpeciesSelectAction
     data object OnLoadMore : SpeciesSelectAction
     data object OnRetry : SpeciesSelectAction

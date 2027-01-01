@@ -13,6 +13,7 @@ import platform.Foundation.ISOCountryCodes
 import platform.Foundation.currentLocale
 import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.Foundation.localTimeZone
+import platform.Foundation.localizedStringForLanguageCode
 import platform.Foundation.timeZoneWithName
 
 actual object PlatformLocaleFormatter : LocaleFormatter {
@@ -62,6 +63,13 @@ actual object PlatformLocaleFormatter : LocaleFormatter {
 
     internal fun monthName(month: Int, locale: NSLocale): String =
         NSDateFormatter().apply { this.locale = locale }.standaloneMonthSymbols.getOrNull(month - 1) as? String ?: ""
+
+    actual override fun languageName(code: String): String? = languageName(code, NSLocale.currentLocale)
+
+    internal fun languageName(code: String, locale: NSLocale): String? {
+        val language = normalizedLanguageCode(code) ?: return null
+        return locale.localizedStringForLanguageCode(language)?.takeIf { it.isNotBlank() && !it.equals(language, ignoreCase = true) }
+    }
 
     internal fun countryName(isoCode: String, locale: NSLocale): String? {
         val code = normalizedCountryCode(isoCode) ?: return null

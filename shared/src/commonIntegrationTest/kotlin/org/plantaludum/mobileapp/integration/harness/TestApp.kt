@@ -84,6 +84,7 @@ import org.plantaludum.mobileapp.features.`my-quizzes`.di.myQuizzesModule
 import org.plantaludum.mobileapp.features.profile.di.profileModule
 import org.plantaludum.mobileapp.features.settings.di.settingsModule
 import org.plantaludum.mobileapp.features.search.di.searchModule
+import org.plantaludum.mobileapp.features.`species-detail`.di.speciesDetailModule
 import org.plantaludum.mobileapp.features.`species-select`.di.speciesSelectModule
 
 internal expect fun testDatabaseBuilder(): RoomDatabase.Builder<PlantaludumDatabase>
@@ -189,6 +190,7 @@ internal class TestApp(
             quizPlayModule,
             quizCreateModule,
             speciesSelectModule,
+            speciesDetailModule,
             onboardingModule,
             profileModule,
             myQuizzesModule,

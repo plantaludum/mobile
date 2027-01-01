@@ -20,6 +20,9 @@ sealed interface SearchAction {
     /** A tap on the author name of a result card: opens the profile of the author. */
     data class OnAuthorClick(val authorId: String, val authorName: String) : SearchAction
 
+    /** A tap on a species of the carousel of a result card: opens the page of the species. */
+    data class OnSpeciesClick(val taxonId: String) : SearchAction
+
     /** Opens the sheet; the choices it shows are the applied ones. */
     data object OnOpenFilters : SearchAction
 

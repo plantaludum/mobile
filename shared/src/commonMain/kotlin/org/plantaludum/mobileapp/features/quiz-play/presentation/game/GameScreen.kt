@@ -58,7 +58,8 @@ import plantaludum.shared.generated.resources.play_loading
  * The game of one quiz, from its preparation to its result. [resumedGameId] is the game to resume
  * from the device, or null for a new game with [settings], which the settings sheet announced on
  * [announcedPlants] plants (0 when unknown). [onLeave] returns to the screen from which
- * the game was started or resumed. The shell hides the bottom bar, so [contentPadding] carries
+ * the game was started or resumed. [onPlantClick] opens the page of a plant of a comparison over
+ * the game, which stays as it is under it. The shell hides the bottom bar, so [contentPadding] carries
  * only the system bottom inset and this screen handles the top inset itself.
  */
 @Composable
@@ -69,6 +70,7 @@ fun GameScreenRoot(
     announcedPlants: Int = 0,
     contentPadding: PaddingValues = PaddingValues(),
     onLeave: () -> Unit = {},
+    onPlantClick: (taxonId: String) -> Unit = {},
     viewModel: GameViewModel = koinViewModel(parameters = { parametersOf(quizId, settings, resumedGameId, announcedPlants) }),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -86,7 +88,7 @@ fun GameScreenRoot(
         onPauseOrDispose { viewModel.onAction(GameAction.OnPause) }
     }
     SystemBackHandler(enabled = true) { viewModel.onAction(GameAction.OnBack) }
-    GameScreen(state = state, onAction = viewModel::onAction, contentPadding = contentPadding)
+    GameScreen(state = state, onAction = viewModel::onAction, contentPadding = contentPadding, onPlantClick = onPlantClick)
 }
 
 @Composable
@@ -94,6 +96,7 @@ fun GameScreen(
     state: GameUiState,
     onAction: (GameAction) -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
+    onPlantClick: (taxonId: String) -> Unit = {},
 ) {
     Box(
         modifier = Modifier
@@ -131,6 +134,7 @@ fun GameScreen(
                         exit = ComparisonExit.CONTINUE,
                         onExit = { onAction(GameAction.OnContinue) },
                         onPhotoVisible = { onAction(GameAction.OnPhotoVisible(it)) },
+                        onPlantClick = onPlantClick,
                     )
                 }
             }
@@ -155,6 +159,7 @@ fun GameScreen(
                         exit = ComparisonExit.BACK,
                         onExit = { onAction(GameAction.OnCloseComparison) },
                         onPhotoVisible = { onAction(GameAction.OnPhotoVisible(it)) },
+                        onPlantClick = onPlantClick,
                     )
                 }
             }

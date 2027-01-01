@@ -6,6 +6,7 @@ import org.plantaludum.mobileapp.features.credits.presentation.acknowledgements.
 import org.plantaludum.mobileapp.features.credits.presentation.acknowledgements.AcknowledgementsState
 import org.plantaludum.mobileapp.features.credits.presentation.acknowledgements.AcknowledgementsViewModel
 import plantaludum.shared.generated.resources.Res
+import plantaludum.shared.generated.resources.acknowledgements_botascopia
 import plantaludum.shared.generated.resources.acknowledgements_modulith
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -20,9 +21,17 @@ class AcknowledgementsViewModelTest {
         sentence = Res.string.acknowledgements_modulith,
     )
 
+    private val botascopia = CreditedProject(
+        name = "Botascopia",
+        author = "Botascopia",
+        url = "https://botascopia.inria.fr",
+        license = null,
+        sentence = Res.string.acknowledgements_botascopia,
+    )
+
     @Test
-    fun theBundledListCreditsModulithAndNothingElse() {
-        assertEquals(listOf(modulith), CREDITED_PROJECTS)
+    fun theBundledListCreditsModulithThenBotascopiaAndNothingElse() {
+        assertEquals(listOf(modulith, botascopia), CREDITED_PROJECTS)
     }
 
     @Test
@@ -31,7 +40,7 @@ class AcknowledgementsViewModelTest {
 
         val viewModel = AcknowledgementsViewModel(CREDITED_PROJECTS + added)
 
-        assertEquals(AcknowledgementsState(listOf(modulith, added)), viewModel.state.value)
+        assertEquals(AcknowledgementsState(listOf(modulith, botascopia, added)), viewModel.state.value)
     }
 
     @Test
@@ -39,8 +48,9 @@ class AcknowledgementsViewModelTest {
         val viewModel = AcknowledgementsViewModel(CREDITED_PROJECTS)
 
         viewModel.onAction(AcknowledgementsAction.OnProjectClick(modulith.url))
+        viewModel.onAction(AcknowledgementsAction.OnProjectClick(botascopia.url))
         viewModel.onAction(AcknowledgementsAction.OnBackClick)
 
-        assertEquals(AcknowledgementsState(listOf(modulith)), viewModel.state.value)
+        assertEquals(AcknowledgementsState(listOf(modulith, botascopia)), viewModel.state.value)
     }
 }

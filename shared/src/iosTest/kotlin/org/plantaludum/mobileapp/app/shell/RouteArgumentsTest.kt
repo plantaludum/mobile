@@ -34,6 +34,8 @@ class RouteArgumentsTest {
                 composable<EditQuizRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<EditQuizRoute>() }
                 composable<QuizDetailRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<QuizDetailRoute>() }
                 composable<GameRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<GameRoute>() }
+                composable<SpeciesDetailRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<SpeciesDetailRoute>() }
+                composable<SpeciesGalleryRoute>(typeMap = RouteArgumentTypes) { shown += it.toRoute<SpeciesGalleryRoute>() }
             }
         }
         val origin = TopLevelDestination.Games
@@ -43,6 +45,7 @@ class RouteArgumentsTest {
             // A name is free text: it travels in the route with what a path would read as a separator.
             UserProfileRoute("user-1", "flora montana/é?&", origin), PublicQuizzesRoute("user-1", "flora montana/é?&", origin),
             CreateQuizRoute(origin), EditQuizRoute("q1", origin), QuizDetailRoute("q1", origin), GameSettings.Level(GameLevel.entries.first()).toGameRoute("q1"),
+            SpeciesDetailRoute("4QHKG", origin), SpeciesGalleryRoute("4QHKG", origin),
         )
 
         routes.forEach { route ->

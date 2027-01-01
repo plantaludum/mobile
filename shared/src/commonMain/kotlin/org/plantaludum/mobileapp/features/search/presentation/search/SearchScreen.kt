@@ -98,6 +98,7 @@ fun SearchScreenRoot(
     onShowAllQuizzes: () -> Unit = {},
     onQuizClick: (String) -> Unit = {},
     onAuthorClick: (authorId: String, authorName: String) -> Unit = { _, _ -> },
+    onSpeciesClick: (taxonId: String) -> Unit = {},
     viewModel: SearchViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -109,6 +110,7 @@ fun SearchScreenRoot(
             when (action) {
                 is SearchAction.OnQuizClick -> onQuizClick(action.quizId)
                 is SearchAction.OnAuthorClick -> onAuthorClick(action.authorId, action.authorName)
+                is SearchAction.OnSpeciesClick -> onSpeciesClick(action.taxonId)
                 else -> viewModel.onAction(action)
             }
         },
@@ -237,6 +239,7 @@ fun SearchScreen(
                             onToggleFavorite = { onAction(SearchAction.OnToggleFavorite(quiz)) },
                             onQuizClick = { onAction(SearchAction.OnQuizClick(quiz.id)) },
                             onAuthorClick = quiz.authorClick { id, name -> onAction(SearchAction.OnAuthorClick(id, name)) },
+                            onSpeciesClick = { onAction(SearchAction.OnSpeciesClick(it)) },
                         )
                     }
 

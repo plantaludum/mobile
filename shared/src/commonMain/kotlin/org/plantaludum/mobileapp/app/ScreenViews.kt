@@ -29,6 +29,8 @@ import org.plantaludum.mobileapp.app.shell.SearchRoute
 import org.plantaludum.mobileapp.app.shell.FeedbackRoute
 import org.plantaludum.mobileapp.app.shell.SettingsRoute
 import org.plantaludum.mobileapp.app.shell.ShellRoute
+import org.plantaludum.mobileapp.app.shell.SpeciesDetailRoute
+import org.plantaludum.mobileapp.app.shell.SpeciesGalleryRoute
 import org.plantaludum.mobileapp.app.shell.SpeciesSelectRoute
 import org.plantaludum.mobileapp.app.shell.UserProfileRoute
 import org.plantaludum.mobileapp.core.analytics.Analytics
@@ -67,6 +69,10 @@ internal val ShellRoute.screenName: String
         is SpeciesSelectRoute -> "species_select"
         // The question, the comparison and the result are steps of this one destination.
         is GameRoute -> "game"
+        // The sources sheet is a step of this one destination.
+        is SpeciesDetailRoute -> "species_detail"
+        // The grid, the list and the full-screen photo are steps of this one destination.
+        is SpeciesGalleryRoute -> "species_gallery"
     }
 
 /**
@@ -107,6 +113,8 @@ internal val SCREEN_NAMES: List<Pair<KClass<*>, String>> = listOf(
     EditQuizRoute::class to "quiz_edit",
     SpeciesSelectRoute::class to "species_select",
     GameRoute::class to "game",
+    SpeciesDetailRoute::class to "species_detail",
+    SpeciesGalleryRoute::class to "species_gallery",
 )
 
 /** [isCurrent] tells whether the screen shown belongs to the given route. */

@@ -60,6 +60,9 @@ sealed interface QuizDetailAction {
 
     /** A tap on "By {author}": opens the profile of the author. */
     data class OnAuthorClick(val authorId: String, val authorName: String) : QuizDetailAction
+
+    /** A tap on the names of a species: opens the page of the species. */
+    data class OnSpeciesClick(val taxonId: String) : QuizDetailAction
 }
 
 /** One-shot effects for the screen. */

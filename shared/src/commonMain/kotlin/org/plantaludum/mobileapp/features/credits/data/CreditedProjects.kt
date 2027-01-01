@@ -2,6 +2,7 @@ package org.plantaludum.mobileapp.features.credits.data
 
 import org.jetbrains.compose.resources.StringResource
 import plantaludum.shared.generated.resources.Res
+import plantaludum.shared.generated.resources.acknowledgements_botascopia
 import plantaludum.shared.generated.resources.acknowledgements_modulith
 
 /**
@@ -25,5 +26,12 @@ internal val CREDITED_PROJECTS: List<CreditedProject> = listOf(
         url = "https://github.com/edreyer/modulith",
         license = "MIT",
         sentence = Res.string.acknowledgements_modulith,
+    ),
+    CreditedProject(
+        name = "Botascopia",
+        author = "Botascopia",
+        url = "https://botascopia.inria.fr",
+        license = null,
+        sentence = Res.string.acknowledgements_botascopia,
     ),
 )

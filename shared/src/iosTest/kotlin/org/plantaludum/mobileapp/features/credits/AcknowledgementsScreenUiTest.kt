@@ -27,6 +27,7 @@ import org.plantaludum.mobileapp.features.credits.presentation.acknowledgements.
 import org.plantaludum.mobileapp.features.credits.presentation.acknowledgements.AcknowledgementsViewModel
 import org.plantaludum.mobileapp.features.credits.presentation.acknowledgements.creditedProjectTag
 import plantaludum.shared.generated.resources.Res
+import plantaludum.shared.generated.resources.acknowledgements_botascopia
 import plantaludum.shared.generated.resources.acknowledgements_intro
 import plantaludum.shared.generated.resources.acknowledgements_licence
 import plantaludum.shared.generated.resources.acknowledgements_modulith
@@ -43,6 +44,7 @@ private class AcknowledgementsTexts {
     var intro = ""
     var mitLicence = ""
     var modulith = ""
+    var botascopia = ""
 
     @Composable
     fun Read() {
@@ -51,6 +53,7 @@ private class AcknowledgementsTexts {
         intro = stringResource(Res.string.acknowledgements_intro)
         mitLicence = stringResource(Res.string.acknowledgements_licence, "MIT")
         modulith = stringResource(Res.string.acknowledgements_modulith)
+        botascopia = stringResource(Res.string.acknowledgements_botascopia)
     }
 }
 
@@ -58,6 +61,7 @@ private class AcknowledgementsTexts {
 class AcknowledgementsScreenUiTest {
 
     private val modulithUrl = "https://github.com/edreyer/modulith"
+    private val botascopiaUrl = "https://botascopia.inria.fr"
     private val unlicensed = CreditedProject(
         name = "test-project",
         author = "someone",
@@ -95,6 +99,20 @@ class AcknowledgementsScreenUiTest {
         assertEquals(listOf("modulith", "edreyer · ${texts.mitLicence}\n${texts.modulith}"), spoken)
         assertTrue("MIT" in texts.mitLicence, texts.mitLicence)
         assertTrue("API" in texts.modulith && "Plantaludum" in texts.modulith, texts.modulith)
+    }
+
+    @Test
+    fun botascopiaIsListedUnderModulithWithoutALicenceAndWithTheSentenceAboutTheSpeciesDescriptions() = acknowledgementsTest { texts, actions ->
+        val entry = onNodeWithTag(creditedProjectTag("Botascopia")).assertIsDisplayed().assertHasClickAction()
+
+        assertEquals(listOf("Botascopia", "Botascopia\n${texts.botascopia}"), entry.spoken())
+        assertTrue("description" in texts.botascopia && "Plantaludum" in texts.botascopia, texts.botascopia)
+        assertTrue(
+            onNodeWithTag(creditedProjectTag("modulith")).fetchSemanticsNode().positionInRoot.y < entry.fetchSemanticsNode().positionInRoot.y,
+        )
+
+        entry.performClick()
+        assertEquals(listOf<AcknowledgementsAction>(AcknowledgementsAction.OnProjectClick(botascopiaUrl)), actions)
     }
 
     @Test
@@ -142,5 +160,12 @@ class AcknowledgementsScreenUiTest {
         assertEquals(listOf(modulithUrl), browser.opened)
         onNodeWithText(texts.title).assertIsDisplayed()
         onNodeWithTag(creditedProjectTag("modulith")).assertIsDisplayed()
+
+        onNodeWithTag(creditedProjectTag("Botascopia")).performClick()
+        waitForIdle()
+
+        assertEquals(listOf(modulithUrl, botascopiaUrl), browser.opened)
+        onNodeWithText(texts.title).assertIsDisplayed()
+        onNodeWithTag(creditedProjectTag("Botascopia")).assertIsDisplayed()
     }
 }

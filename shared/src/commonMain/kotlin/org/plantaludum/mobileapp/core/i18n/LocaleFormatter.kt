@@ -33,6 +33,13 @@ interface LocaleFormatter {
      * "December", "décembre". The case is the one of the language; an out-of-range number gives "".
      */
     fun monthName(month: Int): String
+
+    /**
+     * Name of the language of an ISO 639 code of two or three letters, in the device language:
+     * "French", "français". The case is the one of the language; null when the platform has no
+     * name for it.
+     */
+    fun languageName(code: String): String?
 }
 
 /** The day of a past event, as a list of recent items names it. */
@@ -75,14 +82,20 @@ expect object PlatformLocaleFormatter : LocaleFormatter {
     override fun relativeDay(epochMillis: Long, nowEpochMillis: Long): RelativeDay
     override fun monthYear(epochMillis: Long): String
     override fun monthName(month: Int): String
+    override fun languageName(code: String): String?
 }
 
 private val ISO_COUNTRY = Regex("^[A-Z]{2}$")
+private val ISO_LANGUAGE = Regex("^[a-z]{2,3}$")
 private val ISO_TIME = Regex("""^(\d{2}):(\d{2})(?::(\d{2}))?""")
 
 /** The upper-cased code when it has the ISO alpha-2 shape, else null. */
 internal fun normalizedCountryCode(isoCode: String): String? =
     isoCode.trim().uppercase().takeIf { ISO_COUNTRY.matches(it) }
+
+/** The lower-cased code when it has the shape of an ISO 639 code of two or three letters, else null. */
+internal fun normalizedLanguageCode(code: String): String? =
+    code.trim().lowercase().takeIf { ISO_LANGUAGE.matches(it) }
 
 /** `HH:mm` from an `HH:mm[:ss]` value, or null when the hour or the minute is out of range. */
 internal fun hourMinute(isoTime: String): String? {

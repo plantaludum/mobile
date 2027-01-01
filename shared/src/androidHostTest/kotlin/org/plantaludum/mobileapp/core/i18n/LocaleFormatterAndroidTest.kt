@@ -99,6 +99,20 @@ class LocaleFormatterAndroidTest {
     }
 
     @Test
+    fun aLanguageIsNamedInTheRequestedLanguage() {
+        assertEquals("français", PlatformLocaleFormatter.languageName("fr", Locale.FRENCH))
+        assertEquals("anglais", PlatformLocaleFormatter.languageName("EN", Locale.FRENCH))
+        assertEquals("French", PlatformLocaleFormatter.languageName("fr", Locale.ENGLISH))
+    }
+
+    @Test
+    fun aLanguageThatThePlatformCannotNameOrAMalformedCodeHasNoName() {
+        assertNull(PlatformLocaleFormatter.languageName("zzz", Locale.FRENCH))
+        assertNull(PlatformLocaleFormatter.languageName("", Locale.FRENCH))
+        assertNull(PlatformLocaleFormatter.languageName("fr-FR", Locale.FRENCH))
+    }
+
+    @Test
     fun theMonthAndTheYearAreWrittenInTheLanguageAndTheZone() {
         val zone = TimeZoneContext.System.get(paris.id)
         assertEquals("mars 2026", PlatformLocaleFormatter.monthYear(at("2026-03-14 10:30"), Locale.FRENCH, zone))

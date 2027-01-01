@@ -82,7 +82,8 @@ private const val LOAD_MORE_THRESHOLD = 1
 
 /**
  * The species-adding screen. "Add" hands the selection to [onConfirmed]; "Cancel" and the system
- * back leave without a result.
+ * back leave without a result. [onSpeciesClick] opens the page of a species over this screen,
+ * which keeps its search and its selection.
  */
 @Composable
 fun SpeciesSelectScreenRoot(
@@ -91,6 +92,7 @@ fun SpeciesSelectScreenRoot(
     contentPadding: PaddingValues = PaddingValues(),
     onConfirmed: (List<SpeciesCandidate>) -> Unit = {},
     onCancel: () -> Unit = {},
+    onSpeciesClick: (taxonId: String) -> Unit = {},
     viewModel: SpeciesSelectViewModel = koinViewModel { parametersOf(excludedTaxonIds, remainingSlots) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -102,7 +104,16 @@ fun SpeciesSelectScreenRoot(
             }
         }
     }
-    SpeciesSelectScreen(state = state, onAction = viewModel::onAction, contentPadding = contentPadding)
+    SpeciesSelectScreen(
+        state = state,
+        onAction = { action ->
+            when (action) {
+                is SpeciesSelectAction.OnSpeciesDetailClick -> onSpeciesClick(action.taxonId)
+                else -> viewModel.onAction(action)
+            }
+        },
+        contentPadding = contentPadding,
+    )
 }
 
 /**
@@ -214,6 +225,7 @@ private fun Results(
                     selected = candidate.taxonId in state.selectedIds,
                     enabled = state.isSelectable(candidate),
                     onToggle = { onAction(SpeciesSelectAction.OnToggle(candidate)) },
+                    onDetailClick = { onAction(SpeciesSelectAction.OnSpeciesDetailClick(candidate.taxonId)) },
                     showPhoto = state.showPhotos,
                 )
             }

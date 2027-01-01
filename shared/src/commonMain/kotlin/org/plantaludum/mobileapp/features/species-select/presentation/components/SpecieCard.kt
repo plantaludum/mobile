@@ -11,9 +11,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,6 +30,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -38,7 +42,11 @@ import coil3.compose.AsyncImagePainter
 import coil3.compose.LocalPlatformContext
 import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
+import com.composables.icons.lucide.Info
+import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
+import org.plantaludum.mobileapp.core.domain.plantNames
+import org.plantaludum.mobileapp.core.preferences.PlantNameDisplay
 import org.plantaludum.mobileapp.features.explore.domain.displayImageUrl
 import org.plantaludum.mobileapp.core.ui.components.attributionLabel
 import org.plantaludum.mobileapp.features.`species-select`.domain.MediaUi
@@ -47,10 +55,14 @@ import plantaludum.shared.generated.resources.Res
 import plantaludum.shared.generated.resources.feed_image_attribution
 import plantaludum.shared.generated.resources.select_card_state_selected
 import plantaludum.shared.generated.resources.select_card_state_unselected
+import plantaludum.shared.generated.resources.species_cd_open_page_of
 
 private val PHOTO_HEIGHT = 223.dp
 private const val PHOTO_DECODE_SIZE_PX = 1024
 private val PHOTO_SHAPE = RoundedCornerShape(12.dp)
+private val DETAIL_BUTTON_SIZE = 48.dp
+
+internal const val SPECIE_CARD_DETAIL_TAG = "specie-card-detail"
 
 /**
  * Species card of the search results (PLANT-63, Figma `109:4462`): names, one photo with its
@@ -59,6 +71,10 @@ private val PHOTO_SHAPE = RoundedCornerShape(12.dp)
  * species, so the card behaves as a checkbox. The selected state shows as a border and a check
  * mark, not as a colour only. The card has no dependency on the selection screen, so another
  * screen can reuse it.
+ *
+ * [onDetailClick] opens the page of the species. Its button is drawn over the card and not inside
+ * it: a control nested in the check box would be skipped by some screen readers, and a tap on it
+ * must never change the selection. It stays active on a card that cannot be selected.
  */
 @Composable
 fun SpecieCard(
@@ -68,14 +84,23 @@ fun SpecieCard(
     onToggle: () -> Unit,
     showPhoto: Boolean,
     modifier: Modifier = Modifier,
+    onDetailClick: () -> Unit = {},
 ) {
+    Box(modifier.fillMaxWidth()) {
+        SelectableCard(candidate, selected, enabled, onToggle, showPhoto)
+        DetailButton(candidate, onDetailClick, Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 4.dp))
+    }
+}
+
+@Composable
+private fun SelectableCard(candidate: SpeciesCandidate, selected: Boolean, enabled: Boolean, onToggle: () -> Unit, showPhoto: Boolean) {
     val colors = MaterialTheme.colorScheme
     val stateLabel = stringResource(if (selected) Res.string.select_card_state_selected else Res.string.select_card_state_unselected)
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = if (selected) colors.primary.copy(alpha = 0.16f).compositeOver(colors.surface) else colors.surface,
         border = if (selected) BorderStroke(2.dp, colors.primary) else BorderStroke(1.dp, colors.outlineVariant),
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .alpha(if (enabled) 1f else 0.38f)
             .clip(RoundedCornerShape(16.dp))
@@ -93,10 +118,25 @@ fun SpecieCard(
     }
 }
 
+/** Named with the species, so that a screen reader tells the buttons of two cards apart. */
+@Composable
+private fun DetailButton(candidate: SpeciesCandidate, onClick: () -> Unit, modifier: Modifier) {
+    val name = plantNames(candidate.vernacularName, candidate.scientificNameFull, PlantNameDisplay.BOTH)?.first
+        ?: candidate.scientificNameFull
+    IconButton(onClick = onClick, modifier = modifier.size(DETAIL_BUTTON_SIZE).testTag(SPECIE_CARD_DETAIL_TAG)) {
+        Icon(
+            imageVector = Lucide.Info,
+            contentDescription = stringResource(Res.string.species_cd_open_page_of, name),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 @Composable
 private fun Header(candidate: SpeciesCandidate, selected: Boolean, enabled: Boolean) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+        // The end is left free for the detail button, which is drawn over the card.
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp + DETAIL_BUTTON_SIZE),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {

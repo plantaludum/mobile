@@ -141,6 +141,63 @@ class GameComparingTest {
     }
 
     @Test
+    fun theGameIsAsItWasAfterTheSpeciesDetailCoveredItsComparison() = gameTest {
+        val viewModel = viewModel()
+        wait(40)
+        answerWrong(viewModel)
+        act(viewModel, GameAction.OnCompare)
+        val before = viewModel.playing
+
+        // The screen reports a pause when the species detail covers the game, and a resume on the way back.
+        act(viewModel, GameAction.OnPause)
+        wait(60)
+        act(viewModel, GameAction.OnResume)
+        wait(5)
+
+        assertEquals(before, viewModel.playing)
+        assertEquals(40, viewModel.playing.elapsedSeconds)
+
+        act(viewModel, GameAction.OnContinue)
+
+        assertEquals(1, viewModel.playing.game.index)
+        assertEquals(40, viewModel.playing.elapsedSeconds)
+        assertEquals(40, games["game"].let { it.previousQuestionsElapsed + it.questionElapsed }.inWholeSeconds)
+    }
+
+    @Test
+    fun theTimeOfAQuestionWithATimeLimitDoesNotRunUnderTheSpeciesDetail() = gameTest {
+        val viewModel = viewModel(GameSettings.Level(GameLevel.EXPERT))
+        wait(3)
+        answerWrong(viewModel)
+        act(viewModel, GameAction.OnCompare)
+        val before = viewModel.playing
+
+        act(viewModel, GameAction.OnPause)
+        wait(120)
+        act(viewModel, GameAction.OnResume)
+        wait(5)
+
+        assertEquals(before, viewModel.playing)
+        assertEquals(3, viewModel.playing.elapsedSeconds)
+        assertIs<Outcome.Wrong>(viewModel.playing.game.outcome)
+    }
+
+    @Test
+    fun theResultIsAsItWasAfterTheSpeciesDetailCoveredTheComparisonOfAMistake() = gameTest {
+        val viewModel = resultWithThreeMistakes()
+        act(viewModel, GameAction.OnMistakeClick(0))
+        val before = viewModel.finished
+
+        act(viewModel, GameAction.OnPause)
+        wait(60)
+        act(viewModel, GameAction.OnResume)
+
+        assertEquals(before, viewModel.finished)
+        act(viewModel, GameAction.OnBack)
+        assertEquals(before.copy(comparison = null), viewModel.finished)
+    }
+
+    @Test
     fun continueOnTheComparisonLeadsToTheNextQuestion() = gameTest {
         val viewModel = viewModel()
         answerWrong(viewModel)

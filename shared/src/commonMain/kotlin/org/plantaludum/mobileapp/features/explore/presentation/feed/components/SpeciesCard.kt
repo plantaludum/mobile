@@ -27,6 +27,7 @@ import org.plantaludum.mobileapp.core.domain.plantNames
 import org.plantaludum.mobileapp.core.ui.components.ImageAttribution
 import org.plantaludum.mobileapp.core.ui.components.LocalPlantNameDisplay
 import org.plantaludum.mobileapp.core.ui.components.PlantNameLines
+import org.plantaludum.mobileapp.core.ui.components.opensSpeciesPage
 import coil3.compose.rememberAsyncImagePainter
 import org.jetbrains.compose.resources.stringResource
 import org.plantaludum.mobileapp.features.explore.domain.QuizSpecies
@@ -44,11 +45,15 @@ import plantaludum.shared.generated.resources.feed_image_unavailable
  * - the image area always keeps its height. It says "image unavailable" when the API has no
  *   preview for the taxon (currently a data gap: not every taxon has ingested observations) or
  *   when the download fails, so an empty box is never mistaken for a loading bug.
+ *
+ * With [onNamesClick], the names are a button that opens the page of the species. A caller that
+ * makes the whole card a button, as [QuizCard] does, leaves it null.
  */
 @Composable
 fun QuizSpeciesCard(
     species: QuizSpecies,
     modifier: Modifier = Modifier,
+    onNamesClick: (() -> Unit)? = null,
 ) {
     val display = LocalPlantNameDisplay.current
     val names = plantNames(species.vernacularName, species.scientificName, display)
@@ -58,7 +63,14 @@ fun QuizSpeciesCard(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        PlantNameLines(names, display, modifier = Modifier.padding(horizontal = 16.dp))
+        PlantNameLines(
+            names = names,
+            display = display,
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (onNamesClick != null) Modifier.opensSpeciesPage(onNamesClick) else Modifier)
+                .padding(horizontal = 16.dp),
+        )
         Box(
             modifier = Modifier
                 .fillMaxWidth()

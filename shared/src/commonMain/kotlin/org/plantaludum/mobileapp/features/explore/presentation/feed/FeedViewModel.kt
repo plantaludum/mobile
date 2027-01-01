@@ -53,7 +53,8 @@ class FeedViewModel(
             FeedAction.OnRetry -> retry()
             FeedAction.OnLoadMore -> loadNextPage()
             // Handled by FeedScreenRoot (navigation).
-            FeedAction.OnSearchClick, FeedAction.OnCreateQuiz, is FeedAction.OnQuizClick, is FeedAction.OnAuthorClick -> Unit
+            FeedAction.OnSearchClick, FeedAction.OnCreateQuiz, is FeedAction.OnQuizClick, is FeedAction.OnAuthorClick,
+            is FeedAction.OnSpeciesClick -> Unit
             is FeedAction.OnToggleFavorite -> viewModelScope.launch { favoriteRepository.toggle(action.quiz) }
         }
     }

@@ -37,6 +37,7 @@ class TopLevelDestinationTest {
     private fun routesWithOrigin(origin: TopLevelDestination): List<Any> = listOf(
         QuizDetailRoute("q1", origin), UserProfileRoute("user-1", "flora_montana", origin),
         PublicQuizzesRoute("user-1", "flora_montana", origin), CreateQuizRoute(origin), EditQuizRoute("q1", origin),
+        SpeciesDetailRoute("4QHKG", origin), SpeciesGalleryRoute("4QHKG", origin),
     )
 
     private val innerScreens: List<Pair<Any, TopLevelDestination>> =
@@ -62,7 +63,7 @@ class TopLevelDestinationTest {
     fun aRouteSavedWithoutItsOriginBelongsToExplore() {
         listOf(
             QuizDetailRoute("q1"), UserProfileRoute("user-1", "flora_montana"), PublicQuizzesRoute("user-1", "flora_montana"),
-            CreateQuizRoute(), EditQuizRoute("q1"),
+            CreateQuizRoute(), EditQuizRoute("q1"), SpeciesDetailRoute("4QHKG"), SpeciesGalleryRoute("4QHKG"),
         ).forEach { route -> assertEquals(TopLevelDestination.Explore, originOf(route), "$route") }
     }
 
